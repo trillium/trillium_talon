@@ -85,14 +85,15 @@ settings():
     # Mouse grid border setting
     user.grid_narrow_expansion = 25
 
-    # Palette feed (trillium/palette_feed): the HTTP API for the phone palette.
-    # Defaults keep it on loopback with reads behind the bearer token. Set the bind to
-    # "0.0.0.0" (or this host's tailnet address) and open_reads to true to publish it on
-    # the tailnet. open_execute drops the token from POST /execute entirely: any device
-    # that can reach the bind can then run Talon commands, so the bind address and the
-    # tailnet are the whole boundary. The env vars TALON_PALETTE_BIND,
-    # TALON_PALETTE_OPEN_READS and TALON_PALETTE_OPEN_EXECUTE win over these.
-    # Details and the bind/auth matrix: docs/palette-feed.md.
+    # Palette feed (trillium/palette_feed): the HTTP API for the phone palette, and the
+    # phone search page at GET /. Defaults keep it on loopback with everything behind the
+    # bearer token. Set the bind to "0.0.0.0" (or this host's tailnet address) and
+    # open_reads to true to publish it on the tailnet. Uncomment open_execute only where a
+    # phone should run commands with no token: the bind address and the tailnet are then
+    # the whole boundary, so any device that can reach it can run Talon commands.
+    # The env vars TALON_PALETTE_BIND, TALON_PALETTE_OPEN_READS and
+    # TALON_PALETTE_OPEN_EXECUTE win over these.
+    # Details, the full matrix and the warnings: docs/palette-feed.md.
     # This host (mini0) publishes the feed on the tailnet.
     user.palette_feed_bind = "0.0.0.0"
     user.palette_feed_open_reads = true
