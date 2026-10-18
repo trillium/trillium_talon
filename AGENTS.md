@@ -33,13 +33,14 @@ bd sync               # Sync with git
 7. **Hand off** - Provide context for next session
 
 **CRITICAL RULES:**
+
 - Work is NOT complete until `git push` succeeds
 - NEVER stop before pushing - that leaves work stranded locally
 - NEVER say "ready to push when you are" - YOU must push
 - If push fails, resolve and retry until it succeeds
 
-
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:ca08a54f -->
+
 ## Beads Issue Tracker
 
 This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
@@ -73,16 +74,16 @@ python -m pytest test/ -v    # Run all tests
 
 Talon is a voice-coding framework with a custom Python runtime. Key concepts:
 
-| Concept | Description | How to test |
-|---------|-------------|-------------|
-| **Module** | Declares actions, lists, settings, tags, captures | Stubs auto-register actions |
-| **Context** | Activates based on OS, app, tags, modes | Set `Context.matches` in tests |
-| **Actions** | Named functions called by voice commands | `actions.register_test_action()` |
-| **Settings** | User-configurable values (`user.my_setting`) | `Settings.set("user.my_setting", val)` |
-| **Canvas** | Screen overlay for visual UI (uses Skia) | `Canvas.from_screen()` + mock Skia canvas |
-| **Cron** | Timer scheduling (`interval`, `after`) | `Cron.trigger(job_id)` fires manually |
-| **Noise/Parrot** | Mouth noise detection (pop, hiss) | `ParrotSystem.simulate_noise("pop")` |
-| **Clip** | Clipboard access | `Clip.set_text()` / `Clip.text()` |
+| Concept          | Description                                       | How to test                               |
+| ---------------- | ------------------------------------------------- | ----------------------------------------- |
+| **Module**       | Declares actions, lists, settings, tags, captures | Stubs auto-register actions               |
+| **Context**      | Activates based on OS, app, tags, modes           | Set `Context.matches` in tests            |
+| **Actions**      | Named functions called by voice commands          | `actions.register_test_action()`          |
+| **Settings**     | User-configurable values (`user.my_setting`)      | `Settings.set("user.my_setting", val)`    |
+| **Canvas**       | Screen overlay for visual UI (uses Skia)          | `Canvas.from_screen()` + mock Skia canvas |
+| **Cron**         | Timer scheduling (`interval`, `after`)            | `Cron.trigger(job_id)` fires manually     |
+| **Noise/Parrot** | Mouth noise detection (pop, hiss)                 | `ParrotSystem.simulate_noise("pop")`      |
+| **Clip**         | Clipboard access                                  | `Clip.set_text()` / `Clip.text()`         |
 
 ### Available Stubs
 
@@ -108,4 +109,20 @@ test/stubs/talon/
 └── scripting/
     └── types.py             # ListTypeFull
 ```
+
 <!-- END BEADS INTEGRATION -->
+
+## Talon runtime facts (verified live)
+
+- Palette HTTP feed lives in `trillium/palette_feed/` on port 7399. Its bind address (`TALON_PALETTE_BIND`) and read auth (`TALON_PALETTE_OPEN_READS`) are per-host configurable, default to loopback with authenticated reads, and `/execute` is always token-gated. Usage, token setup and the bind/auth matrix: `docs/palette-feed.md`.
+- `~/.talon/bin/repl` takes one statement per line (use `exec(open(f).read())`); its `sim()` only prints. The real call is `speech_system._sim(phrase)`, which returns text and raises `RuntimeError("Failed to parse")`.
+- Talon logs a stack-trace warning for every thread a user script starts, and has no module-unload hook: a deleted module's threads keep running.
+- `actions.mimic` did nothing while the macOS session was locked (`CGSSessionScreenIsLocked`), even from the REPL. Verify mimic-driven code with the screen unlocked.
+- `~/.talon` is itself a git repo; keep secrets in `~/.config/...`, not under `~/.talon`.
+
+## Maintaining this file
+
+Keep this file for knowledge useful to almost every future agent session in this project.
+Do not repeat what the codebase already shows; point to the authoritative file or command instead.
+Prefer rewriting or pruning existing entries over appending new ones.
+When updating this file, preserve this bar for all agents and keep entries concise.
