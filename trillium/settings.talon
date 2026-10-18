@@ -91,8 +91,9 @@ settings():
     # the tailnet; POST /execute always still needs the token. The env vars
     # TALON_PALETTE_BIND and TALON_PALETTE_OPEN_READS win over these.
     # Details and the bind/auth matrix: docs/palette-feed.md.
-    user.palette_feed_bind = "127.0.0.1"
-    user.palette_feed_open_reads = false
+    # This host (mini0) publishes the feed on the tailnet.
+    user.palette_feed_bind = "0.0.0.0"
+    user.palette_feed_open_reads = true
 
 # Uncomment to enable the curse yes/curse no commands (show/hide mouse cursor).
 # See issue #688 for more detail: https://github.com/talonhub/community/issues/688
