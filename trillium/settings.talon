@@ -88,12 +88,15 @@ settings():
     # Palette feed (trillium/palette_feed): the HTTP API for the phone palette.
     # Defaults keep it on loopback with reads behind the bearer token. Set the bind to
     # "0.0.0.0" (or this host's tailnet address) and open_reads to true to publish it on
-    # the tailnet; POST /execute always still needs the token. The env vars
-    # TALON_PALETTE_BIND and TALON_PALETTE_OPEN_READS win over these.
+    # the tailnet. open_execute drops the token from POST /execute entirely: any device
+    # that can reach the bind can then run Talon commands, so the bind address and the
+    # tailnet are the whole boundary. The env vars TALON_PALETTE_BIND,
+    # TALON_PALETTE_OPEN_READS and TALON_PALETTE_OPEN_EXECUTE win over these.
     # Details and the bind/auth matrix: docs/palette-feed.md.
     # This host (mini0) publishes the feed on the tailnet.
     user.palette_feed_bind = "0.0.0.0"
     user.palette_feed_open_reads = true
+    user.palette_feed_open_execute = true
 
 # Uncomment to enable the curse yes/curse no commands (show/hide mouse cursor).
 # See issue #688 for more detail: https://github.com/talonhub/community/issues/688
