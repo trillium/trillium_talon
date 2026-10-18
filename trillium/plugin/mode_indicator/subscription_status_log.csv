@@ -1,0 +1,6 @@
+timestamp,previous_status,current_status
+2026-06-08T20:57:35.422029+00:00,,active
+2026-06-14T20:13:24.205682+00:00,active,canceled
+2026-06-20T04:30:48.568124+00:00,canceled,active
+2026-08-03T23:00:09.411803+00:00,active,canceled
+2026-08-04T04:15:27.977035+00:00,canceled,active

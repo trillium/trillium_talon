@@ -1,0 +1,16 @@
+list: user.system_paths
+hostname: mini0
+-
+user: /Users/mini0
+desktop: /Users/mini0/Desktop
+desk: /Users/mini0/Desktop
+documents: /Users/mini0/Documents
+docks: /Users/mini0/Documents
+downloads: /Users/mini0/Downloads
+music: /Users/mini0/Music
+pictures: /Users/mini0/Pictures
+videos: /Users/mini0/Videos
+talon home: /Users/mini0/.talon
+talon recordings: /Users/mini0/.talon/recordings
+talon user: /Users/mini0/.talon/user
+home: /Users/mini0

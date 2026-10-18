@@ -1,0 +1,4 @@
+{
+  "ends_at": "2026-06-15T00:00:00-07:00",
+  "note": "Admin override: presume subscription lasts until Monday Jun 15 2026 00:00 PT (midnight). Used in place of the scraped subscription_end.json value UNTIL this datetime passes, after which poll_usage.py falls back to subscription_end.json. Edit by hand to change."
+}
