@@ -23,7 +23,8 @@ mod = Module()
 # Edit herdr_tab_alias.talon-list to add/rename aliases.
 mod.list("herdr_tab_alias", desc="Spoken alias -> herdr focus target (agent name or cwd:<substr>)")
 
-HERDR = "herdr"          # on PATH (~/.local/bin/herdr)
+# AI Added: corrected install path in the comment below.
+HERDR = "herdr"          # on PATH (/opt/homebrew/bin/herdr)
 HERDR_HOST_APP = "WezTerm"  # the macOS app that hosts the herdr workspace
 
 

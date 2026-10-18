@@ -1,18 +1,30 @@
 import json
 from pathlib import Path
 
-from talon import Module, app, registry, resource, settings, skia, ui
-from talon.canvas import Canvas
+from talon import Module, actions, app, cron, registry, resource, settings, skia, ui
+from talon.canvas import Canvas, MouseEvent
 from talon.screen import Screen
 from talon.skia.canvas import Canvas as SkiaCanvas
 from talon.skia.imagefilter import ImageFilter
 from talon.types.point import Point2d
 from talon.ui import Rect
 
-from .sysmon_graph import measure_graph_width, draw_graph
+from .sysmon_graph import measure_graph_width, draw_graph, usage_color
+from . import mode_indicator_state  # Ensure state module is loaded so actions are registered
 
 canvas: Canvas = None
+# Mirror canvases for non-main displays (same shared state, own geometry). The
+# main `canvas` global stays as-is so rowing_pacer's `mi.canvas` hook keeps working.
+_extra_canvases: list[Canvas] = []
 mod = Module()
+
+# Track performance graph bounds for hover detection
+_graph_left = 0
+_graph_right = 0
+_graph_top = 0
+_graph_bottom = 0
+_mouse_over_graph = False
+_debounce_job = None  # Timer for debounce reset
 
 state_path = str(Path(__file__).parent / "mode_indicator_state.json")
 
@@ -26,6 +38,8 @@ _state = {
     "week_percent": 0,
     "week_remaining": "",
     "static_percent": "",
+    "five_hour_percent": 0,
+    "five_hour_elapsed_percent": 0,
     "cpu_per_core": [],
     "mem_percent": 0,
     "mem_pressure": 0,
@@ -37,6 +51,11 @@ _state = {
     "stream_game": "",
     "stream_title": "",
     "stream_uptime": "",
+    "sysmon_paused": False,
+    "speak_status": "idle",
+    "rode_battery_connected": False,
+    "rode_battery_pct": None,
+    "rode_battery_color": "unknown",
 }
 
 
@@ -45,6 +64,12 @@ mod.setting(
     type=bool,
     default=False,
     desc="If true the mode indicator is shown",
+)
+mod.setting(
+    "mode_indicator_show_usage",
+    type=bool,
+    default=True,
+    desc="If true the Claude usage text and 5-hour gauges are shown in the bar",
 )
 mod.setting(
     "mode_indicator_show_mic_name",
@@ -169,6 +194,9 @@ setting_paths = {
 
 def get_mode_color() -> str:
     """Get color based on current Talon mode (for circle indicator)."""
+    circle_override = _state.get("circle_override_color")
+    if circle_override:
+        return circle_override
     if _state["microphone"] == "None":
         return settings.get("user.mode_indicator_color_mute")
     mode = _state["mode"]
@@ -202,8 +230,76 @@ def get_gradient_color(color: str) -> str:
     return f"{r:02x}{g:02x}{b:02x}"
 
 
+def _reset_debounce():
+    """Reset debounce after mouse leaves + 1s."""
+    global _mouse_over_graph, _debounce_job
+    _mouse_over_graph = False
+    _debounce_job = None
+
+
+def on_mouse(e: MouseEvent):
+    """Toggle pause when mouse enters graph, debounce until mouse leaves + 1s."""
+    global _mouse_over_graph, _debounce_job
+
+    # Check if mouse is within the performance graph bounds
+    in_bounds = (_graph_left <= e.gpos.x <= _graph_right and
+                 _graph_top <= e.gpos.y <= _graph_bottom)
+
+    # Toggle on enter (only once per hover session)
+    if in_bounds and not _mouse_over_graph:
+        _mouse_over_graph = True
+        # Cancel any pending debounce reset
+        if _debounce_job:
+            cron.cancel(_debounce_job)
+            _debounce_job = None
+        # Toggle the pause state
+        actions.user.mode_indicator_toggle_sysmon()
+    # Start debounce timer when leaving
+    elif not in_bounds and _mouse_over_graph:
+        if _debounce_job:
+            cron.cancel(_debounce_job)
+        # Reset after 1 second
+        _debounce_job = cron.after("1s", _reset_debounce)
+
+
 def on_draw(c: SkiaCanvas):
-    screen: Screen = ui.main_screen()
+    """Draw on the main screen (rowing pacer hooks this canvas too)."""
+    on_draw_for_screen(c, ui.main_screen(), track_mouse=True)
+
+
+def _make_on_draw(screen: Screen):
+    """Draw the same indicator on a non-main display (own geometry)."""
+
+    def on_secondary_draw(c: SkiaCanvas):
+        on_draw_for_screen(c, screen, track_mouse=False)
+
+    return on_secondary_draw
+
+
+def _is_focused_screen(screen: Screen) -> bool:
+    """True if `screen` holds the focused window's center (or is the only/main screen)."""
+    try:
+        if len(ui.screens()) < 2:
+            return True
+        win = ui.active_window()
+        r = win.rect
+        cx, cy = r.left + r.width / 2, r.top + r.height / 2
+        sr = screen.rect
+        if sr.left <= cx < sr.left + sr.width and sr.top <= cy < sr.top + sr.height:
+            return True
+        # Focused window centre on no known screen -> fall back to the main screen.
+        for other in ui.screens():
+            o = other.rect
+            if o.left <= cx < o.left + o.width and o.top <= cy < o.top + o.height:
+                return False
+        return screen == ui.main_screen()
+    except Exception:
+        return True
+
+
+def on_draw_for_screen(c: SkiaCanvas, screen: Screen, track_mouse: bool):
+    global _graph_left, _graph_right, _graph_top, _graph_bottom
+
     rect = screen.rect
     scale = screen.scale if app.platform != "mac" else 1
 
@@ -215,6 +311,10 @@ def on_draw(c: SkiaCanvas):
     sheen_override = _state.get("bar_color_override")
     if sheen_override and settings.get("user.mode_indicator_sheen"):
         sheen_hex = str(sheen_override).lstrip("#")
+        # Pondering purple, multi-monitor: only the screen holding the focused window stays
+        # purple; every other screen tints red (same see-through alpha, no border).
+        if sheen_hex.lower() == "7b2fff" and not _is_focused_screen(screen):
+            sheen_hex = "ff0000"
         sheen_alpha = max(0.0, min(1.0, settings.get("user.mode_indicator_sheen_alpha")))
         c.paint.shader = None
         c.paint.imagefilter = None
@@ -233,9 +333,10 @@ def on_draw(c: SkiaCanvas):
     c.paint.textsize = 10
     c.paint.style = c.paint.Style.FILL
 
-    # Both text columns are to the right of the circle
-    text_col1_x = rect.width * settings.get("user.mode_indicator_text_left_x")
-    text_col2_x = rect.width * settings.get("user.mode_indicator_text_right_x")
+    # Both text columns are to the right of the circle (offset by this
+    # screen's origin so mirrored displays draw in their own coordinates)
+    text_col1_x = rect.left + rect.width * settings.get("user.mode_indicator_text_left_x")
+    text_col2_x = rect.left + rect.width * settings.get("user.mode_indicator_text_right_x")
 
     # Prepare text content
     command_text = _state["command_text"]
@@ -257,15 +358,16 @@ def on_draw(c: SkiaCanvas):
     graph_total_w = measure_graph_width(len(per_core))
 
     # --- Bar extents from dedicated settings (decoupled from text position) ---
-    bar_left = rect.width * settings.get("user.mode_indicator_bar_left_x")
-    bar_right = rect.width * settings.get("user.mode_indicator_bar_right_x")
+    # Offset by this screen's origin so mirrored displays draw in place.
+    bar_left = rect.left + rect.width * settings.get("user.mode_indicator_bar_left_x")
+    bar_right = rect.left + rect.width * settings.get("user.mode_indicator_bar_right_x")
     # Anchor graph to right edge of bar
     bar_pad = 8
     graph_start_x = bar_right - graph_total_w - bar_pad
 
     # --- Draw streaming info panel (to the left of the main bar, only when live) ---
     if _state.get("stream_live", False):
-        sp_left = rect.width * settings.get("user.mode_indicator_stream_panel_left_x")
+        sp_left = rect.left + rect.width * settings.get("user.mode_indicator_stream_panel_left_x")
         sp_right = bar_left - 2  # 2px gap between panels
         sp_w = sp_right - sp_left
         sp_rad = 8
@@ -293,7 +395,7 @@ def on_draw(c: SkiaCanvas):
         c.paint.color = "ffffffff"
         c.paint.textsize = 9
         sp_text_x = sp_left + 8
-        sp_text_y_top = settings.get("user.mode_indicator_text_y")
+        sp_text_y_top = rect.top + settings.get("user.mode_indicator_text_y")
         sp_text_y_bottom = sp_text_y_top + 11
 
         viewers = _state.get("stream_viewers", 0)
@@ -326,20 +428,17 @@ def on_draw(c: SkiaCanvas):
 
     rad = 8
     bx, by, bw, bh = bar_left, rect.top, bar_right - bar_left, bar_height
-    path = skia.Path()
-    path.move_to(bx, by)
-    path.line_to(bx + bw, by)
-    path.line_to(bx + bw, by + bh - rad)
-    path.arc_to_with_oval(
-        Rect(bx + bw - rad * 2, by + bh - rad * 2, rad * 2, rad * 2),
-        0, 90, False,
+    # Newer Talon builds removed the Path builder methods
+    # (move_to/line_to/arc_to), so build the same rounded-bottom bar as an
+    # SVG path instead.
+    path = skia.Path.from_svg(
+        f"M {bx} {by} "
+        f"L {bx + bw} {by} "
+        f"L {bx + bw} {by + bh - rad} "
+        f"A {rad} {rad} 0 0 1 {bx + bw - rad} {by + bh} "
+        f"L {bx + rad} {by + bh} "
+        f"A {rad} {rad} 0 0 1 {bx} {by + bh - rad} Z"
     )
-    path.line_to(bx + rad, by + bh)
-    path.arc_to_with_oval(
-        Rect(bx, by + bh - rad * 2, rad * 2, rad * 2),
-        90, 90, False,
-    )
-    path.close()
     c.draw_path(path)
 
     # Draw purple border around bar when OBS is streaming/recording
@@ -359,7 +458,7 @@ def on_draw(c: SkiaCanvas):
     c.paint.color = "ffffffff"  # White
     c.paint.textsize = 10
 
-    text_y_top = settings.get("user.mode_indicator_text_y")
+    text_y_top = rect.top + settings.get("user.mode_indicator_text_y")
     text_y_bottom = text_y_top + 12
 
     if cmd_display:
@@ -367,20 +466,65 @@ def on_draw(c: SkiaCanvas):
     if opp_display:
         c.draw_text(opp_display, text_col1_x, text_y_bottom)
 
+    show_usage = settings.get("user.mode_indicator_show_usage")
+
     # Draw usage + week info (column 2)
-    if static_text:
-        c.draw_text(static_text, text_col2_x, text_y_top)
-    c.draw_text(week_text, text_col2_x, text_y_bottom)
+    if show_usage:
+        if static_text:
+            c.draw_text(static_text, text_col2_x, text_y_top)
+        c.draw_text(week_text, text_col2_x, text_y_bottom)
+
+    # --- 5-hour gauges (stacked, between text rows, under column 2 only) ---
+    # Top line  = utilization   (white bg + green→yellow→red fill, 2 px tall)
+    # Bottom line = window elapsed time (teal fill L→R, 1 px tall)
+    five_h_pct = max(0, min(100, _state.get("five_hour_percent", 0)))
+    five_h_elapsed_pct = max(0, min(100, _state.get("five_hour_elapsed_percent", 0)))
+    util_line_y = text_y_top + 1
+    util_line_h = 1
+    elapsed_line_y = util_line_y + util_line_h
+    elapsed_line_h = 2
+    line_left = text_col2_x
+    line_right = graph_start_x - 4
+    line_w = max(0, line_right - line_left)
+    if show_usage and line_w > 0:
+        c.paint.shader = None
+        c.paint.imagefilter = None
+        c.paint.style = c.paint.Style.FILL
+        # Utilization line
+        c.paint.color = "ffffffff"
+        c.draw_rect(Rect(line_left, util_line_y, line_w, util_line_h))
+        if five_h_pct > 0:
+            fill_w = line_w * (five_h_pct / 100.0)
+            c.paint.color = usage_color(five_h_pct / 100.0, alpha="ff")
+            c.draw_rect(Rect(line_left, util_line_y, fill_w, util_line_h))
+        # Elapsed-time line (teal, no bg)
+        if five_h_elapsed_pct > 0:
+            elapsed_fill_w = line_w * (five_h_elapsed_pct / 100.0)
+            c.paint.color = "5ab5a0ff"
+            c.draw_rect(Rect(line_left, elapsed_line_y, elapsed_fill_w, elapsed_line_h))
 
     # --- Draw system monitor bar graph (CPU bars + memory line) ---
+    graph_x = graph_start_x + 2
+    graph_top = rect.top + 2
+    graph_bottom = rect.top + bar_height - 3
+
+    # Store graph bounds for click detection (main screen only — the mouse
+    # hover handler is registered on the main canvas alone)
+    if track_mouse:
+        _graph_left = graph_x
+        _graph_top = graph_top
+        _graph_bottom = graph_bottom
+        _graph_right = graph_x + measure_graph_width(len(per_core))
+
     draw_graph(
         c,
-        x=graph_start_x + 2,
-        top=rect.top + 2,
-        bottom=rect.top + bar_height - 3,
+        x=graph_x,
+        top=graph_top,
+        bottom=graph_bottom,
         cpu_per_core=per_core,
         mem_percent=_state.get("mem_percent", 0),
         mem_pressure=_state.get("mem_pressure", 0),
+        paused=_state.get("sysmon_paused", False),
     )
 
     # --- Draw circle SECOND (on top of bar) ---
@@ -414,6 +558,32 @@ def on_draw(c: SkiaCanvas):
         c.paint.color = "aa0000ff"  # Red
     c.draw_circle(circle_x, circle_y, radius)
 
+    # --- Bars below the circle: volume (reserved, no data source yet — see
+    # task-d1d8) then RODE mic battery health ---
+    bars_w = radius * 2
+    bar_h = 3
+    bar_gap = 2
+    bars_x = circle_x - radius
+    volume_bar_y = circle_y + radius - 3  # reserved slot for task-d1d8
+    battery_bar_y = volume_bar_y + bar_h + bar_gap
+
+    if _state.get("rode_battery_connected") and _state.get("rode_battery_pct") is not None:
+        battery_pct = max(0, min(100, _state["rode_battery_pct"]))
+        battery_fill_color = {
+            "green": "33cc33ff",
+            "amber": "ffaa00ff",
+            "red": "ff3333ff",
+        }.get(_state.get("rode_battery_color"), "888888ff")
+
+        c.paint.shader = None
+        c.paint.imagefilter = None
+        c.paint.style = c.paint.Style.FILL
+        c.paint.color = "444444ff"
+        c.draw_rect(Rect(bars_x, battery_bar_y, bars_w, bar_h))
+
+        fill_w = bars_w * (battery_pct / 100.0)
+        c.paint.color = battery_fill_color
+        c.draw_rect(Rect(bars_x, battery_bar_y, fill_w, bar_h))
 
     # Draw circle text: pondering timer or mic name
     pondering_seconds = _state.get("pondering_seconds")
@@ -444,20 +614,82 @@ def on_draw(c: SkiaCanvas):
             circle_y - text_rect.center.y,
         )
 
+    # --- Draw speak status badge just outside left edge of circle ---
+    speak_status = _state.get("speak_status", "idle")
+    if speak_status in ("playing", "paused"):
+        badge_r = max(radius * 0.44, 6.5)      # circle size (smaller)
+        sym_r   = max(radius * 0.585, 9.1)     # symbol content size (unchanged from 30% bump)
+        badge_cx = circle_x - radius - badge_r * 0.6
+        badge_cy = circle_y
+
+        # Badge fill
+        c.paint.shader = None
+        c.paint.imagefilter = None
+        c.paint.style = c.paint.Style.FILL
+        if speak_status == "playing":
+            c.paint.color = "5ab5a0ff"  # teal
+        else:
+            c.paint.color = "f5c518ff"  # yellow
+        c.draw_circle(badge_cx, badge_cy, badge_r)
+
+        # Draw symbol as skia paths (no unicode text — not supported)
+        c.paint.shader = None
+        c.paint.style = c.paint.Style.FILL
+        c.paint.color = "000000ff" if speak_status == "paused" else "ffffffff"
+
+        if speak_status == "playing":
+            # Right-pointing triangle (SVG: builder methods are gone on new builds)
+            tri = sym_r * 0.62
+            path = skia.Path.from_svg(
+                f"M {badge_cx + tri} {badge_cy} "
+                f"L {badge_cx - tri * 0.55} {badge_cy - tri * 0.9} "
+                f"L {badge_cx - tri * 0.55} {badge_cy + tri * 0.9} Z"
+            )
+            c.draw_path(path)
+        else:
+            # Two vertical bars
+            bar_w = sym_r * 0.28
+            bar_h = sym_r * 1.1
+            gap   = sym_r * 0.22
+            c.draw_rect(Rect(badge_cx - gap - bar_w, badge_cy - bar_h / 2, bar_w, bar_h))
+            c.draw_rect(Rect(badge_cx + gap,          badge_cy - bar_h / 2, bar_w, bar_h))
+
+
+def _rect_key(rect) -> tuple:
+    return (rect.left, rect.top, rect.width, rect.height)
+
 
 def show_indicator():
-    global canvas
+    global canvas, _extra_canvases
+    hide_indicator()  # clear any stale canvases before rebuilding
     screen: Screen = ui.main_screen()
     canvas = Canvas.from_screen(screen)
     canvas.register("draw", on_draw)
+    canvas.register("mouse", on_mouse)
+    # Mirror the bar on every other attached display: same shared state, own
+    # canvas and geometry. With a single display this loop adds nothing.
+    main_key = _rect_key(screen.rect)
+    for other in ui.screens():
+        if _rect_key(other.rect) == main_key:
+            continue
+        extra = Canvas.from_screen(other)
+        extra.register("draw", _make_on_draw(other))
+        _extra_canvases.append(extra)
 
 
 def hide_indicator():
-    global canvas
+    global canvas, _extra_canvases
     if canvas:
         canvas.unregister("draw", on_draw)
+        canvas.unregister("mouse", on_mouse)
         canvas.close()
         canvas = None
+    for extra in _extra_canvases:
+        try:
+            extra.close()
+        except Exception:
+            pass
+    _extra_canvases = []
 
 
 def update_indicator():
@@ -465,6 +697,13 @@ def update_indicator():
         if not canvas:
             show_indicator()
         canvas.freeze()
+        for extra in _extra_canvases:
+            extra.freeze()
+        # Keep recall persistent overlay above mode indicator in Z-order.
+        try:
+            actions.user.recall_raise_overlay()
+        except Exception:
+            pass
     elif canvas:
         hide_indicator()
 
@@ -476,16 +715,47 @@ def rebuild_indicator():
     update_indicator()
 
 
+_redraw_pending = False
+
+
+def _debounced_redraw():
+    """Coalesce redraws — many state writes within the window trigger ONE redraw.
+    Canvas draws run on Talon's main thread, so an un-throttled redraw per state write
+    stalls the whole app. This caps redraws to ~1 per 100ms regardless of write rate.
+
+    cron.after is safe to schedule from any thread (the state module's in-process
+    update() may call this from an OBS/speak daemon thread); the redraw itself runs
+    on the cron/main thread."""
+    global _redraw_pending
+    if _redraw_pending:
+        return
+    _redraw_pending = True
+    cron.after("100ms", _do_redraw)
+
+
+def _do_redraw():
+    global _redraw_pending
+    _redraw_pending = False
+    update_indicator()
+
+
 @resource.watch(state_path)
 def on_state_change(f):
-    """Reload state from JSON and redraw."""
+    """Reload state for EXTERNAL writers only and schedule a coalesced redraw.
+
+    In-process pollers (mode/mic/sysmon/OBS/speak) no longer round-trip through
+    this file — they patch _state directly via mode_indicator_state.register_state_sink()
+    and call _debounced_redraw(). This watch remains solely for genuinely external
+    processes (poll_usage.py week%, ccjuggler.py account/stream status,
+    rowing_pacer persistence) that write the JSON from a separate process."""
     global _state
     try:
         data = json.load(f)
         _state.update(data)
     except Exception:
         return
-    update_indicator()
+    _debounced_redraw()
+
 
 
 def on_update_settings(updated_settings: set[str]):
@@ -496,6 +766,10 @@ def on_update_settings(updated_settings: set[str]):
 def on_ready():
     registry.register("update_settings", on_update_settings)
     ui.register("screen_change", lambda _: rebuild_indicator())
+    # Wire in-process state updates to redraw directly (no file round-trip).
+    # mode_indicator_state.update() will now patch _state in place and call
+    # _debounced_redraw() instead of writing the JSON on every tick.
+    mode_indicator_state.register_state_sink(_state, _debounced_redraw)
 
 
 app.register("ready", on_ready)

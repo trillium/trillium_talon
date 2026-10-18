@@ -11,7 +11,11 @@ from talon import ui
 from talon.skia.canvas import Canvas as SkiaCanvas
 from talon.ui import Rect
 
-from ...utils.overlay_kit import DismissibleOverlay, draw_close_hint, draw_dim_backdrop, draw_panel_frame, draw_separator
+from ...utils.overlay_kit import (
+    DismissibleOverlay, draw_close_hint, draw_dim_backdrop, draw_panel_frame,
+    draw_row_highlight, draw_separator,
+    HIGHLIGHT_PLAYING, HIGHLIGHT_PLAYING_FILL, HIGHLIGHT_SELECTED, HIGHLIGHT_SELECTED_FILL,
+)
 from ...utils.overlay_selector import overlay_labels
 
 # ── Color palette (same teal / amber as speak_review) ──
@@ -52,8 +56,19 @@ _page: int = 0
 _total_pages: int = 0
 _total_count: int = 0
 _caller_filter: str = ""
+_playing_history_id: int | None = None
+_playing_clause_idx: int | None = None
+_selected_shape: str | None = None
+_selected_shape_idx: int | None = None
+
+CLAUSE_ACTIVE = "f5c518"  # bright yellow for the active clause text
+CLAUSE_LABEL_COLOR = "f5c518"  # bright yellow for clause letter labels
+CLAUSE_LABEL_SIZE = 14
 
 HINTS = [
+    ('"<shape>"', "select entry"),
+    ('"<letter>"', "play clause"),
+    ('"<shape> <letter>"', "select + play"),
     ('"next"', "next page"),
     ('"previous"', "previous page"),
     ('"replay <number>"', "re-speak entry"),
@@ -170,12 +185,13 @@ def _on_draw(c: SkiaCanvas, overlay: DismissibleOverlay):
     content_w = main_w - PANEL_PAD * 2
     text_wrap_w = content_w - TEXT_INDENT
 
-    # Pre-wrap all entry texts
+    # Pre-wrap all entry texts per clause
     c.paint.textsize = ENTRY_TEXT_SIZE
-    wrapped_entries: list[list[str]] = []
+    wrapped_entries: list[list[list[str]]] = []
     for entry in _entries:
-        lines = _wrap_text(c, entry.get("text", ""), text_wrap_w)
-        wrapped_entries.append(lines)
+        clauses = entry.get("clauses") or [entry.get("text", "")]
+        clause_lines = [_wrap_text(c, clause, text_wrap_w) for clause in clauses]
+        wrapped_entries.append(clause_lines)
 
     # Calculate main panel height (no hints now)
     main_h = PANEL_PAD
@@ -185,9 +201,10 @@ def _on_draw(c: SkiaCanvas, overlay: DismissibleOverlay):
     if entry_count == 0:
         main_h += ENTRY_TEXT_SIZE + ROW_PAD
     else:
-        for lines in wrapped_entries:
+        for clause_lines in wrapped_entries:
             main_h += ROW_NUM_SIZE + ENTRY_GAP
-            main_h += _entry_text_height(len(lines))
+            total_lines = sum(len(cl) for cl in clause_lines)
+            main_h += _entry_text_height(total_lines)
             main_h += ROW_PAD + 1 + ROW_PAD
 
     main_h += PANEL_PAD
@@ -241,12 +258,28 @@ def _on_draw(c: SkiaCanvas, overlay: DismissibleOverlay):
         c.paint.color = DIM_COLOR
         c.draw_text("No entries found.", cx, cy + ENTRY_TEXT_SIZE)
     else:
-        labels = overlay_labels(len(_entries))
+        labels = overlay_labels(len(_entries), mode="shape")
+        _CLAUSE_LETTERS = [chr(ord("a") + i) for i in range(26)]
         for i, entry in enumerate(_entries):
-            lines = wrapped_entries[i]
+            clause_lines = wrapped_entries[i]
+            is_playing = (
+                _playing_history_id is not None
+                and entry.get("id") == _playing_history_id
+            )
+            is_selected = (
+                _selected_shape_idx is not None
+                and i == _selected_shape_idx
+            )
+
+            # Track the top of this row for the highlight bar
+            row_top = cy
 
             c.paint.textsize = ROW_NUM_SIZE
-            c.paint.color = SECTION_COLOR
+            # Shape label: highlight selected shape in amber, others in teal
+            if is_selected:
+                c.paint.color = HIGHLIGHT_SELECTED
+            else:
+                c.paint.color = SECTION_COLOR
             num_text = f"{labels[i]}."
             c.draw_text(num_text, cx, cy + ROW_NUM_SIZE)
             num_w = c.paint.measure_text(num_text)[1].width + 8
@@ -264,12 +297,39 @@ def _on_draw(c: SkiaCanvas, overlay: DismissibleOverlay):
             cy += ROW_NUM_SIZE + ENTRY_GAP
 
             c.paint.textsize = ENTRY_TEXT_SIZE
-            c.paint.color = TEXT_COLOR
-            for line in lines:
-                c.draw_text(line, cx + TEXT_INDENT, cy + ENTRY_TEXT_SIZE)
-                cy += LINE_HEIGHT
+            for ci, lines in enumerate(clause_lines):
+                # Draw clause letter label when this entry is selected
+                if is_selected and ci < len(_CLAUSE_LETTERS):
+                    c.paint.textsize = CLAUSE_LABEL_SIZE
+                    c.paint.color = CLAUSE_LABEL_COLOR
+                    clause_label = f"{_CLAUSE_LETTERS[ci]}."
+                    c.draw_text(clause_label, cx, cy + ENTRY_TEXT_SIZE)
+                    c.paint.textsize = ENTRY_TEXT_SIZE
+
+                if is_playing and _playing_clause_idx is not None and ci == _playing_clause_idx:
+                    c.paint.color = CLAUSE_ACTIVE
+                else:
+                    c.paint.color = TEXT_COLOR if ci % 2 == 0 else DIM_COLOR
+                for line in lines:
+                    c.draw_text(line, cx + TEXT_INDENT, cy + ENTRY_TEXT_SIZE)
+                    cy += LINE_HEIGHT
 
             cy += ROW_PAD
+
+            # Draw highlight background for selected entry
+            if is_selected:
+                bar_h = cy - row_top
+                draw_row_highlight(c, cx - TEXT_INDENT, row_top,
+                                   content_w + TEXT_INDENT, bar_h,
+                                   bar_color=HIGHLIGHT_SELECTED,
+                                   fill_color=HIGHLIGHT_SELECTED_FILL)
+
+            # Draw left-border highlight bar for the currently playing entry
+            if is_playing and not is_selected:
+                bar_h = cy - row_top
+                draw_row_highlight(c, cx - TEXT_INDENT, row_top,
+                                   content_w + TEXT_INDENT, bar_h,
+                                   bar_color=HIGHLIGHT_PLAYING)
 
             draw_separator(c, cx, cx + content_w, cy, LINE_COLOR)
             cy += ROW_PAD
@@ -293,14 +353,22 @@ def update(
     total_pages: int,
     total_count: int,
     caller_filter: str,
+    playing_history_id: int | None = None,
+    playing_clause_idx: int | None = None,
+    selected_shape: str | None = None,
+    selected_shape_idx: int | None = None,
 ):
     """Update overlay state and re-freeze the canvas."""
-    global _entries, _page, _total_pages, _total_count, _caller_filter
+    global _entries, _page, _total_pages, _total_count, _caller_filter, _playing_history_id, _playing_clause_idx, _selected_shape, _selected_shape_idx
     _entries = entries
     _page = page
     _total_pages = total_pages
     _total_count = total_count
     _caller_filter = caller_filter
+    _playing_history_id = playing_history_id
+    _playing_clause_idx = playing_clause_idx
+    _selected_shape = selected_shape
+    _selected_shape_idx = selected_shape_idx
     _overlay.freeze()
 
 

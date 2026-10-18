@@ -1,7 +1,6 @@
 """Command Logger v2.1 — Logs structured command data from AnalyzedPhrase.
 
 Writes append-only JSONL to ~/.talon/recordings/command_history.jsonl
-Also writes per-command JSON files to ~/.talon/recordings/commands/
 
 Voice and sound-triggered entries share the same shape. Sound entries
 inherit the phrase and commands from the last voice entry so consumers
@@ -11,7 +10,6 @@ see equivalent records regardless of input source.
 from datetime import datetime
 from pathlib import Path
 import json
-import re
 
 from talon import actions, scope, ui
 
@@ -21,7 +19,6 @@ from .schema import SCHEMA_VERSION
 # Only log in these modes
 _LOGGABLE_MODES = {"command", "dictation"}
 
-COMMANDS_RECORDINGS_DIR = Path.home() / ".talon" / "recordings" / "commands"
 COMMANDS_JSONL = Path.home() / ".talon" / "recordings" / "command_history.jsonl"
 
 # Last voice entry data — sound-triggered entries inherit from this
@@ -86,17 +83,6 @@ def get_context_data():
     return context
 
 
-def _command_name_for_filename(phrase: str) -> str:
-    """Convert spoken phrase to snake_case for filename."""
-    if not phrase:
-        return "unknown"
-    cleaned = re.sub(r"[^\w\s]", "", phrase)
-    cleaned = re.sub(r"\s+", "_", cleaned).strip("_").lower()
-    if len(cleaned) > 50:
-        cleaned = cleaned[:50]
-    return cleaned if cleaned else "unknown"
-
-
 def _build_commands(analyzed: AnalyzedPhrase) -> list[dict]:
     """Build serializable command entries from an AnalyzedPhrase."""
     commands = []
@@ -122,7 +108,7 @@ def _write_jsonl(payload: dict):
 
 
 def log_analyzed_phrase(analyzed: AnalyzedPhrase):
-    """Log an analyzed phrase to JSONL and per-file JSON."""
+    """Log an analyzed phrase to JSONL."""
     global _last_voice_phrase, _last_voice_commands
     try:
         modes = scope.get("mode", set())
@@ -152,15 +138,6 @@ def log_analyzed_phrase(analyzed: AnalyzedPhrase):
                 "success": True,
             },
         }
-
-        # Write per-file JSON
-        COMMANDS_RECORDINGS_DIR.mkdir(parents=True, exist_ok=True)
-        command_name = _command_name_for_filename(analyzed.phrase)
-        timestamp_str = timestamp.strftime("%Y-%m-%d_%H-%M-%S-%f")
-        filename = f"{command_name}__{timestamp_str}.json"
-        filepath = COMMANDS_RECORDINGS_DIR / filename
-        with open(filepath, "w") as f:
-            json.dump(payload, f, indent=2, default=str)
 
         _write_jsonl(payload)
 

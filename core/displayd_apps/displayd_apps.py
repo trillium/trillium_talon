@@ -15,6 +15,14 @@ comm dir (``displayd-apps-<uid>/``, same convention as command_client's
   read, so a retried fetch never double-fires), focuses via the real
   ``actions.user.switcher_focus`` entry point, and answers
   ``{"id", "ok", "focused"}``. TTL 10s: stale requests never run.
+- ``capture_request.json`` -> ``capture_response.json``: the bridge
+  writes ``{"id", "x", "y", "w", "h", "ts"}``; the same tick
+  captures the rect via the real ``screen.capture_rect`` entry point
+  (the mouse-grid zoom uses the same call), writes the PNG to the
+  FIXED ``capture_image.png`` beside them, and answers
+  ``{"id", "ok"}``. Same TTL shape. The bridge reads the file, so
+  no image bytes cross the JSON; the filename is fixed, never from
+  the channel.
 
 brain-15l95 avoidance (the command_client CRITICAL): the busy-wait
 lives in the BRIDGE process (its own OS process/thread), never on
@@ -34,6 +42,9 @@ import time
 MAX_APPS = 30
 NAME_CHARS = 48
 FOCUS_TTL = 10.0
+CAPTURE_TTL = 10.0
+CAPTURE_IMAGE = "capture_image.png"
+CAPTURE_MAX_W, CAPTURE_MAX_H = 960, 720
 TICK = "150ms"
 RESYNC = "60s"
 
@@ -113,14 +124,70 @@ def handle_focus_doc(doc, focus):
     return {"id": req_id, "ok": True, "focused": name}
 
 
+def _rect_numbers(doc):
+    """(x, y, w, h) floats from a capture request, else None."""
+    try:
+        x = float(doc.get("x"))
+        y = float(doc.get("y"))
+        w = float(doc.get("w"))
+        h = float(doc.get("h"))
+    except (TypeError, ValueError, AttributeError):
+        return None
+    if abs(x) > 100000 or abs(y) > 100000:
+        return None
+    if not (0 < w <= CAPTURE_MAX_W and 0 < h <= CAPTURE_MAX_H):
+        return None
+    if w * h > 4 * 480 * 360:
+        return None
+    return (x, y, w, h)
+
+
+def handle_capture_doc(doc, rect_of, shoot, image_path):
+    """Execute one capture request. Returns the response doc (never raises).
+
+    TTL-expiry and out-of-bounds rects refuse WITHOUT capturing.
+    ``rect_of`` builds the rect, ``shoot`` captures it to ``image_path``
+    (both injected so tests run without Talon); the PNG filename is
+    fixed, never taken from the request. Runs inside the existing
+    150ms tick like focus -- a synchronous in-process capture, no new
+    blocking primitive, no canvas to hide (the panel is not a Talon
+    canvas, unlike the mouse grid)."""
+    req_id = doc.get("id") if isinstance(doc, dict) else None
+    if not isinstance(doc, dict) or not req_id:
+        return {"id": req_id, "ok": False, "error": "bad request"}
+    try:
+        age = time.time() - float(doc.get("ts", 0))
+    except (TypeError, ValueError):
+        age = float("inf")
+    if age < 0 or age > CAPTURE_TTL:
+        return {"id": req_id, "ok": False, "error": "stale request"}
+    nums = _rect_numbers(doc)
+    if nums is None:
+        return {"id": req_id, "ok": False, "error": "bad rect"}
+    try:
+        rect = rect_of(*nums)
+    except Exception as exc:
+        return {"id": req_id, "ok": False,
+                "error": str(exc)[:120]}
+    try:
+        shoot(rect, image_path)
+    except Exception as exc:
+        return {"id": req_id, "ok": False,
+                "error": str(exc)[:120]}
+    return {"id": req_id, "ok": True}
+
+
 try:
-    from talon import Module, actions, app, cron, ui
+    from talon import Module, actions, app, cron, screen, ui
 
     mod = Module()
     _DIR = comm_dir()
     _STATE = os.path.join(_DIR, "apps_state.json")
     _REQUEST = os.path.join(_DIR, "focus_request.json")
     _RESPONSE = os.path.join(_DIR, "focus_response.json")
+    _CAPTURE_REQUEST = os.path.join(_DIR, "capture_request.json")
+    _CAPTURE_RESPONSE = os.path.join(_DIR, "capture_response.json")
+    _CAPTURE_IMAGE = os.path.join(_DIR, CAPTURE_IMAGE)
 
     def _write_state():
         try:
@@ -131,24 +198,42 @@ try:
         except Exception as exc:
             print("displayd_apps state write failed: %s" % exc)
 
-    def _tick():
-        if not os.path.exists(_REQUEST):
-            return
+    def _consume(path):
+        """Unlink-on-read one request file; None when absent/unreadable."""
+        if not os.path.exists(path):
+            return None
         try:
-            doc = read_json(_REQUEST)
+            doc = read_json(path)
         except Exception:
             doc = None
         try:
-            os.unlink(_REQUEST)
+            os.unlink(path)
         except Exception:
             pass
-        if doc is None:
+        return doc
+
+    def _tick():
+        # Each verb independent: no early return may starve the other.
+        doc = _consume(_REQUEST)
+        if doc is not None:
+            resp = handle_focus_doc(doc, actions.user.switcher_focus)
+            try:
+                _atomic_write(_RESPONSE, resp)
+            except Exception as exc:
+                print("displayd_apps response write failed: %s" % exc)
+        cap_doc = _consume(_CAPTURE_REQUEST)
+        if cap_doc is None:
             return
-        resp = handle_focus_doc(doc, actions.user.switcher_focus)
+
+        def _shoot(rect, path):
+            screen.capture_rect(rect).write_file(path)
+
+        cap_resp = handle_capture_doc(cap_doc, ui.Rect, _shoot,
+                                      _CAPTURE_IMAGE)
         try:
-            _atomic_write(_RESPONSE, resp)
+            _atomic_write(_CAPTURE_RESPONSE, cap_resp)
         except Exception as exc:
-            print("displayd_apps response write failed: %s" % exc)
+            print("displayd_apps capture write failed: %s" % exc)
 
     def _on_ready():
         _write_state()

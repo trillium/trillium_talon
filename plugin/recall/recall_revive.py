@@ -195,7 +195,10 @@ class Actions:
         """Focus a saved window, wait for context update, then mimic remaining words"""
         actions.user.recall_window(name)
         actions.sleep("25ms")
-        actions.mimic(text)
+        try:
+            actions.mimic(text)
+        except Exception as e:
+            print(f"[recall] mimic failed for {text!r}: {e}")
 
     def dictate_to_window(name: str, text: str):
         """Focus a saved window and type dictated text into it"""

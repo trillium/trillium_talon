@@ -63,10 +63,10 @@ bd close <id>         # Complete work
 
 ### Overview
 
-This project includes a comprehensive testing harness that lets you test Talon plugins **without Talon running**. The stubs at `test/stubs/talon/` mock the entire Talon API surface.
+This project includes a comprehensive testing harness that lets you test Talon plugins **without Talon running**. The stubs at `.tests/stubs/talon/` mock the entire Talon API surface.
 
 ```bash
-python -m pytest test/ -v    # Run all tests
+python -m pytest .tests/ -v    # Run all tests
 ```
 
 ### Talon Runtime Model (What Agents Need to Know)
@@ -87,7 +87,7 @@ Talon is a voice-coding framework with a custom Python runtime. Key concepts:
 ### Available Stubs
 
 ```
-test/stubs/talon/
+.tests/stubs/talon/
 ├── __init__.py              # Core: Module, Context, Actions, Settings, App,
 │                            #   Clip, Cron, Ctrl, Noise, Scope, Fs, Registry
 ├── canvas.py                # Canvas overlay + MouseEvent

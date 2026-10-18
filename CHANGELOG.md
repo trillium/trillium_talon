@@ -1,5 +1,11 @@
 # trillium_talon — Changelog
 
+## 2026-10-15 — session 08033439
+
+Files: trillium/mode_indicator/mode_indicator.talon
+## 2026-08-12 — session f8dbfde2
+
+Files: trillium/plugin/repeater/sleep_clear_commands.talon, trillium/plugin/repeater/sleep_passthrough_commands.py
 ## 2026-08-08 — reverse sound reserved for re-launching pondering
 
 Files: trillium/plugin/repeater/repeater.py, trillium/plugin/repeater/repeater_sleep.talon, .tests/test_repeater_sleep.py

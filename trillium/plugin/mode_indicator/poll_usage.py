@@ -26,6 +26,8 @@ PULSE_DATA_FILE = Path.home() / "pulse-pages" / "ccjuggler" / "data.json"
 API_URL = "https://api.anthropic.com/api/oauth/usage"
 PROFILE_URL = "https://api.anthropic.com/api/oauth/profile"
 INTERVAL = 60  # 1 minute
+HERDR_BIN = "/opt/homebrew/bin/herdr"
+HERDR_USAGE_SOURCE = "herdr:usage-monitor"
 SEVEN_DAY_SECS = 7 * 86400
 
 LOG_FIELDS = [
@@ -405,8 +407,47 @@ def update_state(usage, profile=None, account_name: str = "primary", is_primary:
             baseline = state.get("subscription_status", "")
             new_status = org.get("subscription_status", "") or ""
             log_status_change(new_status, baseline)
+        report_herdr_usage(snap)
 
     STATE_FILE.write_text(json.dumps(state, indent=2))
+
+
+def report_herdr_usage(snap: dict) -> None:
+    """Push live usage percentages into herdr so herdr-web can show them.
+
+    Only the primary/active account is reported — multi-account -> pane mapping
+    isn't solved yet, so this fans the one active account's numbers out to every
+    live Claude pane herdr knows about.
+    """
+    hourly = snap.get("five_hour_percent")
+    weekly = snap.get("seven_day_percent")
+    if hourly is None and weekly is None:
+        return
+    try:
+        listing = subprocess.run(
+            [HERDR_BIN, "pane", "list"],
+            capture_output=True, text=True, timeout=5, check=True,
+        )
+        panes = json.loads(listing.stdout)["result"]["panes"]
+    except Exception as e:
+        print(f"[poll_usage] herdr pane list: {e}")
+        return
+
+    for pane in panes:
+        if pane.get("agent") != "claude":
+            continue
+        pane_id = pane.get("pane_id")
+        if not pane_id:
+            continue
+        cmd = [HERDR_BIN, "pane", "report-metadata", pane_id, "--source", HERDR_USAGE_SOURCE]
+        if hourly is not None:
+            cmd += ["--token", f"usage_hourly_pct={hourly}"]
+        if weekly is not None:
+            cmd += ["--token", f"usage_weekly_pct={weekly}"]
+        try:
+            subprocess.run(cmd, capture_output=True, text=True, timeout=5, check=True)
+        except Exception as e:
+            print(f"[poll_usage] herdr report-metadata {pane_id}: {e}")
 
 
 def write_pulse_data(accounts: list[dict]) -> None:

@@ -54,8 +54,23 @@ def _update_overlay_tag():
 def _draw_rounded_rect(c: SkiaCanvas, rect: Rect, radius: float):
     """Draw a rounded rectangle using a Skia path."""
     r = min(radius, rect.width / 2, rect.height / 2)
-    path = skia.Path()
-    path.add_rounded_rect(rect, r, r, skia.Path.Direction.CW)
+    # NOTE: newer Talon builds removed Path.add_rounded_rect, so the shape
+    # is built as an SVG path instead (same uniform-radius geometry).
+    x, y, w, h = rect.x, rect.y, rect.width, rect.height
+    if r <= 0:
+        c.draw_rect(rect)
+        return
+    path = skia.Path.from_svg(
+        f"M {x + r} {y} "
+        f"L {x + w - r} {y} "
+        f"A {r} {r} 0 0 1 {x + w} {y + r} "
+        f"L {x + w} {y + h - r} "
+        f"A {r} {r} 0 0 1 {x + w - r} {y + h} "
+        f"L {x + r} {y + h} "
+        f"A {r} {r} 0 0 1 {x} {y + h - r} "
+        f"L {x} {y + r} "
+        f"A {r} {r} 0 0 1 {x + r} {y} Z"
+    )
     c.draw_path(path)
 
 

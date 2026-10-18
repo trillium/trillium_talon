@@ -31,13 +31,18 @@ LINE_ENDER_REVERSE_ACTION = ("user", "pondering_enable", ())
 
 # Combined mapping with trigger, opposite, and action
 OPPOSITES = {
+    # "upper"/"downer" are spoken in TWO contexts with the same words: Rango
+    # (tag: browser, rango.talon) and herdr's rapid scroll (tag: user.herder_panel,
+    # herder_nav.talon) — this dict is flat/context-blind (see repeater.py), so
+    # there can only be one entry; upper_downer_opposite() (herder_scroll.py)
+    # branches on the focused app at call time to pick the right one.
     "upper": {
         "trigger": "downer",
-        "action": ("user", "rango_command_without_target", ("scrollDownPage",))
+        "action": ("user", "upper_downer_opposite", ("down",))
     },
     "downer": {
         "trigger": "upper",
-        "action": ("user", "rango_command_without_target", ("scrollUpPage",))
+        "action": ("user", "upper_downer_opposite", ("up",))
     },
     "north": {
         "trigger": "south",
@@ -140,6 +145,33 @@ OPPOSITES = {
     "tab (last | previous)": {
         "trigger": "tab next",
         "action": ("app", "tab_next", ())
+    },
+    # presentation slides: keys are the command RULE text as the repeater logs it
+    # ('^' and '$' stripped), so each spoken form of the rule needs its own entry.
+    "[<phrase>] slide next": {
+        "trigger": "slide previous",
+        "action": ("user", "slide_previous", ())
+    },
+    "slide next [<phrase>]": {
+        "trigger": "slide previous",
+        "action": ("user", "slide_previous", ())
+    },
+    "[<phrase>] slide previous": {
+        "trigger": "slide next",
+        "action": ("user", "slide_next", ())
+    },
+    "slide previous [<phrase>]": {
+        "trigger": "slide next",
+        "action": ("user", "slide_next", ())
+    },
+    # herdr workspace navigation ("space next" / "space back|previous")
+    "space next": {
+        "trigger": "space (back | previous)",
+        "action": ("user", "herder_ws_cycle", (-1,))
+    },
+    "space (back | previous)": {
+        "trigger": "space next",
+        "action": ("user", "herder_ws_cycle", (1,))
     },
     # window navigation
     "window next": {
