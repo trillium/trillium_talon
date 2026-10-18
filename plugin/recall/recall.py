@@ -71,7 +71,6 @@ def _on_focus_change(window: ui.Window):
     # Ignore Talon's own canvas windows — they fire focus events when
     # overlay canvases are created/clicked, causing wrong-window cascades.
     if app_name == "Talon":
-        print(f"[recall-debug]   -> ignoring Talon canvas focus event")
         return
     # Suppress focus bouncing after an explicit pill click.
     from .recall_overlay_persistent import is_focus_locked
@@ -106,6 +105,34 @@ def _activate_persistent_highlight():
 def _deactivate_persistent_highlight():
     """Turn off the persistent highlight entirely."""
     recall_overlay.hide_persistent_highlight()
+
+
+def _on_win_resize_or_move(window: ui.Window):
+    """Redraw persistent overlay and update stored rect when any saved window moves/resizes."""
+    # Ignore Talon's own canvas windows
+    try:
+        if window.app.name == "Talon":
+            return
+    except Exception:
+        return
+
+    # Update stored rect for any saved window that moved
+    try:
+        wid = window.id
+        for info in recall_state.saved_windows.values():
+            if info.get("id") == wid:
+                r = window.rect
+                info["rect"] = {"x": r.x, "y": r.y, "width": r.width, "height": r.height}
+                from .recall_state import save_to_disk
+                save_to_disk()
+                break
+    except Exception:
+        pass
+
+    if not recall_state._persistent_highlight_enabled:
+        return
+    from .recall_overlay_persistent import _schedule_redraw
+    _schedule_redraw()
 
 
 def _on_screen_change(screen):
@@ -150,6 +177,23 @@ class Actions:
                 save_to_disk()
 
         actions.user.switcher_focus_window(window)
+        # AI Added: Herdr-panel surfacing (same saved name, Herdr-aware behavior).
+        # Herdr-panel surfacing: saying an already-saved name keeps its exact
+        # meaning, but when the recalled window hosts Herdr panes, Herdr is
+        # brought forward on that tab's live pane and a panel strip arms for
+        # the pill draw. Focus already happened above, so a lookup failure
+        # degrades to today's behavior silently and never blocks the voice loop.
+        try:
+            live_title = ""
+            try:
+                live_title = window.title or ""
+            except Exception:
+                live_title = ""
+            from .recall_herdr_panels import ensure_herdr_visible, should_probe
+            if should_probe(info, live_title):
+                ensure_herdr_visible(info, name)
+        except Exception as e:
+            print(f"[recall_herdr_panels] post-focus hook failed: {e}")
         if not recall_state._persistent_highlight_enabled:
             recall_overlay.highlight_window(window, name)
 
@@ -199,6 +243,8 @@ def on_ready():
     ui.register("win_close", cleanup_closed_windows)
     ui.register("win_title", _on_title_change)
     ui.register("win_focus", _on_focus_change)
+    ui.register("win_resize", _on_win_resize_or_move)
+    ui.register("win_move", _on_win_resize_or_move)
     ui.register("screen_change", _on_screen_change)
 
     # Activate persistent highlight if it was enabled before restart

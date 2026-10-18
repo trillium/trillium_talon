@@ -23,6 +23,23 @@ def measure_graph_width(num_cores: int) -> int:
     return _last_num_cores * (BAR_W + BAR_GAP) + PADDING
 
 
+def usage_color(pct: float, alpha: str = "cc") -> str:
+    """Green → yellow → red color ramp keyed on a 0.0-1.0 utilization value.
+
+    Shared with the CPU-bar renderer so any usage gauge in this plugin
+    looks identical. ``alpha`` is the two-char hex suffix appended to the rgb.
+    """
+    pct = max(0.0, min(1.0, pct))
+    if pct < 0.5:
+        r = int(pct * 2 * 255)
+        g = 200
+    else:
+        r = 255
+        g = int((1 - (pct - 0.5) * 2) * 200)
+    b = 0
+    return f"{r:02x}{g:02x}{b:02x}{alpha}"
+
+
 def draw_graph(
     c: SkiaCanvas,
     x: float,
@@ -31,11 +48,14 @@ def draw_graph(
     cpu_per_core: list,
     mem_percent: float,
     mem_pressure: int,
+    paused: bool = False,
 ) -> None:
     """Draw CPU bars and memory line into the given region.
 
     When *cpu_per_core* is empty (e.g. first frame), draws dim 1 px
     placeholder bars so the area is never blank.
+
+    When paused=True, all bars and the memory line are rendered in light grey.
     """
     graph_h = bottom - top
 
@@ -46,16 +66,12 @@ def draw_graph(
             bar_h = pct * graph_h
             bar_top = bottom - bar_h
 
-            # Green at low, yellow at mid, red at high
-            if pct < 0.5:
-                r = int(pct * 2 * 255)
-                g = 200
+            if paused:
+                # Light grey when paused
+                c.paint.color = "aaaaaa99"
             else:
-                r = 255
-                g = int((1 - (pct - 0.5) * 2) * 200)
-            b = 0
+                c.paint.color = usage_color(pct)
 
-            c.paint.color = f"{r:02x}{g:02x}{b:02x}cc"
             c.paint.style = c.paint.Style.FILL
             c.draw_rect(Rect(cursor, bar_top, BAR_W, bar_h))
             cursor += BAR_W + BAR_GAP
@@ -72,7 +88,10 @@ def draw_graph(
     mem_pct = max(0, min(100, mem_percent)) / 100.0
     mem_y = bottom - (mem_pct * graph_h)
 
-    if mem_pressure >= 4:
+    if paused:
+        # Light grey when paused
+        mem_color = "aaaaaa99"
+    elif mem_pressure >= 4:
         mem_color = "ff3333ee"   # red = critical
     elif mem_pressure >= 2:
         mem_color = "ffaa33ee"   # orange = warn

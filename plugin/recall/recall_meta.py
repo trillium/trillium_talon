@@ -48,6 +48,17 @@ class Actions:
         state = "ON" if not current else "OFF"
         recall_overlay.flash(f'{name}: auto-assign {state}')
 
+    def recall_get_rect(name: str) -> dict:
+        """Return the stored rect for a saved window, or an empty dict if unknown.
+        Keys: x, y, width, height (all floats)."""
+        return saved_windows.get(name, {}).get("rect") or {}
+
+    def recall_raise_overlay():
+        """Bring the recall persistent overlay canvas to front (above mode indicator)."""
+        from .recall_overlay_persistent import _persistent_canvas
+        if _persistent_canvas:
+            _persistent_canvas.freeze()
+
     def recall_toggle_border():
         """Toggle the persistent window border on/off"""
         recall_state._persistent_highlight_enabled = not recall_state._persistent_highlight_enabled

@@ -7,12 +7,54 @@ via @resource.watch() and redraws when it changes.
 """
 
 import json
+import threading
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from talon import Module, actions, app, cron, registry, scope, settings
 
+# Talon's cron is single-threaded: a blocking subprocess on a cron tick
+# stalls every other cron job until it returns. The OBS / speak polls
+# below spawn subprocesses with multi-second timeouts, which was the
+# dominant source of UI fade-animation stutter. They now run on persistent
+# daemon threads (one each) with their own sleep loops — never on the cron
+# thread. Persistent (rather than per-tick) threads also avoid spamming
+# Talon's "User script started a thread" warning every 2 seconds.
+_state_lock = threading.Lock()
+_OBS_POLL_INTERVAL = 2.0  # seconds
+_SPEAK_POLL_INTERVAL = 2.0  # seconds
+
 STATE_FILE = Path(__file__).parent / "mode_indicator_state.json"
+
+# ── In-process redraw + throttled file write ─────────────────────────
+# Historically every state change did a same-process file round-trip:
+# update() -> _flush() wrote the JSON -> mode_indicator's @resource.watch
+# read it back and redrew, on Talon's MAIN THREAD. With the sysmon poll
+# pushing a fresh 10-element cpu_per_core list ~every second (plus a 500ms
+# mic poll), that produced hundreds of thousands of file writes + reparse +
+# redraws and stalled the whole app.
+#
+# Now: in-process updates push straight into the renderer via a registered
+# callback (borrowing rowing_pacer.py's `mi.canvas.freeze()` direct-redraw
+# idiom), and the JSON file is written on a throttle — it exists only for
+# EXTERNAL scripts (poll_usage.py, ccjuggler.py, rowing_pacer's persistence)
+# and boot persistence, neither of which needs sub-second freshness.
+_redraw_callback = None          # set by mode_indicator.register_state_sink()
+_state_sink = None               # the renderer's live _state dict, patched in place
+_flush_pending = False           # a throttled file write is already scheduled
+_FLUSH_THROTTLE_MS = 1000        # cap on-disk writes to ~1/sec
+
+
+def register_state_sink(sink_dict, redraw_fn):
+    """Wire the renderer to this state module (called once from mode_indicator).
+
+    ``sink_dict`` is mode_indicator._state, patched in place on every change so
+    the renderer never has to re-read the JSON file. ``redraw_fn`` is a
+    coalesced redraw request. Both avoid the same-process file round-trip."""
+    global _redraw_callback, _state_sink
+    _state_sink = sink_dict
+    _redraw_callback = redraw_fn
 
 mod = Module()
 mod.setting(
@@ -35,8 +77,9 @@ _state = {
     "command_text": "",
     "opposite_text": "",
     "bar_color_override": None,
-    "week_percent": 0,
-    "week_remaining": "",
+    # week_percent / week_remaining are now written by poll_usage.py (API-driven,
+    # clamped to subscription end when applicable). Intentionally not in this dict
+    # so _flush() never overwrites the values the poller put on disk.
     "cpu_per_core": [],
     "mem_percent": 0,
     "mem_pressure": 0,
@@ -44,6 +87,12 @@ _state = {
     "obs_streaming": False,
     "obs_recording": False,
     "obs_scene": "",
+    "sysmon_paused": False,
+    "speak_status": "idle",  # "idle" | "playing" | "paused"
+    "circle_override_color": None,  # hex str (no #) or None — transient failure flash
+    "rode_battery_connected": False,
+    "rode_battery_pct": None,
+    "rode_battery_color": "unknown",  # "green" | "amber" | "red" | "unknown"
 }
 
 
@@ -87,14 +136,60 @@ def get_week_remaining() -> str:
 
 
 def update(**kwargs):
-    """Merge changes into state and flush to disk if anything changed."""
-    changed = False
-    for key, value in kwargs.items():
-        if key in _state and _state[key] != value:
-            _state[key] = value
-            changed = True
-    if changed:
-        _flush()
+    """Merge changes into state, push to the renderer, and throttle a disk flush.
+
+    Safe to call from background threads (OBS / speak polls run off-cron) —
+    _state_lock serializes read-modify-write of the dict.
+
+    In-process changes now redraw via a DIRECT in-memory callback instead of
+    the old file round-trip: the renderer's _state dict is patched in place and
+    a coalesced redraw is requested. The JSON file is written on a throttle
+    (~1/sec) purely for external scripts + boot persistence."""
+    with _state_lock:
+        changed = False
+        for key, value in kwargs.items():
+            if key in _state and _state[key] != value:
+                _state[key] = value
+                # Mirror straight into the renderer's live dict so it never
+                # needs to re-read the file for in-process updates.
+                if _state_sink is not None:
+                    _state_sink[key] = value
+                changed = True
+        if not changed:
+            return
+
+    # Outside the lock: request a redraw and a throttled flush. Both are
+    # idempotent/coalescing, so racing callers just no-op.
+    if _redraw_callback is not None:
+        try:
+            _redraw_callback()
+        except Exception:
+            pass
+    _schedule_flush()
+
+
+def _clear_failure():
+    """Clear the failure flash — called by cron.after from mode_indicator_flash_failure."""
+    update(circle_override_color=None)
+
+
+def _schedule_flush():
+    """Coalesce disk writes — many updates within the window trigger ONE write.
+
+    The file is only consumed by external processes (poll_usage.py, ccjuggler.py)
+    and boot persistence, so ~1/sec freshness is plenty. cron.after is safe to
+    schedule from any thread; the write itself runs on the cron/main thread."""
+    global _flush_pending
+    if _flush_pending:
+        return
+    _flush_pending = True
+    cron.after(f"{_FLUSH_THROTTLE_MS}ms", _do_flush)
+
+
+def _do_flush():
+    global _flush_pending
+    _flush_pending = False
+    _flush()
 
 
 def _flush():
@@ -104,7 +199,8 @@ def _flush():
         on_disk = json.loads(STATE_FILE.read_text())
     except Exception:
         on_disk = {}
-    on_disk.update(_state)
+    with _state_lock:
+        on_disk.update(_state)
     with open(STATE_FILE, "w") as f:
         json.dump(on_disk, f, indent=2)
 
@@ -173,6 +269,31 @@ def _poll_week_percent():
     update(week_percent=get_week_percent(), week_remaining=get_week_remaining())
 
 
+RODE_BATTERY_FILE = Path.home() / "code" / "rode-battery" / "state" / "latest.json"
+
+
+def _poll_rode_battery():
+    """Read the rode-battery daemon's latest reading and merge the first
+    connected channel's level into state. rode-battery (a separate launchd
+    daemon, com.trillium.rode-battery) polls the RODE Connect window itself —
+    this just reads its output file, same pattern as _poll_sysmon below."""
+    try:
+        data = json.loads(RODE_BATTERY_FILE.read_text())
+        channel = next(
+            (c for c in data.get("channels", []) if c.get("connected")), None
+        )
+        if channel:
+            update(
+                rode_battery_connected=True,
+                rode_battery_pct=channel.get("pct"),
+                rode_battery_color=channel.get("color", "unknown"),
+            )
+        else:
+            update(rode_battery_connected=False, rode_battery_pct=None, rode_battery_color="unknown")
+    except Exception:
+        update(rode_battery_connected=False, rode_battery_pct=None, rode_battery_color="unknown")
+
+
 SYSMON_STATS = Path.home() / "code" / "system-monitor" / "data" / "stats.json"
 
 # ── OBS streaming/recording status ──────────────────────────────────
@@ -204,8 +325,45 @@ except Exception:
 '''
 
 
-def _poll_obs_status():
-    """Poll OBS streaming/recording via system Python (obsws_python not in Talon's Python)."""
+SPEAK_BIN = str(Path.home() / "code" / "speak" / "bin" / "speak")
+_SPEAK_ENV = {
+    **{k: v for k, v in __import__("os").environ.items()},
+    "PATH": "/opt/homebrew/bin:/opt/homebrew/sbin:/Users/trilliumsmith/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+}
+
+
+def _poll_speak_status_once():
+    """One iteration of the speak-daemon poll — runs on _speak_thread."""
+    try:
+        result = subprocess.run(
+            [SPEAK_BIN, "--queue"],
+            capture_output=True, text=True, timeout=0.5,
+            env=_SPEAK_ENV,
+        )
+        data = json.loads(result.stdout)
+        if data.get("paused"):
+            status = "paused"
+        elif data.get("playing"):
+            status = "playing"
+        else:
+            status = "idle"
+    except Exception:
+        status = "idle"
+    update(speak_status=status)
+
+
+def _speak_poll_loop():
+    """Long-lived worker: poll speak daemon every _SPEAK_POLL_INTERVAL seconds."""
+    while True:
+        try:
+            _poll_speak_status_once()
+        except Exception:
+            pass
+        time.sleep(_SPEAK_POLL_INTERVAL)
+
+
+def _poll_obs_status_once():
+    """One iteration of the OBS poll — runs on _obs_thread."""
     try:
         result = subprocess.run(
             ["/Users/trilliumsmith/.pyenv/versions/3.13.1/bin/python3", "-c", _OBS_POLL_SCRIPT],
@@ -224,8 +382,23 @@ def _poll_obs_status():
         update(obs_streaming=False, obs_recording=False, obs_scene="")
 
 
+def _obs_poll_loop():
+    """Long-lived worker: poll OBS every _OBS_POLL_INTERVAL seconds."""
+    while True:
+        try:
+            _poll_obs_status_once()
+        except Exception:
+            pass
+        time.sleep(_OBS_POLL_INTERVAL)
+
+
+_sysmon_paused: bool = False
+
+
 def _poll_sysmon():
     """Read system monitor stats and merge CPU per-core + memory into state."""
+    if _sysmon_paused:
+        return
     try:
         data = json.loads(SYSMON_STATS.read_text())
         cpu = data.get("cpu", {})
@@ -242,17 +415,48 @@ def _poll_sysmon():
         pass
 
 
+def _load_persisted_state():
+    """Restore user-toggled persistent flags from disk before the first _flush().
+
+    Without this, module-level defaults (_sysmon_paused=False, _state[...]=False)
+    clobber whatever the previous session wrote. Currently only sysmon_paused —
+    other keys are live-polled or set per-session and don't need restoration.
+    """
+    global _sysmon_paused
+    try:
+        on_disk = json.loads(STATE_FILE.read_text())
+    except Exception:
+        return
+    paused = bool(on_disk.get("sysmon_paused", False))
+    _sysmon_paused = paused
+    _state["sysmon_paused"] = paused
+
+
 def on_ready():
-    # Flush initial state (with computed values)
-    _state["week_percent"] = get_week_percent()
-    _state["week_remaining"] = get_week_remaining()
+    # Flush initial state. week_percent / week_remaining are now poll_usage.py's
+    # responsibility (API-driven, subscription-clamped) — we don't seed or poll
+    # them here anymore. The calendar helpers (_week_bounds, get_week_percent,
+    # get_week_remaining, _poll_week_percent) are kept available below in case a
+    # future feature needs a calendar-based countdown, but they no longer run.
+    _load_persisted_state()
+    _state["circle_override_color"] = None  # clear any stale failure flash from previous crash
     _flush()
 
     registry.register("update_contexts", _on_update_contexts)
+    # Mic poll stays fast but is change-gated by update() (only redraws when the
+    # active microphone actually changes). Sysmon slowed 1s -> 3s: it pushes a
+    # full cpu_per_core list that changes almost every tick, so it was the single
+    # biggest driver of redraws; 3s is plenty for an ambient CPU graph.
     cron.interval("500ms", _poll_microphone)
-    cron.interval("60s", _poll_week_percent)
-    cron.interval("1s", _poll_sysmon)
-    cron.interval("2s", _poll_obs_status)
+    cron.interval("3s", _poll_sysmon)
+    cron.interval("5s", _poll_rode_battery)
+
+    # OBS and speak polls run on persistent daemon threads (NOT cron) so a
+    # slow subprocess never blocks the cron scheduler. Two startup warnings
+    # from Talon's "User script started a thread" check are expected and
+    # one-time; after that these threads run silently for the session.
+    threading.Thread(target=_obs_poll_loop, daemon=True, name="poll-obs").start()
+    threading.Thread(target=_speak_poll_loop, daemon=True, name="poll-speak").start()
 
 
 app.register("ready", on_ready)
@@ -279,3 +483,26 @@ class Actions:
     def mode_indicator_clear_pondering():
         """Clear the pondering timer from the circle"""
         update(pondering_seconds=None)
+
+    def mode_indicator_pause_sysmon():
+        """Pause the performance bar (stop CPU/mem polling and log writes)"""
+        global _sysmon_paused
+        _sysmon_paused = True
+        update(sysmon_paused=True)
+
+    def mode_indicator_resume_sysmon():
+        """Resume the performance bar polling"""
+        global _sysmon_paused
+        _sysmon_paused = False
+        update(sysmon_paused=False)
+
+    def mode_indicator_toggle_sysmon():
+        """Toggle the performance bar polling on/off"""
+        global _sysmon_paused
+        _sysmon_paused = not _sysmon_paused
+        update(sysmon_paused=_sysmon_paused)
+
+    def mode_indicator_flash_failure(message: str = ""):
+        """Flash the circle orange-red for 800ms to signal a command failure."""
+        update(circle_override_color="ff4400")
+        cron.after("800ms", _clear_failure)

@@ -5,9 +5,14 @@ target-version = ['py310']
 profile = 'black'
 
 [tool.pytest.ini_options]
+# Tests live in .tests/ (dot-prefixed) so Talon's runtime loader skips the
+# directory — otherwise it imports the pytest files and the test/stubs/talon
+# stub package, which poisons sys.modules['talon'] at startup. Matches the
+# .tests/ convention used by mouse-clock and talon-gaze-ocr in this tree.
+testpaths = [".tests"]
 pythonpath = [
     ".",
-    "test/stubs",
+    ".tests/stubs",
 ]
 
 [tool.pyright]

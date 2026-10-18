@@ -3,6 +3,7 @@ Recall Save - save_window, forget_window, forget_all_windows actions,
 plus the archive_window and cleanup_closed_windows helpers.
 """
 
+import subprocess
 import time
 from talon import actions, ui
 from . import recall_overlay
@@ -37,6 +38,15 @@ def cleanup_closed_windows(closed_window: ui.Window):
             if recall_state._persistent_highlight_enabled:
                 recall_overlay.clear_persistent_highlight()
             break
+
+
+def _get_terminal_tty(app_name: str) -> str | None:
+    """Get TTY of the frontmost Terminal.app / iTerm2 window via AppleScript; else None."""
+    s = ('tell application "Terminal" to get tty of front window' if "Terminal" in app_name
+         else 'tell application "iTerm2" to get tty of current session of current window' if "iTerm" in app_name else None)
+    if not s: return None
+    try: return subprocess.run(["osascript","-e",s], capture_output=True, text=True, timeout=2).stdout.strip() or None
+    except Exception: return None
 
 
 @mod.action_class
@@ -83,14 +93,27 @@ class Actions:
         # Preserve existing aliases if re-saving under the same name
         existing_aliases = saved_windows.get(name, {}).get("aliases", [])
 
+        try:
+            r = window.rect
+            rect = {"x": r.x, "y": r.y, "width": r.width, "height": r.height}
+        except Exception:
+            rect = None
+
         saved_windows[name] = {
             "id": window.id,
             "app": app_name,
             "title": window.title,
             "path": path,
             "aliases": existing_aliases,
+            "rect": rect,
         }
 
+        # Associate Claude session via TTY if available
+        if is_terminal(app_name) and (tty := _get_terminal_tty(app_name)):
+            from .recall_session_state import get_session_by_tty
+            saved_windows[name]['claude_tty'] = tty
+            if (session := get_session_by_tty(tty)):
+                saved_windows[name]['claude_session_id'] = session.get('session_id')
         save_to_disk()
         update_window_list()
         refresh_click_canvases()
