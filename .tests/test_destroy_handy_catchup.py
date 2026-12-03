@@ -37,9 +37,7 @@ if hasattr(talon, "test_mode"):
             lambda cursor, p=None, _f=handy_data.get_since: _f(cursor, db),
         )
         monkeypatch.setattr(handy_undo, "_last_consumed_ts", 10.0)
-        monkeypatch.setattr(
-            clear_text_commands, "_catch_up_paste_bridges", _handy_only
-        )
+        monkeypatch.setattr(clear_text_commands, "_catch_up_paste_bridges", _handy_only)
 
         # `..core.text` is relative to the Talon user package; fake one here.
         history = ["previous"]
