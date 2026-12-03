@@ -8,6 +8,28 @@ TAG = "clear_text"
 _destroy_stack: list[str] = []
 
 
+def _catch_up_paste_bridges():
+    """Sync each dictation-app bridge before destroy reads phrase history.
+
+    The apps save their row before pasting, but Talon only hears of it when an
+    fs.watch event fires (0.07-5s later); `destroy` inside that window would
+    delete the previous entry. Each _consume is cursor-idempotent.
+    """
+    import importlib
+
+    for name in (
+        ".plugin.whisper_last.handy_undo",
+        ".plugin.whisper_last.whisper_undo",
+        ".superwhisper_undo",
+    ):
+        try:
+            importlib.import_module(
+                name, __package__ or __name__.rpartition(".")[0]
+            )._consume_new_recordings()
+        except Exception as e:
+            print(TAG, f"bridge catch-up skipped for {name}: {e!r}")
+
+
 @mod.action_class
 class Actions:
     def text_length(text: str) -> int:
@@ -18,6 +40,7 @@ class Actions:
         """Delete the last dictation utterance by pressing backspace for each character"""
         from ..core.text import phrase_history as ph_module
 
+        _catch_up_paste_bridges()
         history = ph_module.phrase_history
         deleted = history[0] if history else ""
         if deleted:
