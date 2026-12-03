@@ -17,6 +17,7 @@ import subprocess
 from talon import Module, actions
 
 from . import reentry_card
+from .click_dictation import arm_click_dictation
 
 mod = Module()
 
@@ -71,3 +72,4 @@ class Actions:
             subprocess.run(["open", "-a", HERDR_HOST_APP], check=False, timeout=5)
         except Exception as e:
             print(f"[herdr_focus] foreground {HERDR_HOST_APP} failed: {e}")
+        arm_click_dictation()

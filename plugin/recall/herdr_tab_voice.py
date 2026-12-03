@@ -11,6 +11,7 @@ import subprocess
 from talon import Context, Module, actions, cron, ui
 
 from . import herdr_tabs, recall_state, reentry_card
+from .click_dictation import arm_click_dictation
 
 mod = Module()
 ctx = Context()
@@ -98,8 +99,10 @@ class Actions:
                 else:
                     actions.insert(value)
                 actions.sleep("80ms")
+            arm_click_dictation()
             return
         herdr_tabs.focus_any(label)
+        arm_click_dictation()
 
     def herdr_tab_next():
         """Focus the next tab in the local (MacBook) Herdr, whatever the focused pane is connected to."""
