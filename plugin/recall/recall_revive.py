@@ -8,6 +8,7 @@ import time
 from talon import actions, ui
 
 from . import recall_overlay, recall_state
+from .click_dictation import arm_click_dictation
 from .recall_commands import _resolve_command, _run_when_ready
 from .recall_state import (
     archived_windows,
@@ -195,6 +196,7 @@ class Actions:
         actions.user.recall_window(name)
         actions.sleep("50ms")
         actions.key(str(number))
+        arm_click_dictation()
 
     def recall_window_and_mimic(name: str, text: str):
         """Focus a saved window, wait for context update, then mimic remaining words"""
@@ -204,6 +206,7 @@ class Actions:
             actions.mimic(text)
         except Exception as e:
             print(f"[recall] mimic failed for {text!r}: {e}")
+        arm_click_dictation()
 
     def dictate_to_window(name: str, text: str):
         """Focus a saved window and type dictated text into it"""

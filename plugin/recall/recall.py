@@ -24,6 +24,7 @@ from . import recall_meta  # noqa: F401
 from . import recall_revive  # noqa: F401
 from . import recall_save  # noqa: F401
 from . import recall_overlay, recall_state
+from .click_dictation import arm_click_dictation
 from .recall_commands import find_window_by_id, rematch_window
 from .recall_save import archive_window, cleanup_closed_windows  # noqa: F401
 from .recall_state import (
@@ -211,12 +212,14 @@ class Actions:
             print(f"[recall_herdr_panels] post-focus hook failed: {e}")
         if not recall_state._persistent_highlight_enabled:
             recall_overlay.highlight_window(window, name)
+        arm_click_dictation()
 
     def recall_window_and_enter(name: str):
         """Focus the saved window and press enter"""
         actions.user.recall_window(name)
         actions.sleep("50ms")
         actions.key("enter")
+        arm_click_dictation()
 
     def list_saved_windows():
         """Show window name labels on each saved window for 5 seconds"""

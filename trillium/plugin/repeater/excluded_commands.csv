@@ -21,3 +21,8 @@ pondering <user.text>,Pondering start — must not clear its own follow-up submi
 pondering,Pondering start — must not clear its own follow-up submit/re-enter overrides
 ^{user.herdr_tab_names}$,Herdr tab switch must not become the repeat target so pop/click stay free for dictation
 {user.herdr_tab_names},Herdr tab switch (rule text without anchors)
+^<user.saved_window_names>,Recall name must not become the repeat target; its focus arms click-to-dictate
+^<user.saved_window_names> {user.dictation_ender}$,Recall name + ender (see recall.talon)
+^<user.saved_window_names> <number_small>$,Recall name + number (see recall.talon)
+^<user.saved_window_names> <user.raw_prose>$,Recall name + prose (see recall.talon)
+{user.herdr_tab_alias},Herdr tab alias focus arms click-to-dictate
