@@ -20,11 +20,11 @@ from talon import actions, app, ui
 
 # Import split action modules so Talon picks up their @mod.action_class registrations
 from . import recall_alias  # noqa: F401
-from .click_dictation import arm_click_dictation
 from . import recall_meta  # noqa: F401
 from . import recall_revive  # noqa: F401
 from . import recall_save  # noqa: F401
 from . import recall_overlay, recall_state
+from .click_dictation import arm_click_dictation
 from .recall_commands import find_window_by_id, rematch_window
 from .recall_save import archive_window, cleanup_closed_windows  # noqa: F401
 from .recall_state import (
