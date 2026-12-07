@@ -3,8 +3,9 @@
 Handy pastes by clipboard, bypassing Talon's dictation pipeline, so `destroy`
 had nothing to delete. This watches Handy's history DB directory (WAL commits
 land in sibling files) and pushes each new transcription into the same
-phrase-history buffer `destroy` consumes, using the same trailing-space
-detection as whisper_undo. No new commands or delete logic.
+phrase-history buffer `destroy` consumes, taking the trailing space from
+Handy's append_trailing_space setting (Handy restores the clipboard after pasting,
+so a clipboard probe cannot see it). No new commands or delete logic.
 """
 
 import logging
@@ -12,7 +13,6 @@ import logging
 from talon import actions, app, fs
 
 from . import handy_data
-from .trailing_insert import resolve_trailing_insert
 
 WATCH_DIR = handy_data.DB_PATH.parent
 
@@ -23,8 +23,10 @@ _last_consumed_ts = 0.0
 
 def _consume_new_recordings():
     global _last_consumed_ts
+    """Push new Handy rows into phrase history. Idempotent via the cursor, so
+    `destroy` can call it to catch up before the fs.watch event has fired."""
     for ts, text in handy_data.get_since(_last_consumed_ts):
-        trailing = resolve_trailing_insert(text)
+        trailing = " " if handy_data.append_trailing_space() else ""
         actions.user.add_phrase_to_history(text + trailing)
         _last_consumed_ts = ts
         logging.debug(
