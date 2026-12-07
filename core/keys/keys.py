@@ -122,6 +122,11 @@ class Actions:
         """Gets the user.punctuation list"""
         return punctuation_dict
 
+    def press_special_key(special_key: str):
+        """Press a special key and arm the next tongue-click for dictation"""
+        actions.key(special_key)
+        actions.user.set_next_repeat_action("user", "dictation_mode", [])
+
 
 ctx.lists["user.punctuation"] = punctuation_dict
 ctx.lists["user.symbol_key"] = symbol_key_dict
