@@ -5,7 +5,7 @@
 void: key(space)
 spike <user.symbol_key>: user.end_line_with_symbol_and_start_line(symbol_key)
 <user.function_key>: key(function_key)
-<user.special_key>: key(special_key)
+<user.special_key>: user.press_special_key(special_key)
 <user.keypad_key>: key(keypad_key)
 <user.modifiers> <user.unmodified_key>: key("{modifiers}-{unmodified_key}")
 # for key combos consisting only of modifiers, eg. `press super`.
