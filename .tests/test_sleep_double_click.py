@@ -18,9 +18,7 @@ if hasattr(talon, "test_mode"):
         talon_actions.register_test_action("user", "dictation_mode", dictation)
         talon_actions.user.clear_repeat_overrides()
         clock = {"t": 100.0}
-        monkeypatch.setattr(
-            sleep_double_click.time, "perf_counter", lambda: clock["t"]
-        )
+        monkeypatch.setattr(sleep_double_click.time, "perf_counter", lambda: clock["t"])
         sleep_double_click.time_last_click = 0.0
         return talon_actions, dictation, clock
 
@@ -57,7 +55,9 @@ if hasattr(talon, "test_mode"):
         actions, dictation, clock = env
         submit = MagicMock()
         actions.register_test_action("user", "click_submit_now", submit)
-        actions.user.set_next_repeat_action("user", "click_submit_now", [], debounce_s=0.0)
+        actions.user.set_next_repeat_action(
+            "user", "click_submit_now", [], debounce_s=0.0
+        )
         _click(actions, clock, 0)
         submit.assert_called_once_with()
         dictation.assert_not_called()
