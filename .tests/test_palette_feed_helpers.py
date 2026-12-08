@@ -198,6 +198,16 @@ class TestDenylist:
     def test_punctuation_cannot_split_a_pattern(self):
         assert denylist.denied_by("restart,   talon!")
 
+    # Review finding on the sudo grantor: a feed request is not the captain's spoken or
+    # clicked consent, so it must never grant, dismiss or touch the saved password.
+    # Phrases and rules from trillium/sudo_grantor/*.talon.
+    @pytest.mark.parametrize(
+        "text",
+        ["prompt grant", "prompt dismiss", "grantor password save", "grantor password forget", "Prompt, grant!"],
+    )
+    def test_blocks_the_sudo_grantors_commands(self, text):
+        assert denylist.denied_by(text)
+
 
 class TestRunScheduled:
     def test_returns_result_of_scheduled_call(self):

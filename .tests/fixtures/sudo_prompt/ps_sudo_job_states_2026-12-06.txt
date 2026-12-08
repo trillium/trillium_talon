@@ -1,0 +1,16 @@
+# Real readings from this Mac, 2026-12-06: `ps -o pid=,ppid=,stat=,pgid=,tpgid=,tty=,args=`
+# of `sudo -k -v` at its "Password:" prompt, each in a private pseudo-terminal.
+# Nothing was typed; each sudo was ended by closing its terminal.
+## 1 sudo alone in its terminal, at Password: (running, its terminal's foreground group)
+61935 61838 Ss+  61935 61935 ttys103  /usr/bin/sudo -k -v
+## 2 the same sudo after SIGSTOP (stopped, still the foreground group)
+61935 61838 Ts+  61935 61935 ttys103  /usr/bin/sudo -k -v
+## 3 zsh -m (job control) ran sudo, which stopped on touching a terminal zsh kept (stopped, not foreground)
+64906 61838 Ss+  64906 64906 ttys103  /bin/zsh -f -m -c /usr/bin/sudo -k -v; /bin/sleep 6
+64924 64906 T    64924 64906 ttys103  /usr/bin/sudo -k -v
+## 4 zsh -m started sudo in the background and runs sleep in the foreground
+68287 61838 Ss+  68287 68287 ttys103  /bin/sleep 6
+68304 68287 TN   68304 68287 ttys103  /usr/bin/sudo -k -v
+## 5 zsh -m runs one sleep in the background (running, not stopped) and one in the foreground
+74897 74851 Ss+  74897 74897 ttys003  /bin/sleep 5
+74903 74897 SN   74903 74897 ttys003  /bin/sleep 5

@@ -10,6 +10,10 @@ _PATTERNS = (
     r"\b(shut ?down|shut her down|shutter down|reboot|log ?out)\b",
     r"\bsystem command\b",
     r"\bkill all\b",
+    # The sudo grantor types the captain's password after a spoken or clicked
+    # consent; a feed request is neither (docs/sudo-grantor.md).
+    r"\bprompt (grant|dismiss)\b",
+    r"\bgrantor password\b",
 )
 _COMPILED = tuple(re.compile(p) for p in _PATTERNS)
 

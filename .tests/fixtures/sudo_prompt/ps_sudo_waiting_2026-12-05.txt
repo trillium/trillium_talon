@@ -1,0 +1,8 @@
+# Real reading on this Mac, 2026-12-05 18:51, while `sudo -k -v` waited at "Password:".
+# `ps -axww -o pid=,ppid=,tty=,args=`, cut to sudo and the processes above it.
+# The rows above sudo keep only their program path; their arguments were private.
+ 32747  32627 ttys099  sudo -k -v
+ 32627  32432 ??       /Applications/Xcode-26.2.0.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python
+ 32432  28080 ??       /bin/zsh
+ 28080  95501 ??       /opt/homebrew/bin/claude
+ 95501      1 ??       /Applications/Infinitary.app/Contents/MacOS/Infinitary
