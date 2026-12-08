@@ -1,0 +1,6 @@
+.tests/test_sleep_double_click.py::test_two_clicks_in_window_enter_dictation PASSED [ 20%]
+.tests/test_sleep_double_click.py::test_single_click_does_not PASSED     [ 40%]
+.tests/test_sleep_double_click.py::test_two_clicks_outside_window_do_not PASSED [ 60%]
+.tests/test_sleep_double_click.py::test_third_click_after_double_does_not_retrigger PASSED [ 80%]
+.tests/test_sleep_double_click.py::test_first_click_still_consumes_armed_override PASSED [100%]
+============================== 5 passed in 0.05s ===============================
