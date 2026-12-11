@@ -52,6 +52,30 @@ mod.setting(
     desc="Clips older than this are pruned",
 )
 mod.setting("parrot_clips_max_clips", type=int, default=2000, desc="Clip count cap")
+mod.setting(
+    "parrot_clips_trainer_url",
+    type=str,
+    default="",
+    desc="Parrot trainer address, http://host:port; empty = clips stay on this Mac",
+)
+mod.setting(
+    "parrot_clips_trainer_token_file",
+    type=str,
+    default="~/.config/parrot-trainer/token",
+    desc="File holding the trainer's bearer token, if it asks for one",
+)
+mod.setting(
+    "parrot_clips_send_auto_sample",
+    type=float,
+    default=0.1,
+    desc="Share (0 to 1) of ordinary automatic clips sent as everyday negatives",
+)
+mod.setting(
+    "parrot_clips_teach_seconds",
+    type=float,
+    default=60.0,
+    desc="How long 'parrot teach new' keeps every sound as one batch",
+)
 
 mod.list(
     "parrot_missed_sound",
@@ -84,6 +108,10 @@ DEFAULTS = {
     "user.parrot_clips_max_mb": 200.0,
     "user.parrot_clips_max_age_days": 30.0,
     "user.parrot_clips_max_clips": 2000,
+    "user.parrot_clips_trainer_url": "",
+    "user.parrot_clips_trainer_token_file": "~/.config/parrot-trainer/token",
+    "user.parrot_clips_send_auto_sample": 0.1,
+    "user.parrot_clips_teach_seconds": 60.0,
 }
 
 _configured = [False]  # True once every setting was read for real
@@ -121,6 +149,10 @@ def apply_settings(*_args) -> None:
             max_age_days=_get("user.parrot_clips_max_age_days"),
             max_clips=_get("user.parrot_clips_max_clips"),
             missed_seconds=_get("user.parrot_clips_missed_seconds"),
+            trainer_url=_get("user.parrot_clips_trainer_url"),
+            token_file=_get("user.parrot_clips_trainer_token_file"),
+            auto_sample=_get("user.parrot_clips_send_auto_sample"),
+            teach_seconds=_get("user.parrot_clips_teach_seconds"),
         )
     except Exception:
         _configured[0] = False
@@ -183,6 +215,28 @@ class Actions:
             ),
             1,
         )
+
+    def parrot_wrong():
+        """Mark the last sound that fired as a false fire and keep its clip for the trainer"""
+        ensure_configured()
+        if not service.enabled:
+            actions.user.notify("parrot clips are off", 1)
+            return
+        pattern = service.mark_wrong()
+        actions.user.notify(
+            f"marked {pattern} as a false fire" if pattern else "no fired sound to mark",
+            1,
+        )
+
+    def parrot_teach_new():
+        """Keep every sound made in the next minute as one batch of a new sound"""
+        ensure_configured()
+        if not service.enabled:
+            actions.user.notify("parrot clips are off", 1)
+            return
+        service.start_teach()
+        seconds = int(_get("user.parrot_clips_teach_seconds"))
+        actions.user.notify(f"teaching: make the new sound for {seconds} s", 1)
 
     def parrot_clips_on():
         """Turn parrot clip capture on"""
