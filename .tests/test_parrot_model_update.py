@@ -390,3 +390,36 @@ def test_glue_start_with_no_previous_model_starts_without_one_and_declines_it(gl
     glue.run_poll()
     glue._tick()
     assert glue.reloads == [] and len(glue.notes) == 1
+
+
+def test_glue_trainer_written_bytes_that_will_not_load_are_declined_once_with_no_previous_file(glue, home, trainer, monkeypatch):
+    """The trainer's install writes model.pkl in place, so this Mac has no model.previous.pkl."""
+    glue.note_loaded()
+    attempts = []
+
+    def reload():
+        attempts.append((home / "model.pkl").read_bytes())
+        raise RuntimeError("bad pickle")
+
+    monkeypatch.setattr(glue, "reload_system", reload)
+    (home / "model.pkl").write_bytes(b"trainer-wrote-this")
+    trainer.install("dddddddddddd", b"trainer-wrote-this", OLD_LABELS)
+    for _ in range(3):
+        glue.run_poll()
+        glue._tick()
+    assert attempts == [b"trainer-wrote-this"]
+    assert len(glue.notes) == 1 and "bad pickle" in glue.notes[0][1]
+
+
+def test_glue_a_fixed_model_is_picked_up_while_no_system_runs(glue, home, trainer, monkeypatch):
+    def broken():
+        raise RuntimeError("bad pickle")
+
+    (home / "model.pkl").write_bytes(b"trainer-wrote-this")
+    assert glue.start_system(broken) is False  # nothing runs, model declined
+    trainer.install("eeeeeeeeeeee", b"fixed-model", OLD_LABELS)
+    (home / "model.pkl").write_bytes(b"fixed-model")  # the trainer's install overwrote it in place
+    glue.run_poll()
+    glue._tick()
+    assert glue.reloads == [1]
+    assert updater(home, trainer).loaded_id() == "eeeeeeeeeeee"

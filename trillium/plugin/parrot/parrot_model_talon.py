@@ -81,7 +81,7 @@ def _poll(updater):
             else:
                 adopted = updater.state().get("sha256")
                 with _lock:
-                    if _loaded_sha is not None and adopted != _loaded_sha:
+                    if adopted != _loaded_sha:  # also true while no system runs (None)
                         _reload_wanted = True
         except upd.UpdateError as exc:
             _refused.add(key)
@@ -103,7 +103,7 @@ def _tick():
         reload_only, _reload_wanted = _reload_wanted, False
     if inst is None and reload_only:
         # the trainer wrote the installed bytes into this folder itself, after Talon loaded the old ones
-        _reload_or_restore(_updater(), "Parrot model not used")
+        _reload_or_restore(_updater())
         return
     if inst is not None:
         updater = _updater()
@@ -112,7 +112,7 @@ def _tick():
         except upd.UpdateError as exc:
             _tell(f"Parrot model {inst.id} not installed", str(exc))
             return
-        if _reload_or_restore(updater, f"Parrot model {inst.id} not used"):
+        if _reload_or_restore(updater):
             logging.info(f"[parrot] now using model {inst.id}")
         return
     _since_poll += TICK_SECONDS
@@ -127,23 +127,44 @@ def _tick():
     threading.Thread(target=_poll, args=(updater,), daemon=True, name="parrot-model-poll").start()
 
 
-def _reload_or_restore(updater, title) -> bool:
-    """Reload on the file now on disk. If that model will not load, put the previous file back, reload it and tell once."""
+def _model_name(updater) -> str:
+    state = updater.state()
+    if state.get("id"):
+        return state["id"]
     try:
-        reload_system()
+        return upd.file_sha256(updater.model_path)[:12]
+    except OSError:
+        return "(none)"
+
+
+def _reload_or_restore(updater, create=None) -> bool:
+    """Build the parrot system from the file on disk. A model that will not load is declined: the previous file is put back
+    and loaded when there is one, otherwise parrot stays off. One notification either way; polling goes on."""
+    global _loaded_sha
+    create = create or reload_system
+    title = f"Parrot model {_model_name(updater)} not used"
+    try:
+        create()
         note_loaded()
         return True
     except Exception as exc:
-        logging.exception("[parrot] the new model failed to load")
+        logging.exception("[parrot] the model failed to load")
+        _loaded_sha = None  # no system runs on any bytes now
         try:
-            updater.back()
-            reload_system()
+            updater.back()  # also declines the model that failed
+        except upd.UpdateError:
+            updater.decline_current()
+            _tell(title, f"it failed to load ({exc}); parrot stays off until the trainer installs another model")
+            return False
+        try:
+            create()
             note_loaded()
             _tell(title, f"it failed to load ({exc}); back on the previous model")
+            return True
         except Exception:
-            logging.exception("[parrot] could not go back to the previous model")
-            _tell(title, f"it failed to load ({exc}) and the previous model could not be restored")
-        return False
+            logging.exception("[parrot] the previous model failed to load too")
+            _tell(title, f"it failed to load ({exc}) and the previous model would not load either, so parrot stays off")
+            return False
 
 
 def note_loaded():
@@ -156,30 +177,8 @@ def note_loaded():
 
 
 def start_system(create) -> bool:
-    """Start the parrot system at load. A model that will not load is declined, the previous file is tried, and polling goes on."""
-    title = "Parrot model failed to load"
-    try:
-        create()
-        note_loaded()
-        return True
-    except Exception as exc:
-        logging.exception("[parrot] the model failed to load at start")
-        updater = _any_updater()
-        try:
-            updater.back()  # also declines the model that failed
-        except upd.UpdateError:
-            updater.decline_current()
-            _tell(title, f"{exc}; parrot stays off until the trainer installs another model")
-            return False
-        try:
-            create()
-            note_loaded()
-            _tell(title, f"{exc}; back on the previous model")
-            return True
-        except Exception:
-            logging.exception("[parrot] the previous model failed to load too")
-            _tell(title, f"{exc}; the previous model would not load either, so parrot stays off")
-            return False
+    """Start the parrot system at load; see _reload_or_restore for a model that will not load."""
+    return _reload_or_restore(_any_updater(), create)
 
 
 def reload_system():
@@ -239,5 +238,5 @@ class Actions:
         except upd.UpdateError as exc:
             app.notify("Parrot model", str(exc))
             return
-        if _reload_or_restore(updater, "Parrot model back failed"):
+        if _reload_or_restore(updater):
             app.notify("Parrot model", upd.describe(updater.state()))
