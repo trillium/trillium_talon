@@ -496,7 +496,7 @@ def reload_system() -> None:
 
 # The trainer delivers model.pkl; a Mac without one fetches the installed model before there is anything to load.
 if parrot_model_talon.ensure_model_at_start():
-    _create_system()
+    parrot_model_talon.start_system(_create_system)
 else:
     logging.error(f"[parrot] no model at {model_path}; the updater keeps asking the trainer")
 parrot_model_talon.start()

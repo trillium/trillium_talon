@@ -327,3 +327,66 @@ def test_glue_model_that_will_not_load_is_rolled_back_with_one_notification(glue
     assert len(glue.notes) == 1 and "aaaaaaaaaaaa" in glue.notes[0][0] and "bad pickle" in glue.notes[0][1]
     glue.run_poll()  # the failed model is declined: not fetched again
     assert len(glue.notes) == 1 and len(loaded) == 2
+
+
+def test_same_id_but_rewritten_file_is_not_adopted(home, trainer):
+    """A checkout or stash can rewrite the tracked model.pkl while model.json still names the installed id."""
+    trainer.install("aaaaaaaaaaaa", b"retrained", OLD_LABELS)
+    u = updater(home, trainer)
+    follow(u)
+    (home / "model.pkl").write_bytes(b"checked-out-old-bytes")
+    follow(u)
+    assert (home / "model.pkl").read_bytes() == b"retrained"
+    assert (home / "model.previous.pkl").read_bytes() == b"checked-out-old-bytes"
+
+
+def test_glue_bytes_written_straight_into_the_folder_are_adopted_and_reloaded(glue, home, trainer):
+    glue.note_loaded()  # the running system was built from the January bytes
+    (home / "model.pkl").write_bytes(b"trainer-wrote-this")
+    trainer.install("dddddddddddd", b"trainer-wrote-this", OLD_LABELS)
+    glue.run_poll()
+    assert trainer.hits == ["/models/installed"]
+    glue._tick()
+    glue._tick()
+    assert glue.reloads == [1]
+    assert updater(home, trainer).loaded_id() == "dddddddddddd"
+    glue.run_poll()
+    glue._tick()
+    assert glue.reloads == [1]  # now loaded: nothing more to reload
+
+
+def test_glue_start_with_a_fetched_model_that_will_not_load_rolls_back(glue, home, trainer):
+    trainer.install("aaaaaaaaaaaa", b"retrained", OLD_LABELS)
+    assert glue.ensure_model_at_start() is True  # model.pkl exists, nothing fetched yet
+    glue.run_poll()
+    glue._tick()  # swaps in "retrained" and reloads (stand-in reload)
+    glue.reloads.clear()
+    builds = []
+
+    def create():
+        builds.append((home / "model.pkl").read_bytes())
+        if builds[-1] == b"retrained":
+            raise RuntimeError("bad pickle")
+
+    assert glue.start_system(create) is True
+    assert builds == [b"retrained", b"january-model"]
+    assert len(glue.notes) == 1 and "bad pickle" in glue.notes[0][1]
+    trainer.hits.clear()
+    glue.run_poll()
+    assert len(glue.notes) == 1 and trainer.hits == ["/models/installed"]
+
+
+def test_glue_start_with_no_previous_model_starts_without_one_and_declines_it(glue, home, trainer):
+    (home / "model.pkl").write_bytes(b"retrained")
+    trainer.install("aaaaaaaaaaaa", b"retrained", OLD_LABELS)
+
+    def create():
+        raise RuntimeError("bad pickle")
+
+    assert glue.start_system(create) is False
+    assert (home / "model.pkl").read_bytes() == b"retrained"
+    assert updater(home, trainer).declined(updater(home, trainer).installed())
+    assert len(glue.notes) == 1 and "bad pickle" in glue.notes[0][1]
+    glue.run_poll()
+    glue._tick()
+    assert glue.reloads == [] and len(glue.notes) == 1

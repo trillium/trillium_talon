@@ -147,16 +147,21 @@ class Updater:
         return self.state().get("id")
 
     def adopt_if_same(self, inst: Installed) -> bool:
-        """model.pkl from before the trainer delivered models, already the installed bytes: record it, download nothing."""
+        """model.pkl already holds the installed bytes (from before the trainer delivered models, written straight into this
+        folder by the trainer's install, or put back by a checkout): record that in model.json and download nothing.
+        The bytes are hashed every time; model.json's id says what was once loaded, not what the file holds now."""
+        if not self.model_path.is_file() or file_sha256(self.model_path) != inst.sha256:
+            return False
         state = self.state()
-        if state.get("id") == inst.id:
-            return True
-        if not self.model_path.is_file():
-            return False
-        if file_sha256(self.model_path) != inst.sha256:
-            return False
-        self._save_state({**state, "id": inst.id, "sha256": inst.sha256, "since": state.get("since") or self.model_path.stat().st_mtime})
+        if state.get("id") != inst.id or state.get("sha256") != inst.sha256:
+            self._save_state({**state, "id": inst.id, "sha256": inst.sha256, "since": self.clock() if state.get("sha256") else state.get("since") or self.model_path.stat().st_mtime})
         return True
+
+    def decline_current(self) -> None:
+        """Remember that the bytes in model.pkl are not to be followed again (they would not load)."""
+        state = self.state()
+        sha = file_sha256(self.model_path)
+        self._save_state({**state, "declined": state.get("id") if state.get("sha256") == sha else None, "declined_sha256": sha})
 
     def download(self, inst: Installed) -> Path:
         """Fetch model.pkl for `inst` to model.next.pkl; it exists only once its sha256 matched."""

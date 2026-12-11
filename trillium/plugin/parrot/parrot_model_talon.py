@@ -40,6 +40,8 @@ _pending = None  # upd.Installed whose verified file is waiting as model.next.pk
 _refused = set()  # (id, patterns.json mtime): told once, not downloaded again until patterns.json changes
 _JOB_KEY = "_trillium_parrot_model_job"  # survives a hot reload of this file, so the old timer can be cancelled
 _since_poll = float("inf")  # the first tick after start() polls at once
+_loaded_sha = None  # sha256 of the model.pkl the running parrot system was built from; None while no system runs
+_reload_wanted = False  # the installed bytes were adopted and differ from what is loaded
 
 
 def _updater():
@@ -66,7 +68,7 @@ def _tell(title, body):
 
 def _poll(updater):
     """Worker thread: ask, and if the installed model is new and fits, download it."""
-    global _fetching, _pending
+    global _fetching, _pending, _reload_wanted
     try:
         inst = updater.installed()
         key = (inst.id, _patterns_stamp())
@@ -76,6 +78,11 @@ def _poll(updater):
             if updater.fetch_candidate(inst) is not None:
                 with _lock:
                     _pending = inst
+            else:
+                adopted = updater.state().get("sha256")
+                with _lock:
+                    if _loaded_sha is not None and adopted != _loaded_sha:
+                        _reload_wanted = True
         except upd.UpdateError as exc:
             _refused.add(key)
             _tell(f"Parrot model {inst.id} not installed", str(exc))
@@ -90,9 +97,14 @@ def _poll(updater):
 
 def _tick():
     """Cron thread: swap in a verified download, else every poll_seconds start one background poll."""
-    global _fetching, _pending, _since_poll
+    global _fetching, _pending, _since_poll, _reload_wanted
     with _lock:
         inst, _pending = _pending, None
+        reload_only, _reload_wanted = _reload_wanted, False
+    if inst is None and reload_only:
+        # the trainer wrote the installed bytes into this folder itself, after Talon loaded the old ones
+        _reload_or_restore(_updater(), "Parrot model not used")
+        return
     if inst is not None:
         updater = _updater()
         try:
@@ -119,17 +131,55 @@ def _reload_or_restore(updater, title) -> bool:
     """Reload on the file now on disk. If that model will not load, put the previous file back, reload it and tell once."""
     try:
         reload_system()
+        note_loaded()
         return True
     except Exception as exc:
         logging.exception("[parrot] the new model failed to load")
         try:
             updater.back()
             reload_system()
+            note_loaded()
             _tell(title, f"it failed to load ({exc}); back on the previous model")
         except Exception:
             logging.exception("[parrot] could not go back to the previous model")
             _tell(title, f"it failed to load ({exc}) and the previous model could not be restored")
         return False
+
+
+def note_loaded():
+    """Record which bytes the running system was built from, so adopted bytes that differ trigger a reload."""
+    global _loaded_sha
+    try:
+        _loaded_sha = upd.file_sha256(PARROT_HOME / upd.MODEL)
+    except OSError:
+        _loaded_sha = None
+
+
+def start_system(create) -> bool:
+    """Start the parrot system at load. A model that will not load is declined, the previous file is tried, and polling goes on."""
+    title = "Parrot model failed to load"
+    try:
+        create()
+        note_loaded()
+        return True
+    except Exception as exc:
+        logging.exception("[parrot] the model failed to load at start")
+        updater = _any_updater()
+        try:
+            updater.back()  # also declines the model that failed
+        except upd.UpdateError:
+            updater.decline_current()
+            _tell(title, f"{exc}; parrot stays off until the trainer installs another model")
+            return False
+        try:
+            create()
+            note_loaded()
+            _tell(title, f"{exc}; back on the previous model")
+            return True
+        except Exception:
+            logging.exception("[parrot] the previous model failed to load too")
+            _tell(title, f"{exc}; the previous model would not load either, so parrot stays off")
+            return False
 
 
 def reload_system():
