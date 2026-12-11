@@ -288,3 +288,23 @@ def test_callback_overhead_microbenchmark(clips, tmp_path, capsys):
             f"\nparrot_clips per-callback: feed(100ms chunk)={feed_us:.1f}us tick+frame={tick_us:.1f}us"
         )
     assert feed_us < 500 and tick_us < 200
+
+
+def test_retired_system_stops_feeding_the_ring(clips, tmp_path, monkeypatch):
+    """A model swap retires the old ParrotSystem; its frames must not reach the clip ring beside the new system's."""
+    spec = importlib.util.spec_from_file_location(
+        "parrot_reload_for_tap", _FILE.with_name("parrot_reload.py")
+    )
+    reload_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(reload_mod)
+    monkeypatch.delattr(builtins, reload_mod._KEY, raising=False)
+    svc = make_service(clips, tmp_path)
+    old = types.SimpleNamespace(on_audio=lambda sid, ts, a: None, delegate=None, stream=None)
+    clips.install_audio_tap(old, svc)
+    reload_mod.remember_system(old)
+    try:
+        assert reload_mod.retire_previous_system()
+    finally:
+        monkeypatch.delattr(builtins, reload_mod._KEY, raising=False)
+    old.on_audio(1, 2, np.zeros(160, dtype=np.float32))
+    assert svc.ring.total == 0

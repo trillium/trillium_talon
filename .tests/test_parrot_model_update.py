@@ -1,4 +1,4 @@
-"""Talon follows the trainer's installed parrot model (task TRT-6, part talon-follows of SCR-1315).
+"""Talon follows the trainer's installed parrot model.
 
 The trainer is a real HTTP server on localhost serving the contract parrot_model_update documents; the parrot folder is a tmp copy.
 """
@@ -95,6 +95,7 @@ def test_new_model_is_swapped_in_and_old_one_kept(home, trainer):
     trainer.install("aaaaaaaaaaaa", b"retrained", OLD_LABELS + ["kitty"])
     u = updater(home, trainer)
     follow(u)
+    assert (home / "patterns.json").read_text() == json.dumps(PATTERNS)
     assert (home / "model.pkl").read_bytes() == b"retrained"
     assert (home / "model.previous.pkl").read_bytes() == b"january-model"
     assert u.loaded_id() == "aaaaaaaaaaaa"
@@ -269,9 +270,60 @@ def test_glue_unreachable_trainer_is_silent(glue, home, trainer):
     assert glue.notes == [] and glue.reloads == []
 
 
-def test_glue_empty_url_turns_following_off(glue, trainer):
+def test_glue_empty_url_turns_following_off(glue, monkeypatch):
     import talon
 
     talon.settings.set("user.parrot_model_trainer_url", "")
+    polls = []
+    monkeypatch.setattr(glue, "_poll", lambda updater: polls.append(updater))
     glue.run_poll()
-    assert trainer.hits == []
+    assert polls == []
+
+
+def test_back_after_a_direct_write_does_not_trust_model_json(home, trainer):
+    """model.json recorded the retrained bytes; the file is then overwritten directly. `back` must go by the bytes."""
+    trainer.install("aaaaaaaaaaaa", b"retrained", OLD_LABELS)
+    u = updater(home, trainer)
+    follow(u)
+    (home / "model.pkl").write_bytes(b"written-by-hand")
+    state = u.back()
+    assert (home / "model.pkl").read_bytes() == b"january-model"
+    assert state["sha256"] == sha(b"january-model")
+    assert state["previous"] == {"sha256": sha(b"written-by-hand")}  # no id: model.json knew other bytes
+    assert state["declined_sha256"] == sha(b"written-by-hand")
+    u.back()
+    assert (home / "model.pkl").read_bytes() == b"written-by-hand"
+
+
+def test_glue_starts_with_the_model_on_disk_when_following_is_off(glue, home):
+    import talon
+
+    talon.settings.set("user.parrot_model_trainer_url", "")
+    assert glue.ensure_model_at_start() is True
+
+
+def test_glue_no_model_and_following_off_has_nothing_to_start(glue, home):
+    import talon
+
+    talon.settings.set("user.parrot_model_trainer_url", "")
+    (home / "model.pkl").unlink()
+    assert glue.ensure_model_at_start() is False
+
+
+def test_glue_model_that_will_not_load_is_rolled_back_with_one_notification(glue, home, trainer, monkeypatch):
+    trainer.install("aaaaaaaaaaaa", b"retrained", OLD_LABELS)
+    loaded = []
+
+    def reload():
+        loaded.append((home / "model.pkl").read_bytes())
+        if loaded[-1] == b"retrained":
+            raise RuntimeError("bad pickle")
+
+    monkeypatch.setattr(glue, "reload_system", reload)
+    glue.run_poll()
+    glue._tick()
+    assert loaded == [b"retrained", b"january-model"]
+    assert (home / "model.pkl").read_bytes() == b"january-model"
+    assert len(glue.notes) == 1 and "aaaaaaaaaaaa" in glue.notes[0][0] and "bad pickle" in glue.notes[0][1]
+    glue.run_poll()  # the failed model is declined: not fetched again
+    assert len(glue.notes) == 1 and len(loaded) == 2

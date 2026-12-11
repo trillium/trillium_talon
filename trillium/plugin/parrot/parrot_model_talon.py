@@ -94,14 +94,14 @@ def _tick():
     with _lock:
         inst, _pending = _pending, None
     if inst is not None:
+        updater = _updater()
         try:
-            _updater().swap_in(inst)
-            reload_system()
-            logging.info(f"[parrot] now using model {inst.id}")
+            updater.swap_in(inst)
         except upd.UpdateError as exc:
             _tell(f"Parrot model {inst.id} not installed", str(exc))
-        except Exception:
-            logging.exception("[parrot] could not switch to the new model")
+            return
+        if _reload_or_restore(updater, f"Parrot model {inst.id} not used"):
+            logging.info(f"[parrot] now using model {inst.id}")
         return
     _since_poll += TICK_SECONDS
     if _since_poll < max(TICK_SECONDS, settings.get("user.parrot_model_poll_seconds")):
@@ -115,6 +115,23 @@ def _tick():
     threading.Thread(target=_poll, args=(updater,), daemon=True, name="parrot-model-poll").start()
 
 
+def _reload_or_restore(updater, title) -> bool:
+    """Reload on the file now on disk. If that model will not load, put the previous file back, reload it and tell once."""
+    try:
+        reload_system()
+        return True
+    except Exception as exc:
+        logging.exception("[parrot] the new model failed to load")
+        try:
+            updater.back()
+            reload_system()
+            _tell(title, f"it failed to load ({exc}); back on the previous model")
+        except Exception:
+            logging.exception("[parrot] could not go back to the previous model")
+            _tell(title, f"it failed to load ({exc}) and the previous model could not be restored")
+        return False
+
+
 def reload_system():
     from . import parrot_integration
 
@@ -123,11 +140,11 @@ def reload_system():
 
 def ensure_model_at_start() -> bool:
     """Blocking, once at load: with no model.pkl there is nothing to start, so fetch the installed one first."""
-    updater = _updater()
-    if updater is None:
-        return False
+    updater = _any_updater()
     if updater.model_path.is_file():
         return True
+    if _updater() is None:  # following is off and there is no file: nothing to fetch from
+        return False
     try:
         inst = updater.installed()
         try:
@@ -172,5 +189,5 @@ class Actions:
         except upd.UpdateError as exc:
             app.notify("Parrot model", str(exc))
             return
-        reload_system()
-        app.notify("Parrot model", upd.describe(updater.state()))
+        if _reload_or_restore(updater, "Parrot model back failed"):
+            app.notify("Parrot model", upd.describe(updater.state()))

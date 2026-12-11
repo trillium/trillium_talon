@@ -153,8 +153,7 @@ class Updater:
             return True
         if not self.model_path.is_file():
             return False
-        known = state.get("sha256")
-        if (known or file_sha256(self.model_path)) != inst.sha256:
+        if file_sha256(self.model_path) != inst.sha256:
             return False
         self._save_state({**state, "id": inst.id, "sha256": inst.sha256, "since": state.get("since") or self.model_path.stat().st_mtime})
         return True
@@ -214,10 +213,8 @@ class Updater:
             raise UpdateError(f"model {inst.id} is no longer the verified download; keeping the current model")
         state = self.state()
         if self.model_path.is_file():
-            if "sha256" not in state:
-                state["sha256"] = file_sha256(self.model_path)
+            prev = self._entry(self.model_path, state)
             os.replace(self.model_path, self.home / PREVIOUS)
-            prev = {k: state[k] for k in ("id", "sha256", "since") if k in state}
         else:
             prev = None
         os.replace(nxt, self.model_path)
@@ -232,21 +229,30 @@ class Updater:
         if not prev.is_file():
             raise UpdateError("there is no previous model to go back to")
         state = self.state()
+        leaving = self._entry(self.model_path, state)
+        restored = self._entry(prev, state.get("previous") or {})
         tmp = self.home / "model.swap.pkl"
         os.replace(self.model_path, tmp)
         os.replace(prev, self.model_path)
         os.replace(tmp, prev)
-        old = {k: state[k] for k in ("id", "sha256", "since") if k in state}
-        was = state.get("previous") or {}
-        new = {**was, "since": self.clock(), "previous": old, "declined": state.get("id")}
-        if "sha256" not in new:
-            new["sha256"] = file_sha256(self.model_path)
+        new = {**restored, "since": self.clock(), "previous": leaving, "declined": leaving.get("id"), "declined_sha256": leaving["sha256"]}
         self._save_state(new)
         return new
 
+    @staticmethod
+    def _entry(path: Path, recorded: dict) -> dict:
+        """{id, sha256, since} for the file as it is now. model.json is only believed about the id and since when the
+        bytes still hash to what it recorded: the trainer or a person may have written the file directly."""
+        sha = file_sha256(path)
+        entry = {"sha256": sha}
+        if recorded.get("sha256") == sha:
+            entry.update({k: recorded[k] for k in ("id", "since") if k in recorded})
+        return entry
+
     def declined(self, inst: Installed) -> bool:
         """The person went back from this installed model; leave it alone until the trainer installs another."""
-        return self.state().get("declined") == inst.id
+        state = self.state()
+        return state.get("declined") == inst.id or state.get("declined_sha256") == inst.sha256
 
 
 def describe(state: dict) -> str:
