@@ -128,13 +128,12 @@ def _tick():
 
 
 def _model_name(updater) -> str:
-    state = updater.state()
-    if state.get("id"):
-        return state["id"]
+    """The id model.json recorded, only while model.pkl still holds those bytes; otherwise the file's own hash prefix."""
     try:
-        return upd.file_sha256(updater.model_path)[:12]
+        entry = updater._entry(updater.model_path, updater.state())
     except OSError:
         return "(none)"
+    return entry.get("id") or entry["sha256"][:12]
 
 
 def _reload_or_restore(updater, create=None) -> bool:

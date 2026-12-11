@@ -423,3 +423,16 @@ def test_glue_a_fixed_model_is_picked_up_while_no_system_runs(glue, home, traine
     glue._tick()
     assert glue.reloads == [1]
     assert updater(home, trainer).loaded_id() == "eeeeeeeeeeee"
+
+
+def test_glue_load_failure_names_the_bytes_that_failed_not_a_stale_model_json_id(glue, home, trainer):
+    trainer.install("aaaaaaaaaaaa", b"retrained", OLD_LABELS)
+    follow(updater(home, trainer))  # model.json now names aaaaaaaaaaaa
+    (home / "model.pkl").write_bytes(b"installed-while-talon-was-off")  # the trainer's install wrote a new model
+
+    def create():
+        raise RuntimeError("bad pickle")
+
+    glue.start_system(create)
+    assert len(glue.notes) == 1
+    assert sha(b"installed-while-talon-was-off")[:12] in glue.notes[0][0] and "aaaaaaaaaaaa" not in glue.notes[0][0]
