@@ -219,13 +219,30 @@ def test_a_refused_plain_upload_does_not_block_the_wrong_upload(clips, send, svc
     svc.configure(enabled=True, root=str(svc.store.root), auto_sample=1.0)
     event(svc, {"background_noise_talking": 0.9})
     (ident,) = metas(svc)
-    svc.store.update_meta(ident, false_fire="kitty-cmere")
     trainer.status = [413, 202]
     sender = send.ClipSender(svc.store, trainer.url)
+    sender.enqueue(ident)
+    assert sender.run_once()  # the plain upload is refused for good
+    svc.store.update_meta(ident, false_fire="kitty-cmere")  # flagged afterwards
     sender.enqueue(ident)
     assert sender.run_once()
     m = metas(svc)[ident]
     assert m["rejected_plain"] == 413 and m["sent_wrong_at"]
+
+
+def test_a_clip_flagged_before_it_is_sent_goes_plain_without_the_flag_and_then_as_wrong(
+    clips, send, svc, trainer
+):
+    svc.configure(enabled=True, root=str(svc.store.root), auto_sample=1.0)
+    event(svc, {"background_noise_talking": 0.9})
+    (ident,) = metas(svc)
+    svc.store.update_meta(ident, false_fire="kitty-cmere")
+    sender = send.ClipSender(svc.store, trainer.url)
+    sender.enqueue(ident)
+    assert sender.run_once()
+    plain, wrong = (g["json"]["sidecar"] for g in trainer.got)
+    assert plain["id"] == ident and "false_fire" not in plain
+    assert wrong["id"] == f"{ident}-wrong" and wrong["false_fire"] == "kitty-cmere"
 
 
 def test_a_refused_wrong_upload_leaves_the_plain_one_sent(clips, send, svc, trainer):

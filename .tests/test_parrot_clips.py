@@ -573,3 +573,13 @@ def test_missed_prefers_the_event_for_the_named_sound_over_a_newer_one(clips, tm
     svc.drain()
     older, newer, missed = sorted(metas(tmp_path), key=lambda m: m["id"])
     assert missed["linked_clip"] == older["id"] and newer["intended"] is None
+
+
+def test_a_near_miss_is_pruned_before_an_older_named_clip(clips, tmp_path):
+    svc = make_service(clips, tmp_path, max_clips=1)
+    play(svc, click_audio(2.0, 1.0))
+    svc.mark_missed("lip_pop")
+    svc.drain()
+    sound_event(svc, {"lip_pop": 0.4})
+    (m,) = metas(tmp_path)
+    assert m["kind"] == "missed"

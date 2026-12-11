@@ -328,7 +328,7 @@ class ClipStore:
                     pass
             # Over a cap the oldest go first within a rank: plain auto clips (including unsent
             # samples, which are replaceable), then near-misses, then everything the captain
-            # named or flagged (missed, teach, intended, false fire), as before this rank existed.
+            # named or flagged (missed, teach, intended, false fire).
             if (
                 meta.get("kind") != "auto"
                 or meta.get("intended")

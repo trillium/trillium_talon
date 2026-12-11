@@ -1,13 +1,13 @@
 """Upload kept parrot clips to the trainer's inbox (POST /inbox), off the audio path.
 
 No Talon imports. One daemon thread owns all network IO; the audio callback never calls in here.
-Clips that fail to send stay on disk (and outlive the pruning caps, see ClipStore.prune) and go
-out on a later pass, oldest first, before anything newer.
+Clips that fail to send stay on disk, subject to the pruning caps (see ClipStore.prune: samples go
+first, named clips last), and go out on a later pass, oldest first, before anything newer.
 
 What goes: "parrot missed" clips, near-misses, "parrot teach new" batches, a sample of ordinary
 automatic clips (the trainer's everyday negatives), and any clip flagged with "parrot wrong".
-A clip flagged after it was already sent goes again under "<id>-wrong", because the trainer
-keeps the first upload of an id as it was.
+A flagged clip always goes under "<id>-wrong", whenever it was flagged, so it is its own upload
+beside the clip's plain one (the trainer keeps the first upload of an id as it was).
 """
 
 import base64
