@@ -60,3 +60,7 @@ trillium/plugin/mode_indicator/interceptor-screenshot-*.png
 
 # external symlink
 trillium/plugin/prose_overlay
+
+# Parrot models are delivered by the trainer (trillium/plugin/parrot/parrot_model_talon.py), not kept in git
+trillium/plugin/parrot/*.pkl
+trillium/plugin/parrot/model.json
