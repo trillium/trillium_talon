@@ -193,10 +193,52 @@ def test_trainer_refusal_is_not_retried(clips, send, svc, trainer):
     sender = send.ClipSender(svc.store, trainer.url)
     sender.enqueue(ident)
     assert sender.run_once()
-    assert metas(svc)[ident]["send_rejected"] == 400
+    assert metas(svc)[ident]["rejected_plain"] == 400
     sender.enqueue(ident)
     sender.run_once()
     assert len(trainer.got) == 1
+
+
+@pytest.mark.parametrize("status", [401, 403, 404, 503])
+def test_setup_faults_and_server_errors_keep_the_whole_backlog(
+    clips, send, svc, trainer, status
+):
+    svc.configure(enabled=True, root=str(svc.store.root), auto_sample=1.0)
+    event(svc, {"background_noise_talking": 0.9})
+    (ident,) = metas(svc)
+    trainer.status = [status, 202]
+    sender = send.ClipSender(svc.store, trainer.url)
+    sender.enqueue(ident)
+    assert sender.run_once() is False
+    m = metas(svc)[ident]
+    assert "sent_at" not in m and not m.get("rejected_plain")
+    assert sender.run_once() and metas(svc)[ident]["sent_at"]
+
+
+def test_a_refused_plain_upload_does_not_block_the_wrong_upload(clips, send, svc, trainer):
+    svc.configure(enabled=True, root=str(svc.store.root), auto_sample=1.0)
+    event(svc, {"background_noise_talking": 0.9})
+    (ident,) = metas(svc)
+    svc.store.update_meta(ident, false_fire="kitty-cmere")
+    trainer.status = [413, 202]
+    sender = send.ClipSender(svc.store, trainer.url)
+    sender.enqueue(ident)
+    assert sender.run_once()
+    m = metas(svc)[ident]
+    assert m["rejected_plain"] == 413 and m["sent_wrong_at"]
+
+
+def test_a_refused_wrong_upload_leaves_the_plain_one_sent(clips, send, svc, trainer):
+    svc.configure(enabled=True, root=str(svc.store.root), auto_sample=1.0)
+    event(svc, {"background_noise_talking": 0.9})
+    (ident,) = metas(svc)
+    svc.store.update_meta(ident, false_fire="kitty-cmere")
+    trainer.status = [202, 400]
+    sender = send.ClipSender(svc.store, trainer.url)
+    sender.enqueue(ident)
+    assert sender.run_once()
+    m = metas(svc)[ident]
+    assert m["sent_at"] and m["rejected_wrong"] == 400 and not m.get("rejected_plain")
 
 
 def test_server_error_keeps_the_clip_for_a_later_pass(clips, send, svc, trainer):
@@ -228,5 +270,8 @@ def test_service_starts_a_sender_only_with_a_trainer_url(clips, svc):
     assert svc.sender is None
     svc.configure(enabled=True, root=root, trainer_url="http://t:1")
     assert svc.sender.url == "http://t:1" and svc.sender.store is svc.store
+    first = svc.sender
+    svc.configure(enabled=True, root=root, trainer_url="http://t:1")
+    assert svc.sender is first and first.store is svc.store  # same uploader, new store
     svc.configure(enabled=False, root=root)
     assert svc.sender is None

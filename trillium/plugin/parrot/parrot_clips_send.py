@@ -23,9 +23,10 @@ from typing import Callable, Optional
 
 log = logging.getLogger("parrot_clips")
 
-PRIVATE_FIELDS = ("upload", "sent_at", "sent_wrong_at", "send_rejected", "source_wav", "segment_wav")
+PRIVATE_FIELDS = ("upload", "sent_at", "sent_wrong_at", "rejected_plain", "rejected_wrong", "source_wav", "segment_wav")
 RETRY_S = (30, 120, 300)  # waits after consecutive failures; the last repeats
 IDLE_S = 60
+FINAL_STATUSES = (400, 413)  # the only answers that say this clip itself cannot be taken
 
 
 def http_post(url: str, body: bytes, token: str, timeout: float = 15.0) -> int:
@@ -118,9 +119,9 @@ class ClipSender:
     def _jobs(meta: dict) -> list:
         """What is still to send for this sidecar: "plain" and/or "wrong"."""
         out = []
-        if meta.get("upload") and not meta.get("sent_at") and not meta.get("send_rejected"):
+        if meta.get("upload") and not meta.get("sent_at") and not meta.get("rejected_plain"):
             out.append("plain")
-        if meta.get("false_fire") and not meta.get("sent_wrong_at") and not meta.get("send_rejected"):
+        if meta.get("false_fire") and not meta.get("sent_wrong_at") and not meta.get("rejected_wrong"):
             out.append("wrong")
         return out
 
@@ -171,12 +172,14 @@ class ClipSender:
                 self.store.update_meta(
                     ident, **{"sent_wrong_at" if job == "wrong" else "sent_at": round(time.time(), 3)}
                 )
-            elif 400 <= status < 500:
-                # The trainer refused this clip for good (and said why in its own log); do not loop on it.
+            elif status in FINAL_STATUSES:
+                # This one upload is refused for good (bad sidecar, too big); the other upload of
+                # the clip and every other clip still go.
                 log.warning("parrot_clips: trainer refused %s with %s", ident, status)
-                self.store.update_meta(ident, send_rejected=status)
-                return True
+                self.store.update_meta(ident, **{f"rejected_{job}": status})
             else:
+                # 401, 403, 404 and 5xx are about the setup or the trainer, not the clip: keep
+                # everything and try again later.
                 log.warning("parrot_clips: trainer answered %s", status)
                 return False
         return True

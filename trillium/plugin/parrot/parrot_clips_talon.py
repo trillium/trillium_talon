@@ -171,7 +171,8 @@ def _hook_settings(*_args) -> None:
     if _hooked[0] or not _configured[0]:
         return
     try:
-        settings.register("user.parrot_clips_enabled", apply_settings)
+        for name in DEFAULTS:
+            settings.register(name, apply_settings)
         _hooked[0] = True
     except Exception:
         logging.exception("[parrot_clips] could not watch settings")
