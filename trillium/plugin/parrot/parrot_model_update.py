@@ -147,8 +147,8 @@ class Updater:
         return self.state().get("id")
 
     def adopt_if_same(self, inst: Installed) -> bool:
-        """model.pkl already holds the installed bytes (from before the trainer delivered models, written straight into this
-        folder by the trainer's install, or put back by a checkout): record that in model.json and download nothing.
+        """model.pkl already holds the installed bytes (from before the trainer delivered models, copied into this
+        folder by hand or by an older trainer's install, or put back by a checkout): record that in model.json and download nothing.
         The bytes are hashed every time; model.json's id says what was once loaded, not what the file holds now."""
         if not self.model_path.is_file() or file_sha256(self.model_path) != inst.sha256:
             return False
