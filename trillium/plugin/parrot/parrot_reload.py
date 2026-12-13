@@ -40,6 +40,15 @@ def retire_previous_system() -> bool:
         prev.delegate = SilentDelegate()
     except Exception:
         log_exception("[parrot] could not silence previous ParrotSystem delegate")
+    # parrot_clips wrapped on_audio to copy frames into its ring; a retired system must stop feeding it
+    orig = getattr(getattr(prev, "on_audio", None), "_tap_orig", None)
+    if orig is not None:
+        try:
+            prev.on_audio = orig
+        except Exception:
+            log_exception(
+                "[parrot] could not unhook the clips tap from the previous ParrotSystem"
+            )
     stream = getattr(prev, "stream", None)
     for name in ("stop", "close"):
         fn = getattr(stream, name, None)

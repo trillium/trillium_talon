@@ -60,3 +60,11 @@ trillium/plugin/mode_indicator/interceptor-screenshot-*.png
 
 # external symlink
 trillium/plugin/prose_overlay
+
+# Files the parrot model updater writes next to model.pkl (parrot_model_update.py)
+trillium/plugin/parrot/model.json
+trillium/plugin/parrot/model.json.tmp
+trillium/plugin/parrot/model.previous.pkl
+trillium/plugin/parrot/model.next.pkl
+trillium/plugin/parrot/model.next.pkl.part
+trillium/plugin/parrot/model.swap.pkl

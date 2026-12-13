@@ -13,7 +13,7 @@ from talon import Module, actions, events, resource
 from talon.debug import log_exception
 from talon.experimental.parrot import ParrotDelegate, ParrotFrame, ParrotSystem
 
-from . import parrot_clips, parrot_reload
+from . import parrot_clips, parrot_model_talon, parrot_reload
 from .parrot_clips import service as clips
 
 PARROT_HOME = Path(os.path.dirname(os.path.realpath(__file__)))
@@ -464,20 +464,46 @@ class Delegate(ParrotDelegate):
 last_parrot_confidence: float = 0.0
 
 parrot_delegate = Delegate(debug=True)
-parrot_reload.retire_previous_system()
-logging.info(f"[parrot] Creating ParrotSystem with model: {model_path}")
-system = ParrotSystem(model_path, parrot_delegate)
-parrot_reload.remember_system(system)
-logging.info(f"[parrot] ParrotSystem created: {system}")
+system = None
+_clips_started = False
 
-# Copy raw frames into a RAM ring for parrot clips (no IO on this path)
-try:
-    parrot_clips.install_audio_tap(system, clips)
-    from . import parrot_clips_talon
 
-    parrot_clips_talon.start(getattr(system, "sample_rate", 16000))
-except Exception:
-    logging.exception("[parrot] parrot clips setup failed; detection unaffected")
+def _create_system() -> None:
+    """Build the one live ParrotSystem from model.pkl, retiring the one before it (a hot reload or a model swap)."""
+    global system, _clips_started
+    parrot_reload.retire_previous_system()
+    logging.info(f"[parrot] Creating ParrotSystem with model: {model_path}")
+    system = ParrotSystem(model_path, parrot_delegate)
+    parrot_reload.remember_system(system)
+    logging.info(f"[parrot] ParrotSystem created: {system}")
+
+    # Copy raw frames into a RAM ring for parrot clips (no IO on this path)
+    try:
+        parrot_clips.install_audio_tap(system, clips)
+        from . import parrot_clips_talon
+
+        if (
+            not _clips_started
+        ):  # start() registers an app hook and a timer: once per load, not per model swap
+            _clips_started = True
+            parrot_clips_talon.start(getattr(system, "sample_rate", 16000))
+    except Exception:
+        logging.exception("[parrot] parrot clips setup failed; detection unaffected")
+
+
+def reload_system() -> None:
+    """Start a ParrotSystem on the model.pkl now on disk. Called by the model updater after it swaps the file."""
+    _create_system()
+
+
+# The trainer delivers model.pkl; a Mac without one fetches the installed model before there is anything to load.
+if parrot_model_talon.ensure_model_at_start():
+    parrot_model_talon.start_system(_create_system)
+else:
+    logging.error(
+        f"[parrot] no model at {model_path}; the updater keeps asking the trainer"
+    )
+parrot_model_talon.start()
 
 
 @resource.watch(pattern_path)

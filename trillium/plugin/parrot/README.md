@@ -1,20 +1,12 @@
-# Parrot Model
+# Parrot model
 
-**Model:** talon_model_2026_01_01.pkl
-**Installed:** 2026-01-04 16:51:24
+Talon follows the parrot trainer's installed model
+(`GET /models/installed`, address in the `user.parrot_model_trainer_url` setting, default `http://mini0:8750`):
+at start and every `user.parrot_model_poll_seconds` it downloads a new one, checks its sha256, checks the class names
+against this Mac's `patterns.json` and `.talon` files, and only then swaps it in and reloads the parrot system.
+`patterns.json` is never written. A model that does not fit is refused with one notification.
 
-## Sounds
+`model.pkl` and the old backups are still tracked in git for now; a later change stops tracking them once the trainer serves the installed model. `model.previous.pkl` and `model.json` (loaded id and since when) are ignored by git.
 
-This model was trained with the following sounds:
-
-- alviolar_tongue_click
-- background_noise_regular
-- background_noise_rowing
-- background_noise_talking
-- clapping_in_front_of_myself
-- hiss_sound
-- kitty_cmere_tongue_click
-- lip_pop
-- piggy_oink_sound
-- shh_sound
-- silence
+Voice: `parrot model` says which model is loaded and since when. `parrot model back` restores `model.previous.pkl`
+and stays on it until the trainer installs a different model.
