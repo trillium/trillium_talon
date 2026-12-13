@@ -37,11 +37,15 @@ TICK_SECONDS = 5
 _lock = threading.Lock()
 _fetching = False
 _pending = None  # upd.Installed whose verified file is waiting as model.next.pkl
-_refused = set()  # (id, patterns.json mtime): told once, not downloaded again until patterns.json changes
+_refused = (
+    set()
+)  # (id, patterns.json mtime): told once, not downloaded again until patterns.json changes
 _JOB_KEY = "_trillium_parrot_model_job"  # survives a hot reload of this file, so the old timer can be cancelled
 _since_poll = float("inf")  # the first tick after start() polls at once
 _loaded_sha = None  # sha256 of the model.pkl the running parrot system was built from; None while no system runs
-_reload_wanted = False  # the installed bytes were adopted and differ from what is loaded
+_reload_wanted = (
+    False  # the installed bytes were adopted and differ from what is loaded
+)
 
 
 def _updater():
@@ -124,7 +128,9 @@ def _tick():
             return
         _fetching = True
     _since_poll = 0
-    threading.Thread(target=_poll, args=(updater,), daemon=True, name="parrot-model-poll").start()
+    threading.Thread(
+        target=_poll, args=(updater,), daemon=True, name="parrot-model-poll"
+    ).start()
 
 
 def _model_name(updater) -> str:
@@ -138,7 +144,8 @@ def _model_name(updater) -> str:
 
 def _reload_or_restore(updater, create=None) -> bool:
     """Build the parrot system from the file on disk. A model that will not load is declined: the previous file is put back
-    and loaded when there is one, otherwise parrot stays off. One notification either way; polling goes on."""
+    and loaded when there is one, otherwise parrot stays off. One notification either way; polling goes on.
+    """
     global _loaded_sha
     create = create or reload_system
     title = f"Parrot model {_model_name(updater)} not used"
@@ -153,7 +160,10 @@ def _reload_or_restore(updater, create=None) -> bool:
             updater.back()  # also declines the model that failed
         except upd.UpdateError:
             updater.decline_current()
-            _tell(title, f"it failed to load ({exc}); parrot stays off until the trainer installs another model")
+            _tell(
+                title,
+                f"it failed to load ({exc}); parrot stays off until the trainer installs another model",
+            )
             return False
         try:
             create()
@@ -162,7 +172,10 @@ def _reload_or_restore(updater, create=None) -> bool:
             return True
         except Exception:
             logging.exception("[parrot] the previous model failed to load too")
-            _tell(title, f"it failed to load ({exc}) and the previous model would not load either, so parrot stays off")
+            _tell(
+                title,
+                f"it failed to load ({exc}) and the previous model would not load either, so parrot stays off",
+            )
             return False
 
 
@@ -191,7 +204,9 @@ def ensure_model_at_start() -> bool:
     updater = _any_updater()
     if updater.model_path.is_file():
         return True
-    if _updater() is None:  # following is off and there is no file: nothing to fetch from
+    if (
+        _updater() is None
+    ):  # following is off and there is no file: nothing to fetch from
         return False
     try:
         inst = updater.installed()
@@ -201,7 +216,10 @@ def ensure_model_at_start() -> bool:
         except upd.UpdateError as exc:
             _tell(f"Parrot model {inst.id} not installed", str(exc))
     except upd.Unreachable as exc:
-        _tell("Parrot has no model", f"model.pkl is missing and the trainer gave nothing: {exc}")
+        _tell(
+            "Parrot has no model",
+            f"model.pkl is missing and the trainer gave nothing: {exc}",
+        )
     except Exception:
         logging.exception("[parrot] could not fetch the first model")
     return updater.model_path.is_file()

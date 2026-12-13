@@ -299,7 +299,9 @@ def test_retired_system_stops_feeding_the_ring(clips, tmp_path, monkeypatch):
     spec.loader.exec_module(reload_mod)
     monkeypatch.delattr(builtins, reload_mod._KEY, raising=False)
     svc = make_service(clips, tmp_path)
-    old = types.SimpleNamespace(on_audio=lambda sid, ts, a: None, delegate=None, stream=None)
+    old = types.SimpleNamespace(
+        on_audio=lambda sid, ts, a: None, delegate=None, stream=None
+    )
     clips.install_audio_tap(old, svc)
     reload_mod.remember_system(old)
     try:

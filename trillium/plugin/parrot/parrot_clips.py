@@ -518,7 +518,9 @@ def install_audio_tap(system, service: "ClipService") -> bool:
         service.feed(array)
         return orig(stream_id, ts, array)
 
-    tapped._tap_orig = orig  # lets parrot_reload put the original back when this system is retired
+    tapped._tap_orig = (
+        orig  # lets parrot_reload put the original back when this system is retired
+    )
     system.on_audio = tapped
     return True
 

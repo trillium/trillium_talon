@@ -482,7 +482,9 @@ def _create_system() -> None:
         parrot_clips.install_audio_tap(system, clips)
         from . import parrot_clips_talon
 
-        if not _clips_started:  # start() registers an app hook and a timer: once per load, not per model swap
+        if (
+            not _clips_started
+        ):  # start() registers an app hook and a timer: once per load, not per model swap
             _clips_started = True
             parrot_clips_talon.start(getattr(system, "sample_rate", 16000))
     except Exception:
@@ -498,7 +500,9 @@ def reload_system() -> None:
 if parrot_model_talon.ensure_model_at_start():
     parrot_model_talon.start_system(_create_system)
 else:
-    logging.error(f"[parrot] no model at {model_path}; the updater keeps asking the trainer")
+    logging.error(
+        f"[parrot] no model at {model_path}; the updater keeps asking the trainer"
+    )
 parrot_model_talon.start()
 
 

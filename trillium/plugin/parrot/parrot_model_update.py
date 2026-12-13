@@ -79,9 +79,15 @@ def label_problems(labels, patterns_path: Path, talon_roots=()) -> list:
         return []
     try:
         patterns = json.loads(Path(patterns_path).read_text(encoding="utf-8"))
-        wanted = {n: list(p.get("sounds", [])) for n, p in patterns.items() if isinstance(p, dict)}
+        wanted = {
+            n: list(p.get("sounds", []))
+            for n, p in patterns.items()
+            if isinstance(p, dict)
+        }
     except (OSError, ValueError, AttributeError, TypeError) as exc:
-        raise UpdateError(f"patterns.json cannot be read ({exc}); keeping the current model")
+        raise UpdateError(
+            f"patterns.json cannot be read ({exc}); keeping the current model"
+        )
     have = set(labels)
     used = {}
     for root in talon_roots:
@@ -96,16 +102,28 @@ def label_problems(labels, patterns_path: Path, talon_roots=()) -> list:
     for name, sounds in sorted(wanted.items()):
         missing = [s for s in sounds if s not in have]
         if missing:
-            where = f" (used by {', '.join(sorted(used[name]))})" if name in used else ""
+            where = (
+                f" (used by {', '.join(sorted(used[name]))})" if name in used else ""
+            )
             problems.append(f"pattern {name!r} needs {', '.join(missing)}{where}")
     return problems
 
 
 class Updater:
-    def __init__(self, home, url, patterns_path=None, talon_roots=(), clock=time.time, timeout=10.0):
+    def __init__(
+        self,
+        home,
+        url,
+        patterns_path=None,
+        talon_roots=(),
+        clock=time.time,
+        timeout=10.0,
+    ):
         self.home = Path(home)
         self.url = url.rstrip("/")
-        self.patterns_path = Path(patterns_path) if patterns_path else self.home / "patterns.json"
+        self.patterns_path = (
+            Path(patterns_path) if patterns_path else self.home / "patterns.json"
+        )
         self.talon_roots = tuple(talon_roots)
         self.clock = clock
         self.timeout = timeout
@@ -122,7 +140,9 @@ class Updater:
             return {}
 
     def _save_state(self, state: dict) -> None:
-        _atomic_write(self.home / STATE, json.dumps(state, indent=1, sort_keys=True).encode())
+        _atomic_write(
+            self.home / STATE, json.dumps(state, indent=1, sort_keys=True).encode()
+        )
 
     def _open(self, path: str):
         try:
@@ -138,10 +158,18 @@ class Updater:
                 body = json.loads(resp.read(1 << 20))
         except (OSError, ValueError) as exc:
             raise Unreachable(f"/models/installed: {exc}")
-        if not isinstance(body, dict) or not ID_RE.match(str(body.get("id", ""))) or not SHA_RE.match(str(body.get("sha256", ""))):
-            raise Unreachable("/models/installed answered without a usable id and sha256")
+        if (
+            not isinstance(body, dict)
+            or not ID_RE.match(str(body.get("id", "")))
+            or not SHA_RE.match(str(body.get("sha256", "")))
+        ):
+            raise Unreachable(
+                "/models/installed answered without a usable id and sha256"
+            )
         labels = body.get("labels")
-        return Installed(body["id"], body["sha256"], list(labels) if isinstance(labels, list) else [])
+        return Installed(
+            body["id"], body["sha256"], list(labels) if isinstance(labels, list) else []
+        )
 
     def loaded_id(self) -> Optional[str]:
         return self.state().get("id")
@@ -149,19 +177,37 @@ class Updater:
     def adopt_if_same(self, inst: Installed) -> bool:
         """model.pkl already holds the installed bytes (from before the trainer delivered models, copied into this
         folder by hand or by an older trainer's install, or put back by a checkout): record that in model.json and download nothing.
-        The bytes are hashed every time; model.json's id says what was once loaded, not what the file holds now."""
+        The bytes are hashed every time; model.json's id says what was once loaded, not what the file holds now.
+        """
         if not self.model_path.is_file() or file_sha256(self.model_path) != inst.sha256:
             return False
         state = self.state()
         if state.get("id") != inst.id or state.get("sha256") != inst.sha256:
-            self._save_state({**state, "id": inst.id, "sha256": inst.sha256, "since": self.clock() if state.get("sha256") else state.get("since") or self.model_path.stat().st_mtime})
+            self._save_state(
+                {
+                    **state,
+                    "id": inst.id,
+                    "sha256": inst.sha256,
+                    "since": (
+                        self.clock()
+                        if state.get("sha256")
+                        else state.get("since") or self.model_path.stat().st_mtime
+                    ),
+                }
+            )
         return True
 
     def decline_current(self) -> None:
         """Remember that the bytes in model.pkl are not to be followed again (they would not load)."""
         state = self.state()
         sha = file_sha256(self.model_path)
-        self._save_state({**state, "declined": state.get("id") if state.get("sha256") == sha else None, "declined_sha256": sha})
+        self._save_state(
+            {
+                **state,
+                "declined": state.get("id") if state.get("sha256") == sha else None,
+                "declined_sha256": sha,
+            }
+        )
 
     def download(self, inst: Installed) -> Path:
         """Fetch model.pkl for `inst` to model.next.pkl; it exists only once its sha256 matched."""
@@ -169,14 +215,21 @@ class Updater:
         h = hashlib.sha256()
         size = 0
         try:
-            with self._open(f"/models/{inst.id}/model.pkl") as resp, open(part, "wb") as out:
+            with (
+                self._open(f"/models/{inst.id}/model.pkl") as resp,
+                open(part, "wb") as out,
+            ):
                 length = int(resp.headers.get("Content-Length") or -1)
                 if length > MAX_MODEL_BYTES:
-                    raise UpdateError(f"model {inst.id} claims {length} bytes; keeping the current model")
+                    raise UpdateError(
+                        f"model {inst.id} claims {length} bytes; keeping the current model"
+                    )
                 while chunk := resp.read(CHUNK):
                     size += len(chunk)
                     if size > MAX_MODEL_BYTES:
-                        raise UpdateError(f"model {inst.id} is larger than {MAX_MODEL_BYTES} bytes; keeping the current model")
+                        raise UpdateError(
+                            f"model {inst.id} is larger than {MAX_MODEL_BYTES} bytes; keeping the current model"
+                        )
                     h.update(chunk)
                     out.write(chunk)
                 out.flush()
@@ -191,17 +244,25 @@ class Updater:
             raise
         if h.hexdigest() != inst.sha256:
             part.unlink(missing_ok=True)
-            raise UpdateError(f"model {inst.id} downloaded with the wrong sha256; keeping the current model")
+            raise UpdateError(
+                f"model {inst.id} downloaded with the wrong sha256; keeping the current model"
+            )
         nxt = self.home / NEXT
         os.replace(part, nxt)
         return nxt
 
     def check_labels(self, inst: Installed) -> None:
         if not inst.labels:
-            raise UpdateError(f"model {inst.id} came without its class names, so patterns.json cannot be checked; keeping the current model")
+            raise UpdateError(
+                f"model {inst.id} came without its class names, so patterns.json cannot be checked; keeping the current model"
+            )
         problems = label_problems(inst.labels, self.patterns_path, self.talon_roots)
         if problems:
-            raise UpdateError(f"model {inst.id} does not fit this Mac's patterns: " + "; ".join(problems) + ". Keeping the current model.")
+            raise UpdateError(
+                f"model {inst.id} does not fit this Mac's patterns: "
+                + "; ".join(problems)
+                + ". Keeping the current model."
+            )
 
     def fetch_candidate(self, inst: Installed) -> Optional[Path]:
         """Download and verify the installed model if it is not the loaded one. None when there is nothing to swap."""
@@ -215,7 +276,9 @@ class Updater:
         """Make model.next.pkl the model. Keeps the old file as model.previous.pkl. Run on the thread that then reloads."""
         nxt = self.home / NEXT
         if not nxt.is_file() or file_sha256(nxt) != inst.sha256:
-            raise UpdateError(f"model {inst.id} is no longer the verified download; keeping the current model")
+            raise UpdateError(
+                f"model {inst.id} is no longer the verified download; keeping the current model"
+            )
         state = self.state()
         if self.model_path.is_file():
             prev = self._entry(self.model_path, state)
@@ -240,14 +303,21 @@ class Updater:
         os.replace(self.model_path, tmp)
         os.replace(prev, self.model_path)
         os.replace(tmp, prev)
-        new = {**restored, "since": self.clock(), "previous": leaving, "declined": leaving.get("id"), "declined_sha256": leaving["sha256"]}
+        new = {
+            **restored,
+            "since": self.clock(),
+            "previous": leaving,
+            "declined": leaving.get("id"),
+            "declined_sha256": leaving["sha256"],
+        }
         self._save_state(new)
         return new
 
     @staticmethod
     def _entry(path: Path, recorded: dict) -> dict:
         """{id, sha256, since} for the file as it is now. model.json is only believed about the id and since when the
-        bytes still hash to what it recorded: the trainer or a person may have written the file directly."""
+        bytes still hash to what it recorded: the trainer or a person may have written the file directly.
+        """
         sha = file_sha256(path)
         entry = {"sha256": sha}
         if recorded.get("sha256") == sha:
@@ -257,11 +327,22 @@ class Updater:
     def declined(self, inst: Installed) -> bool:
         """The person went back from this installed model; leave it alone until the trainer installs another."""
         state = self.state()
-        return state.get("declined") == inst.id or state.get("declined_sha256") == inst.sha256
+        return (
+            state.get("declined") == inst.id
+            or state.get("declined_sha256") == inst.sha256
+        )
 
 
 def describe(state: dict) -> str:
     if not state.get("id") and not state.get("sha256"):
-        return "Parrot model: not recorded yet, loaded from the file in the parrot folder"
-    when = time.strftime("%Y-%m-%d %H:%M", time.localtime(state["since"])) if state.get("since") is not None else "an unknown time"
-    return f"Parrot model {state.get('id') or state['sha256'][:12]}, loaded since {when}"
+        return (
+            "Parrot model: not recorded yet, loaded from the file in the parrot folder"
+        )
+    when = (
+        time.strftime("%Y-%m-%d %H:%M", time.localtime(state["since"]))
+        if state.get("since") is not None
+        else "an unknown time"
+    )
+    return (
+        f"Parrot model {state.get('id') or state['sha256'][:12]}, loaded since {when}"
+    )

@@ -46,7 +46,9 @@ def retire_previous_system() -> bool:
         try:
             prev.on_audio = orig
         except Exception:
-            log_exception("[parrot] could not unhook the clips tap from the previous ParrotSystem")
+            log_exception(
+                "[parrot] could not unhook the clips tap from the previous ParrotSystem"
+            )
     stream = getattr(prev, "stream", None)
     for name in ("stop", "close"):
         fn = getattr(stream, name, None)
