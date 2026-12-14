@@ -1,0 +1,122 @@
+2026-12-13 18:17:07.634 DEBUG init: Talon Version: 0.4.0-1561-9c3d
+2026-12-13 18:17:10.955 ERROR debug: user.trillium_talon.test.test_mode_indicator_state (/Users/captain/.talon/user/trillium_talon/test/test_mode_indicator_state.py) import failed
+   13:                          lib/python3.14t/threading.py:1044* # loader thread
+   12:                          lib/python3.14t/threading.py:1082*
+   11:                          lib/python3.14t/threading.py:1024*
+   10:                                 app/resources/init.py:1384|
+    9:                                 app/resources/init.py:1312|
+    8:                                 app/resources/init.py:1161|
+    7:                                 app/resources/init.py:1176|
+    6:                                 app/resources/init.py:1239|
+    5:                                 app/resources/init.py:905 | # [stack splice]
+    4:                 lib/python3.14t/importlib/__init__.py:88  |
+    3:                                 app/resources/init.py:684 |
+    2: user/trillium_talon/test/test_mode_indicator_state.py:13  | import pytest
+    1:                                 app/resources/init.py:827 |
+ModuleNotFoundError: No module named 'pytest'
+2026-12-13 18:17:11.288 ERROR debug: user.trillium_talon.trillium.plugin.parrot.parrot_integration (/Users/captain/.talon/user/trillium_talon/trillium/plugin/parrot/parrot_integration.py) import failed
+   21:                                     lib/python3.14t/threading.py:1044* # loader thread
+   20:                                     lib/python3.14t/threading.py:1082*
+   19:                                     lib/python3.14t/threading.py:1024*
+   18:                                            app/resources/init.py:1384|
+   17:                                            app/resources/init.py:1312|
+   16:                                            app/resources/init.py:1161|
+   15:                                            app/resources/init.py:1176|
+   14:                                            app/resources/init.py:1239|
+   13:                                            app/resources/init.py:905 | # [stack splice]
+   12:                            lib/python3.14t/importlib/__init__.py:88  |
+   11:                                            app/resources/init.py:684 |
+   10: user/trillium_talon/trillium/plugin/parrot/parrot_integration.py:500 | if parrot_model_talon.ensure_model_at_..
+    9:                                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    8: user/trillium_talon/trillium/plugin/parrot/parrot_model_talon.py:204 | updater = _any_updater()
+    7:                                                                                      ^^^^^^^^^^
+    6: user/trillium_talon/trillium/plugin/parrot/parrot_model_talon.py:239 | return _updater() or upd.Updater(PARRO..
+    5:                                                                        ^^^^^^^^^^
+    4: user/trillium_talon/trillium/plugin/parrot/parrot_model_talon.py:52  | url = (settings.get("user.parrot_model..
+    3:                                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    2:                                      talon/scripting/settings.py:41  |
+    1:                                      talon/scripting/settings.py:28  |
+KeyError: 'user.parrot_model_trainer_url'
+2026-12-13 18:17:11.743 ERROR debug: user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python.maps_and_lists (/Users/captain/.talon/user/trillium_talon/trillium/plugin/prose_overlay/tests/cursorless-upstream/data/playground/python/maps_and_lists.py) import failed
+   11:          lib/python3.14t/threading.py:1044* # loader thread
+   10:          lib/python3.14t/threading.py:1082*
+    9:          lib/python3.14t/threading.py:1024*
+    8:                 app/resources/init.py:1384|
+    7:                 app/resources/init.py:1312|
+    6:                 app/resources/init.py:1161|
+    5:                 app/resources/init.py:1176|
+    4:                 app/resources/init.py:1239|
+    3:                 app/resources/init.py:905 | # [stack splice]
+    2: lib/python3.14t/importlib/__init__.py:88  |
+    1:                  importlib._bootstrap:1324|
+ModuleNotFoundError: No module named 'user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python.maps_and_lists'; 'user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python' is not a package
+2026-12-13 18:17:11.747 ERROR debug: user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python.statements (/Users/captain/.talon/user/trillium_talon/trillium/plugin/prose_overlay/tests/cursorless-upstream/data/playground/python/statements.py) import failed
+   11:          lib/python3.14t/threading.py:1044* # loader thread
+   10:          lib/python3.14t/threading.py:1082*
+    9:          lib/python3.14t/threading.py:1024*
+    8:                 app/resources/init.py:1384|
+    7:                 app/resources/init.py:1312|
+    6:                 app/resources/init.py:1161|
+    5:                 app/resources/init.py:1176|
+    4:                 app/resources/init.py:1239|
+    3:                 app/resources/init.py:905 | # [stack splice]
+    2: lib/python3.14t/importlib/__init__.py:88  |
+    1:                  importlib._bootstrap:1324|
+ModuleNotFoundError: No module named 'user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python.statements'; 'user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python' is not a package
+2026-12-13 18:17:11.751 ERROR debug: user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python.strings (/Users/captain/.talon/user/trillium_talon/trillium/plugin/prose_overlay/tests/cursorless-upstream/data/playground/python/strings.py) import failed
+   11:          lib/python3.14t/threading.py:1044* # loader thread
+   10:          lib/python3.14t/threading.py:1082*
+    9:          lib/python3.14t/threading.py:1024*
+    8:                 app/resources/init.py:1384|
+    7:                 app/resources/init.py:1312|
+    6:                 app/resources/init.py:1161|
+    5:                 app/resources/init.py:1176|
+    4:                 app/resources/init.py:1239|
+    3:                 app/resources/init.py:905 | # [stack splice]
+    2: lib/python3.14t/importlib/__init__.py:88  |
+    1:                  importlib._bootstrap:1324|
+ModuleNotFoundError: No module named 'user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python.strings'; 'user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python' is not a package
+2026-12-13 18:17:11.755 ERROR debug: user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python.values (/Users/captain/.talon/user/trillium_talon/trillium/plugin/prose_overlay/tests/cursorless-upstream/data/playground/python/values.py) import failed
+   11:          lib/python3.14t/threading.py:1044* # loader thread
+   10:          lib/python3.14t/threading.py:1082*
+    9:          lib/python3.14t/threading.py:1024*
+    8:                 app/resources/init.py:1384|
+    7:                 app/resources/init.py:1312|
+    6:                 app/resources/init.py:1161|
+    5:                 app/resources/init.py:1176|
+    4:                 app/resources/init.py:1239|
+    3:                 app/resources/init.py:905 | # [stack splice]
+    2: lib/python3.14t/importlib/__init__.py:88  |
+    1:                  importlib._bootstrap:1324|
+ModuleNotFoundError: No module named 'user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python.values'; 'user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python' is not a package
+2026-12-13 18:17:11.782 ERROR debug: user.trillium_talon.trillium.plugin.repeater.repeater (/Users/captain/.talon/user/trillium_talon/trillium/plugin/repeater/repeater.py) import failed
+   25:                                     lib/python3.14t/threading.py:1044* # loader thread
+   24:                                     lib/python3.14t/threading.py:1082*
+   23:                                     lib/python3.14t/threading.py:1024*
+   22:                                            app/resources/init.py:1384|
+   21:                                            app/resources/init.py:1312|
+   20:                                            app/resources/init.py:1161|
+   19:                                            app/resources/init.py:1176|
+   18:                                            app/resources/init.py:1239|
+   17:                                            app/resources/init.py:905 | # [stack splice]
+   16:                            lib/python3.14t/importlib/__init__.py:88  |
+   15:                                            app/resources/init.py:684 |
+   14:         user/trillium_talon/trillium/plugin/repeater/repeater.py:19  | from ..parrot import parrot_integration
+   13:                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   12:                                            app/resources/init.py:827 |
+   11:                                            app/resources/init.py:684 |
+   10: user/trillium_talon/trillium/plugin/parrot/parrot_integration.py:500 | if parrot_model_talon.ensure_model_at_..
+    9:                                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    8: user/trillium_talon/trillium/plugin/parrot/parrot_model_talon.py:204 | updater = _any_updater()
+    7:                                                                                      ^^^^^^^^^^
+    6: user/trillium_talon/trillium/plugin/parrot/parrot_model_talon.py:239 | return _updater() or upd.Updater(PARRO..
+    5:                                                                        ^^^^^^^^^^
+    4: user/trillium_talon/trillium/plugin/parrot/parrot_model_talon.py:52  | url = (settings.get("user.parrot_model..
+    3:                                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    2:                                      talon/scripting/settings.py:41  |
+    1:                                      talon/scripting/settings.py:28  |
+KeyError: 'user.parrot_model_trainer_url'
+2026-12-13 18:17:15.779  INFO speech_system: (SpeechSystem) Activating speech engine: W2lEngine(Conformer D (2025-01-06))
+2026-12-13 18:17:18.629 DEBUG init: Dispatched launch events at 8.3846s, done at 11.7503s
+2026-12-13 18:17:18.631  WARN init: [!] 81 warning(s) during startup
+2026-12-13 18:17:18.631 ERROR init: [!] 7 error(s) during startup (shown earlier in log)
