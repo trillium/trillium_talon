@@ -352,6 +352,25 @@ def test_glue_starts_with_the_model_on_disk_when_following_is_off(glue, home):
     assert glue.ensure_model_at_start() is True
 
 
+class SettingsStillLoading:
+    """Real Talon raises KeyError for a setting until the file that declares it has finished loading."""
+
+    def get(self, name, default=None):
+        raise KeyError(name)
+
+
+def test_glue_starts_the_model_on_disk_before_talon_registers_its_settings(
+    glue, home, monkeypatch
+):
+    """parrot_integration calls these while parrot_model_talon is still loading. A KeyError here failed the import of
+    parrot_integration, and of the repeater that imports it, on every Talon start."""
+    monkeypatch.setattr(glue, "settings", SettingsStillLoading())
+    created = []
+    assert glue.ensure_model_at_start() is True
+    assert glue.start_system(lambda: created.append(1)) is True
+    assert created == [1]
+
+
 def test_glue_no_model_and_following_off_has_nothing_to_start(glue, home):
     import talon
 

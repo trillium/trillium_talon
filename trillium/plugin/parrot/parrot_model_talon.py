@@ -16,10 +16,12 @@ from . import parrot_model_update as upd
 
 mod = Module()
 
+DEFAULT_TRAINER_URL = "http://mini0:8750"
+
 mod.setting(
     "parrot_model_trainer_url",
     type=str,
-    default="http://mini0:8750",
+    default=DEFAULT_TRAINER_URL,
     desc="Parrot trainer to follow for the installed model; empty turns following off",
 )
 mod.setting(
@@ -49,7 +51,14 @@ _reload_wanted = (
 
 
 def _updater():
-    url = (settings.get("user.parrot_model_trainer_url") or "").strip()
+    try:
+        url = settings.get("user.parrot_model_trainer_url")
+    except KeyError:
+        # parrot_integration starts the system while this file is still loading, and Talon raises KeyError for a
+        # setting until the file declaring it has finished loading. Uncaught, it failed parrot_integration's import
+        # and the repeater's, which imports it, on every Talon start.
+        url = DEFAULT_TRAINER_URL
+    url = (url or "").strip()
     if not url:
         return None
     return upd.Updater(PARROT_HOME, url, PARROT_HOME / "patterns.json", TALON_ROOTS)
