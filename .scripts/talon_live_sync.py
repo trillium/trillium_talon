@@ -154,6 +154,35 @@ def ignored_in_the_way(repo, ignored, target):
     return lost
 
 
+def ignored_on(repo, treeish, paths):
+    """The paths that `treeish`'s .gitignore files, with this clone's own excludes, ignore."""
+    if not paths:
+        return []
+    git_dir = out(repo, "rev-parse", "--absolute-git-dir")
+    with tempfile.TemporaryDirectory() as tmp:
+        # check-ignore reads .gitignore files from a work tree, so lay out the target's own beside nothing else.
+        for name in out(repo, "ls-tree", "-r", "--name-only", treeish).splitlines():
+            if name == ".gitignore" or name.endswith("/.gitignore"):
+                dest = Path(tmp) / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(blob(repo, treeish, name))
+        run = git(
+            tmp,
+            f"--git-dir={git_dir}",
+            f"--work-tree={tmp}",
+            "check-ignore",
+            "--no-index",
+            "--",
+            *paths,
+            check=False,
+        )
+        if run.returncode not in (0, 1):
+            raise RuntimeError(
+                f"git check-ignore: {run.stderr.decode(errors='replace').strip()}"
+            )
+        return run.stdout.decode().splitlines()
+
+
 def plan(repo, accept=()):
     head = out(repo, "rev-parse", "HEAD")
     target = out(repo, "rev-parse", TARGET)
@@ -190,6 +219,17 @@ def plan(repo, accept=()):
         if (theirs := blob(repo, target, path)) is not None
         and theirs == blob(repo, tree, path)
     ]
+    # Files main stopped tracking and now ignores (the parrot model) would be deleted by the checkout; they stay on disk,
+    # untracked, as main means them to. A local edit to one is in the diff above and handled there.
+    handled = set(blocked) | {t["path"] for t in take} | set(kept)
+    untracked_by_main = [
+        path
+        for path in out(
+            repo, "diff", "--name-only", "--no-renames", "--diff-filter=D", head, target
+        ).splitlines()
+        if path not in handled and (Path(repo) / path).is_file()
+    ]
+    keep_on_disk = ignored_on(repo, target, untracked_by_main)
     # Untracked files main lacks stay in place through the move, so they alone need no rescue branch.
     dirty = any(path not in kept for path in here)
     return {
@@ -203,6 +243,7 @@ def plan(repo, accept=()):
         "blocked": blocked,
         "ignored_in_the_way": in_the_way,
         "kept_untracked": kept,
+        "kept_on_disk": keep_on_disk,
         "take_main": take,
         "same_as_main": same,
     }
@@ -233,7 +274,34 @@ def move(repo, p):
     for path in paths:
         if path not in present and (Path(repo) / path).exists():
             git(repo, "rm", "-q", "--", path)
-    git(repo, "checkout", "-B", "main", TARGET)
+    keep = p["kept_on_disk"]
+    if not keep:
+        git(repo, "checkout", "-B", "main", TARGET)
+    else:
+        # Taken out of the index they are untracked files the old .gitignore does not ignore, which checkout refuses to
+        # remove; excluding them for this one checkout lets it go ahead and leave them in place.
+        git(repo, "rm", "-q", "--cached", "--", *keep)
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                excludes = Path(tmp) / "exclude"
+                excludes.write_text(
+                    "".join(
+                        "/" + re.sub(r"([\\*?\[\]!# ])", r"\\\1", path) + "\n"
+                        for path in keep
+                    )
+                )
+                git(
+                    repo,
+                    "-c",
+                    f"core.excludesFile={excludes}",
+                    "checkout",
+                    "-B",
+                    "main",
+                    TARGET,
+                )
+        except RuntimeError:
+            git(repo, "reset", "-q", "--", *keep)
+            raise
     git(repo, "branch", "--set-upstream-to", TARGET, "main")
     return out(repo, "rev-parse", "HEAD")
 
