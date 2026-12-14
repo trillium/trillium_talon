@@ -26,3 +26,6 @@ pondering,Pondering start — must not clear its own follow-up submit/re-enter o
 ^<user.saved_window_names> <number_small>$,Recall name + number (see recall.talon)
 ^<user.saved_window_names> <user.raw_prose>$,Recall name + prose (see recall.talon)
 {user.herdr_tab_alias},Herdr tab alias focus arms click-to-dictate
+<user.special_key>,Special key must not become the repeat/reverse target so click arms dictation
+prompt grant,Sudo grantor consent must never be the repeat target: a repeat is not a fresh spoken consent (docs/sudo-grantor.md)
+prompt dismiss,Sudo grantor panel dismiss (see prompt grant)

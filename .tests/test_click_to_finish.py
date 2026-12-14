@@ -15,12 +15,15 @@ _PATH = Path(__file__).parent.parent / "trillium" / "core" / "click_to_finish.py
 
 
 @pytest.fixture
-def cf(monkeypatch):
+def cf(talon_actions):
     spec = importlib.util.spec_from_file_location("click_to_finish_under_test", _PATH)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     keys = []
-    monkeypatch.setattr(module.actions, "key", keys.append, raising=False)
+    # A test action, removed after the test. monkeypatch.setattr on the shared
+    # actions object would restore `key` as an instance attribute that hides
+    # every later test's own key action.
+    talon_actions.register_test_action("", "key", keys.append)
     module.keys = keys
     return module
 

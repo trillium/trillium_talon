@@ -1,0 +1,6 @@
+{"timestamp": "2026-12-05 18:02:47.690346-0800", "eventMessage": "Process /usr/libexec/mdmclient (PID 97302) evaluates 1 rights with flags 00000002 (engine 1073, token 820): (\n    \"com.apple.ServiceManagement.daemons.modify\"\n)"}
+{"timestamp": "2026-12-05 18:02:47.691047-0800", "eventMessage": "Creator of authorization has uid == 0, granting right com.apple.ServiceManagement.daemons.modify (engine 1073)"}
+{"timestamp": "2026-12-05 18:02:47.691049-0800", "eventMessage": "Succeeded authorizing right 'com.apple.ServiceManagement.daemons.modify' by client '/usr/libexec/mdmclient' [97302] for authorization created by '/usr/libexec/mdmclient' [97302] (2,0) (engine 1073)"}
+{"timestamp": "2026-12-05 18:03:12.738901-0800", "eventMessage": "Process /usr/libexec/mdmclient (PID 13941) evaluates 1 rights with flags 00000002 (engine 1075, token 821): (\n    \"com.apple.ServiceManagement.daemons.modify\"\n)"}
+{"timestamp": "2026-12-05 18:03:12.740779-0800", "eventMessage": "Creator of authorization has uid == 0, granting right com.apple.ServiceManagement.daemons.modify (engine 1075)"}
+{"timestamp": "2026-12-05 18:03:12.740784-0800", "eventMessage": "Succeeded authorizing right 'com.apple.ServiceManagement.daemons.modify' by client '/usr/libexec/mdmclient' [13941] for authorization created by '/usr/libexec/mdmclient' [13941] (2,0) (engine 1075)"}
