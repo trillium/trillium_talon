@@ -1,0 +1,12 @@
+  PID  %CPU    RSS COMM
+    1   0.0  20672 /sbin/launchd
+  131   3.5  21728 /usr/libexec/opendirectoryd
+  162   4.2 123088 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  308  90.2  57152 /usr/local/bin/tailscaled
+  456   4.2   6192 /usr/sbin/cfprefsd
+17412  93.1 1686400 /opt/homebrew/Cellar/node/26.14.0_2/bin/node
+36735 172.8 1534080 /Users/captain/Library/Application Support/infinitary/work/app/Infinitary.app/Contents/MacOS/Infinitary
+59369   0.0 763696 next-server (v16.5.1)
+60740   0.0 144976 /opt/homebrew/bin/dolt
+67466  26.6 2633136 /opt/homebrew/Cellar/node/26.14.0_2/bin/node
+93485 157.0 870848 /opt/homebrew/Cellar/node/26.14.0_2/bin/node

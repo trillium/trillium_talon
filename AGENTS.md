@@ -90,14 +90,14 @@ Talon is a voice-coding framework with a custom Python runtime. Key concepts:
 ```
 .tests/stubs/talon/
 ├── __init__.py              # Core: Module, Context, Actions, Settings, App,
-│                            #   Clip, Cron, Ctrl, Noise, Scope, Fs, Registry
+│                            #   Clip, Cron, Ctrl, Noise, Scope, Fs, Registry, Storage
 ├── canvas.py                # Canvas overlay + MouseEvent
 ├── screen.py                # Screen enumeration
 ├── grammar.py               # Phrase, Capture, vm.VMCapture
 ├── debug.py                 # log_exception
 ├── ui.py                    # Rect, Window, Screen, UIErr, events
 ├── skia/
-│   ├── __init__.py          # Paint, Rect, Path
+│   ├── __init__.py          # Paint, Font, Rect, Path
 │   ├── canvas.py            # Drawing canvas (records operations for assertions)
 │   └── imagefilter.py       # ImageFilter (blur, shadow)
 ├── types/

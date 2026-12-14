@@ -218,6 +218,23 @@ class Settings:
         cls._values.clear()
 
 
+class Storage:
+    """Mock talon.storage — Talon's persistent key/value store, kept in memory."""
+
+    _values = {}
+
+    def get(self, key, default=None):
+        return self._values.get(key, default)
+
+    def set(self, key, value):
+        self._values[key] = value
+
+    @classmethod
+    def reset(cls):
+        """Test helper: forget every stored value."""
+        cls._values.clear()
+
+
 class Registry:
     """Mock Talon registry — tracks all loaded modules, contexts, actions, lists.
 
@@ -515,6 +532,7 @@ imgui = ImgUI()
 noise = Noise
 scope = Scope
 settings = Settings()
+storage = Storage()
 resource = Resource()
 registry = Registry()
 fs = Fs
