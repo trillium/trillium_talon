@@ -23,10 +23,21 @@ from typing import Callable, Optional
 
 log = logging.getLogger("parrot_clips")
 
-PRIVATE_FIELDS = ("upload", "sent_at", "sent_wrong_at", "rejected_plain", "rejected_wrong", "source_wav", "segment_wav")
+PRIVATE_FIELDS = (
+    "upload",
+    "sent_at",
+    "sent_wrong_at",
+    "rejected_plain",
+    "rejected_wrong",
+    "source_wav",
+    "segment_wav",
+)
 RETRY_S = (30, 120, 300)  # waits after consecutive failures; the last repeats
 IDLE_S = 60
-FINAL_STATUSES = (400, 413)  # the only answers that say this clip itself cannot be taken
+FINAL_STATUSES = (
+    400,
+    413,
+)  # the only answers that say this clip itself cannot be taken
 
 
 def http_post(url: str, body: bytes, token: str, timeout: float = 15.0) -> int:
@@ -119,9 +130,17 @@ class ClipSender:
     def _jobs(meta: dict) -> list:
         """What is still to send for this sidecar: "plain" and/or "wrong"."""
         out = []
-        if meta.get("upload") and not meta.get("sent_at") and not meta.get("rejected_plain"):
+        if (
+            meta.get("upload")
+            and not meta.get("sent_at")
+            and not meta.get("rejected_plain")
+        ):
             out.append("plain")
-        if meta.get("false_fire") and not meta.get("sent_wrong_at") and not meta.get("rejected_wrong"):
+        if (
+            meta.get("false_fire")
+            and not meta.get("sent_wrong_at")
+            and not meta.get("rejected_wrong")
+        ):
             out.append("wrong")
         return out
 
@@ -166,11 +185,18 @@ class ClipSender:
             try:
                 status = self._post(self.endpoint, body, token)
             except Exception as err:
-                log.warning("parrot_clips: trainer unreachable (%s)", type(err).__name__)
+                log.warning(
+                    "parrot_clips: trainer unreachable (%s)", type(err).__name__
+                )
                 return False
             if status in (200, 202):
                 self.store.update_meta(
-                    ident, **{"sent_wrong_at" if job == "wrong" else "sent_at": round(time.time(), 3)}
+                    ident,
+                    **{
+                        "sent_wrong_at" if job == "wrong" else "sent_at": round(
+                            time.time(), 3
+                        )
+                    },
                 )
             elif status in FINAL_STATUSES:
                 # This one upload is refused for good (bad sidecar, too big); the other upload of

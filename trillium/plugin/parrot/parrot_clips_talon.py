@@ -225,7 +225,11 @@ class Actions:
             return
         pattern = service.mark_wrong()
         actions.user.notify(
-            f"marked {pattern} as a false fire" if pattern else "no fired sound to mark",
+            (
+                f"marked {pattern} as a false fire"
+                if pattern
+                else "no fired sound to mark"
+            ),
             1,
         )
 

@@ -96,7 +96,11 @@ class Trainer:
                         "json": json.loads(body),
                     }
                 )
-                st = outer.status.pop(0) if isinstance(outer.status, list) else outer.status
+                st = (
+                    outer.status.pop(0)
+                    if isinstance(outer.status, list)
+                    else outer.status
+                )
                 self.send_response(st)
                 self.send_header("Content-Length", "0")
                 self.end_headers()
@@ -178,7 +182,9 @@ def test_unreachable_trainer_keeps_clips_and_backlog_goes_before_newer_ones(
 
     seen = []
     sender2 = send.ClipSender(  # a restart: only the disk remembers
-        svc.store, "http://t", post=lambda u, b, t: seen.append(json.loads(b)["sidecar"]["id"]) or 202
+        svc.store,
+        "http://t",
+        post=lambda u, b, t: seen.append(json.loads(b)["sidecar"]["id"]) or 202,
     )
     sender2.enqueue(second)
     assert sender2.run_once()
@@ -215,7 +221,9 @@ def test_setup_faults_and_server_errors_keep_the_whole_backlog(
     assert sender.run_once() and metas(svc)[ident]["sent_at"]
 
 
-def test_a_refused_plain_upload_does_not_block_the_wrong_upload(clips, send, svc, trainer):
+def test_a_refused_plain_upload_does_not_block_the_wrong_upload(
+    clips, send, svc, trainer
+):
     svc.configure(enabled=True, root=str(svc.store.root), auto_sample=1.0)
     event(svc, {"background_noise_talking": 0.9})
     (ident,) = metas(svc)
@@ -280,7 +288,15 @@ def test_ordinary_clips_that_fired_or_are_unsampled_are_never_sent(
 
 def test_service_starts_a_sender_only_with_a_trainer_url(clips, svc):
     svc.sender_factory = lambda store, url, token: type(
-        "S", (), {"store": store, "url": url, "token_file": token, "start": lambda s: None, "stop": lambda s: None}
+        "S",
+        (),
+        {
+            "store": store,
+            "url": url,
+            "token_file": token,
+            "start": lambda s: None,
+            "stop": lambda s: None,
+        },
     )()
     root = str(svc.store.root)
     svc.configure(enabled=True, root=root)

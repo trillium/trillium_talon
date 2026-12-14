@@ -46,7 +46,9 @@ class AudioRing:
         self.buf = np.zeros(self.capacity, dtype=np.int16)
         self._scratch = np.zeros(self.capacity, dtype=np.float32)
         self.total = 0  # samples ever written; position = total % capacity
-        self.last_n = 0  # size of the newest chunk: an event is only known at a chunk's end
+        self.last_n = (
+            0  # size of the newest chunk: an event is only known at a chunk's end
+        )
 
     def write(self, chunk: np.ndarray) -> None:
         """Copy a chunk in. Float chunks are taken as [-1, 1] and scaled."""
@@ -174,7 +176,9 @@ def top3(classes: Optional[dict]) -> list[dict]:
 
 def is_command_label(label: Optional[str]) -> bool:
     """A model label that is a sound the captain triggers things with."""
-    return bool(label) and label != "silence" and not label.startswith("background_noise")
+    return (
+        bool(label) and label != "silence" and not label.startswith("background_noise")
+    )
 
 
 def top_label(classes: Optional[dict]) -> Optional[str]:
@@ -202,7 +206,10 @@ def is_near_miss(probs: list, fired, suppressed: dict) -> bool:
     """
     if fired:
         return False
-    if any(is_command_label(p["label"]) and p["probability"] >= NEAR_MISS_PROBABILITY for p in probs):
+    if any(
+        is_command_label(p["label"]) and p["probability"] >= NEAR_MISS_PROBABILITY
+        for p in probs
+    ):
         return True
     return bool(suppressed) and bool(probs) and is_command_label(probs[0]["label"])
 
@@ -239,7 +246,9 @@ class ClipStore:
         cands = find_segments(pcm, sr)
         best = cands[0] if cands else None
         segment_from = "energy"
-        if job.get("event_ms"):  # the sound event the captain meant, not the loudest run
+        if job.get(
+            "event_ms"
+        ):  # the sound event the captain meant, not the loudest run
             best = {"start_ms": job["event_ms"][0], "end_ms": job["event_ms"][1]}
             segment_from = "event"
         segment_rel = None
@@ -260,7 +269,9 @@ class ClipStore:
             if near_miss:
                 upload = "near_miss"
             elif not fired and in_sample(ident, job.get("auto_sample", 0.0)):
-                upload = "sample"  # the everyday negative pool: talking, typing, room noise
+                upload = (
+                    "sample"  # the everyday negative pool: talking, typing, room noise
+                )
         meta = {
             "id": ident,
             "kind": kind,
@@ -390,7 +401,9 @@ class ClipService:
         self._ev_first_sample = 0  # start of the chunk the event opened in
         self._ev_last_loud_sample = 0
         self._ev_batch: Optional[str] = None
-        self.last_fired: Optional[dict] = None  # {"seq", "pattern"}; replaced whole, read by "parrot wrong"
+        self.last_fired: Optional[dict] = (
+            None  # {"seq", "pattern"}; replaced whole, read by "parrot wrong"
+        )
         self.auto_sample = 0.0
         self.teach_seconds = 60.0
         self._teach_until = 0.0
@@ -398,7 +411,9 @@ class ClipService:
         self.sender = None
         self.sender_factory = None  # tests swap in a fake; default is ClipSender
         self._clip_by_seq: dict = {}  # fired event -> saved clip id; outlives _recent
-        self._pending_wrong: dict = {}  # seq -> pattern, for "parrot wrong" said before the clip was saved
+        self._pending_wrong: dict = (
+            {}
+        )  # seq -> pattern, for "parrot wrong" said before the clip was saved
         # worker-side memory of recent auto clips, for linking
         self._recent = deque(maxlen=16)
         self._last_ident_ms = 0
@@ -498,7 +513,9 @@ class ClipService:
                     self._ev_suppressed = {}
                     self._ev_seq += 1
                     self._ev_first_sample = ring.total - ring.last_n
-                    self._ev_batch = self._teach_batch if now < self._teach_until else None
+                    self._ev_batch = (
+                        self._teach_batch if now < self._teach_until else None
+                    )
                 self._ev_last_loud_t = now
                 self._ev_last_loud_sample = ring.total
             if self._ev_open:
@@ -527,7 +544,10 @@ class ClipService:
                         self._ev_fired_order.append(name)
                 self._ev_fired.update(active)
                 if command and self._ev_fired_order:
-                    self.last_fired = {"seq": self._ev_seq, "pattern": self._ev_fired_order[-1]}
+                    self.last_fired = {
+                        "seq": self._ev_seq,
+                        "pattern": self._ev_fired_order[-1],
+                    }
             if frame.power > self._ev_peak_power:
                 self._ev_peak_power = frame.power
                 self._ev_peak_frame = frame
@@ -596,7 +616,9 @@ class ClipService:
         if not self.enabled:
             return False
         now = self._clock()
-        self._teach_batch = "batch-" + datetime.fromtimestamp(self._wall()).strftime("%Y%m%d-%H%M%S")
+        self._teach_batch = "batch-" + datetime.fromtimestamp(self._wall()).strftime(
+            "%Y%m%d-%H%M%S"
+        )
         self._teach_until = now + self.teach_seconds
         return True
 
@@ -644,11 +666,16 @@ class ClipService:
             # The spoken "parrot missed" is itself a recent overlapping event, so only an
             # event where the model half-heard a command sound counts; the named sound wins.
             overlapping = [
-                r for r in reversed(self._recent)
-                if r["ev_start"] < end and start < r["ev_end"] and heard_command(r["peak_frame"])
+                r
+                for r in reversed(self._recent)
+                if r["ev_start"] < end
+                and start < r["ev_end"]
+                and heard_command(r["peak_frame"])
             ]
             wanted = job.get("intended")
-            overlapping.sort(key=lambda r: not (wanted and heard_command(r["peak_frame"], wanted)))
+            overlapping.sort(
+                key=lambda r: not (wanted and heard_command(r["peak_frame"], wanted))
+            )
             if overlapping:
                 rec = overlapping[0]
                 job["linked_clip"] = rec["id"]
@@ -705,7 +732,9 @@ class ClipService:
             if self.sender is not None:
                 self.sender.enqueue(ident)
             return
-        self._pending_wrong[seq] = pattern  # its event is still open or its clip is queued ahead of us
+        self._pending_wrong[seq] = (
+            pattern  # its event is still open or its clip is queued ahead of us
+        )
         if len(self._pending_wrong) > 16:
             self._pending_wrong.pop(next(iter(self._pending_wrong)))
 

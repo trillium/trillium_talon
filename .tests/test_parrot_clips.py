@@ -357,14 +357,20 @@ def test_missed_clip_takes_its_span_from_the_overlapping_sound_event(clips, tmp_
     play(svc, np.zeros(int(SR * 2.0), dtype=np.float32))
     # the spoken "parrot missed ...": talking opens an event and fires suppress_clicks
     svc.tick(50.0)
-    svc.frame(Frame(50.0, {"background_noise_talking": 0.999}), {"suppress_clicks"}, None)
+    svc.frame(
+        Frame(50.0, {"background_noise_talking": 0.999}), {"suppress_clicks"}, None
+    )
     play(svc, click_audio(0.5, 0.2, amp=0.1), power=50.0)
-    play(svc, np.zeros(int(SR * 0.4), dtype=np.float32))  # 6.0 s in all: the window starts at 1.0 s
+    play(
+        svc, np.zeros(int(SR * 0.4), dtype=np.float32)
+    )  # 6.0 s in all: the window starts at 1.0 s
     svc.drain()
     svc.mark_missed("alviolar_tongue_click")
     svc.drain()
     m = next(x for x in metas(tmp_path) if x["kind"] == "missed")
-    assert m["candidates"][0]["start_ms"] >= 1900  # the loudest run is the later noise (3.0 s)
+    assert (
+        m["candidates"][0]["start_ms"] >= 1900
+    )  # the loudest run is the later noise (3.0 s)
     assert m["segment_from"] == "event"
     assert m["linked_clip"] and m["detected_label"] == "alviolar_tongue_click"
     assert 0 <= m["start_ms"] <= 50 and 100 <= m["end_ms"] <= 250
@@ -388,7 +394,9 @@ def test_near_miss_outlives_plain_clips_past_the_cap(clips, tmp_path):
     sound_event(svc, heard)  # command sound at 0.35, nothing fired
     (near,) = metas(tmp_path)
     assert near["near_miss"] and near["upload"] == "near_miss"
-    svc.store.update_meta(near["id"], sent_at=1.0)  # already sent: only the near-miss flag keeps it
+    svc.store.update_meta(
+        near["id"], sent_at=1.0
+    )  # already sent: only the near-miss flag keeps it
     for i in range(5):
         sound_event(svc, {"background_noise_talking": 0.9, "silence": 0.1})
     ms = metas(tmp_path)
@@ -439,7 +447,10 @@ def test_wrong_with_nothing_fired_does_nothing(clips, tmp_path):
     svc = make_service(clips, tmp_path)
     sound_event(svc, {"background_noise_talking": 0.9})
     assert svc.mark_wrong() is None
-    assert "false_fire" not in metas(tmp_path)[0] or metas(tmp_path)[0]["false_fire"] is None
+    assert (
+        "false_fire" not in metas(tmp_path)[0]
+        or metas(tmp_path)[0]["false_fire"] is None
+    )
 
 
 def test_wrong_names_the_pattern_that_fired_last(clips, tmp_path):
@@ -490,7 +501,9 @@ def test_sample_rate_picks_that_share_of_clips(clips):
     assert clips.in_sample(ids[0], 0.1) == clips.in_sample(ids[0], 0.1)
 
 
-def test_spoken_command_after_a_false_fire_does_not_replace_the_flagged_sound(clips, tmp_path):
+def test_spoken_command_after_a_false_fire_does_not_replace_the_flagged_sound(
+    clips, tmp_path
+):
     """Talking fires suppress_clicks; "parrot wrong" must still flag the sound that fired before it."""
     svc = make_service(clips, tmp_path)
     play(svc, np.zeros(SR, dtype=np.float32))
@@ -512,14 +525,20 @@ def test_wrong_still_lands_after_many_later_events(clips, tmp_path):
     svc.last_fired = last
     assert svc.mark_wrong() == "lip-pop"
     svc.drain()
-    assert [m["false_fire"] for m in metas(tmp_path) if m.get("false_fire")] == ["lip-pop"]
+    assert [m["false_fire"] for m in metas(tmp_path) if m.get("false_fire")] == [
+        "lip-pop"
+    ]
 
 
 def test_missed_names_the_sound_not_the_speech_that_asked(clips, tmp_path):
     svc = make_service(clips, tmp_path)
     play(svc, np.zeros(SR, dtype=np.float32))
-    sound_event(svc, {"lip_pop": 0.4, "background_noise_talking": 0.5})  # the sound, half-heard
-    sound_event(svc, {"background_noise_talking": 0.999}, fired={"suppress_clicks"})  # "parrot missed pop"
+    sound_event(
+        svc, {"lip_pop": 0.4, "background_noise_talking": 0.5}
+    )  # the sound, half-heard
+    sound_event(
+        svc, {"background_noise_talking": 0.999}, fired={"suppress_clicks"}
+    )  # "parrot missed pop"
     svc.mark_missed("lip_pop")
     svc.drain()
     ms = sorted(metas(tmp_path), key=lambda m: m["id"])

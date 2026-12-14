@@ -74,7 +74,9 @@ def test_settings_raising_then_succeeding(pct, monkeypatch):
     pct.registered[0][1]()  # app 'ready'
     assert pct._configured[0] is True and pct._hooked[0] is True
     assert pct.service.power_floor == 33.0
-    assert [n for n, _ in st.watchers] == list(pct.DEFAULTS)  # every setting, so a URL set later applies
+    assert [n for n, _ in st.watchers] == list(
+        pct.DEFAULTS
+    )  # every setting, so a URL set later applies
 
 
 def test_action_configures_lazily(pct, monkeypatch):
