@@ -7,7 +7,7 @@ and terminal rows, and a machine/workspace hit pulls in every terminal under it.
 machine's first terminal (fm-advisor), not the Zephyr tab. The raw label keeps
 its emoji ("💎0️⃣ Zephyr"), so only the tab's own rows match.
 
-No real herdr, ssh, WezTerm or keystroke is used."""
+No real herdr, WezTerm or keystroke is used."""
 
 import importlib
 import importlib.util
@@ -47,7 +47,8 @@ class Run:
 
     def __call__(self, argv, **kw):
         self.calls.append(argv)
-        host = argv[argv.index("herdr") - 1] if argv[0] == "ssh" else None
+        # A remote leg is `herdr --machine <label> ...` (herdr_tabs.herdr_cmd).
+        host = argv[argv.index("--machine") + 1] if "--machine" in argv else None
         out = json.dumps({"result": {"tabs": self.by_host.get(host, [])}})
         return subprocess.CompletedProcess(argv, 0, stdout=out, stderr="")
 
