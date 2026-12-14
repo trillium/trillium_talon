@@ -37,7 +37,10 @@ RECORD_PATH = os.path.expanduser("~/.talon/sudo_grants.jsonl")
 TAG = "user.sudo_grant_offer"
 
 mod = Module()
-mod.tag("sudo_grant_offer", desc="A sudo or keychain prompt is waiting for the captain's grant")
+mod.tag(
+    "sudo_grant_offer",
+    desc="A sudo or keychain prompt is waiting for the captain's grant",
+)
 mod.setting(
     "sudo_grantor_enabled",
     type=bool,
@@ -55,7 +58,6 @@ mod.setting(
 ctx = Context()
 
 
-
 def _now():
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
@@ -65,7 +67,10 @@ def _record(event, offer, message):
     line.update(grant_core.safe_view(offer.rep))
     if message:
         line["message"] = message
-    print(f"[sudo_grantor] {event}: {grant_core.describe(offer.rep)}" + (f" | {message}" if message else ""))
+    print(
+        f"[sudo_grantor] {event}: {grant_core.describe(offer.rep)}"
+        + (f" | {message}" if message else "")
+    )
     try:
         with open(RECORD_PATH, "a") as f:
             f.write(json.dumps(line, ensure_ascii=False) + "\n")
@@ -77,7 +82,13 @@ def _note(message):
     print(f"[sudo_grantor] {message}")
     try:
         with open(RECORD_PATH, "a") as f:
-            f.write(json.dumps({"time": _now(), "event": "note", "message": message}, ensure_ascii=False) + "\n")
+            f.write(
+                json.dumps(
+                    {"time": _now(), "event": "note", "message": message},
+                    ensure_ascii=False,
+                )
+                + "\n"
+            )
     except OSError:
         pass
 
@@ -90,15 +101,20 @@ ARGV_CHECK_REASON = "check that no command line held your saved password"
 
 def _open_secret(reason):
     """The saved password after the captain's Touch ID, or None when none is saved.
-    Raises grant_core.SecretUnavailable, with a fixed reason, when it cannot be opened."""
+    Raises grant_core.SecretUnavailable, with a fixed reason, when it cannot be opened.
+    """
     try:
         return se_store.load(reason)
     except se_store.NotApproved as e:
         _note(f"the saved password stayed sealed: {e}")
-        raise grant_core.SecretUnavailable("Touch ID was cancelled, failed or timed out") from None
+        raise grant_core.SecretUnavailable(
+            "Touch ID was cancelled, failed or timed out"
+        ) from None
     except Exception as e:
         _note(f"opening the saved password failed: {e}")
-        raise grant_core.SecretUnavailable("the saved password could not be opened; see the Talon log") from None
+        raise grant_core.SecretUnavailable(
+            "the saved password could not be opened; see the Talon log"
+        ) from None
 
 
 def _load_secret():
@@ -162,7 +178,9 @@ def panel(gui: imgui.GUI):
     if offer.grantable and offer.state not in ("typing", "sent"):
         # The password is opened only after consent and Touch ID; a grant
         # without a saved one says so.
-        gui.text("Say “prompt grant” or click Grant, then confirm with Touch ID, to type your saved password into it.")
+        gui.text(
+            "Say “prompt grant” or click Grant, then confirm with Touch ID, to type your saved password into it."
+        )
         if gui.button("Grant"):
             cron.after("0ms", lambda: _consent(key, opened))
     gui.text("Say “prompt dismiss” to hide this.")
@@ -230,7 +248,11 @@ class Actions:
             se_store.helper()
         except Exception as e:
             _note(f"password not saved: {e}")
-            actions.user.notify("Grantor: the Secure Enclave helper could not be built; see the Talon log", 5, 8)
+            actions.user.notify(
+                "Grantor: the Secure Enclave helper could not be built; see the Talon log",
+                5,
+                8,
+            )
             return
         first = password_dialog.ask(
             "Type your Mac password. Talon keeps it encrypted by this Mac's Secure Enclave; "
@@ -242,15 +264,23 @@ class Actions:
         second = password_dialog.ask("Type the same password again.")
         if not second or not hmac.compare_digest(first.encode(), second.encode()):
             first = second = None
-            actions.user.notify("Grantor: the two passwords differ; nothing saved", 5, 6)
+            actions.user.notify(
+                "Grantor: the two passwords differ; nothing saved", 5, 6
+            )
             _note("password not saved: the two entries differed")
             return
         second = None
         bad = typist.untypeable(first)
         if bad:
             first = None
-            actions.user.notify("Grantor: a character cannot be typed by a key press; nothing saved", 5, 8)
-            _note(f"password not saved: character {bad[0]} cannot be typed by a key press")
+            actions.user.notify(
+                "Grantor: a character cannot be typed by a key press; nothing saved",
+                5,
+                8,
+            )
+            _note(
+                f"password not saved: character {bad[0]} cannot be typed by a key press"
+            )
             return
         try:
             se_store.save(first)
@@ -260,8 +290,12 @@ class Actions:
             return
         finally:
             first = None
-        _note(f"password saved, sealed by the Secure Enclave in {se_store.SEALED_PATH}; it opens only after Touch ID")
-        actions.user.notify("Grantor: password saved; each grant asks for your Touch ID", 5, 4)
+        _note(
+            f"password saved, sealed by the Secure Enclave in {se_store.SEALED_PATH}; it opens only after Touch ID"
+        )
+        actions.user.notify(
+            "Grantor: password saved; each grant asks for your Touch ID", 5, 4
+        )
 
     def sudo_grantor_password_forget():
         """Delete the grantor's sealed password"""
@@ -271,9 +305,19 @@ class Actions:
             _note(f"deleting the sealed password failed: {e}")
             return
         _note("sealed password deleted" if removed else "no sealed password to delete")
-        actions.user.notify("Grantor: password forgotten" if removed else "Grantor: no password was saved", 5, 4)
+        actions.user.notify(
+            (
+                "Grantor: password forgotten"
+                if removed
+                else "Grantor: no password was saved"
+            ),
+            5,
+            4,
+        )
 
-    def sudo_grantor_leak_check(extra_paths: list = None, wezterm_panes: list = None) -> dict:
+    def sudo_grantor_leak_check(
+        extra_paths: list = None, wezterm_panes: list = None
+    ) -> dict:
         """Search logs, history files and WezTerm panes for the saved password, after Touch ID; returns place -> found, never the password"""
         return _leak_check(extra_paths or [], wezterm_panes or [])
 
@@ -300,7 +344,9 @@ _argv = {"job": None, "lines": None, "samples": 0}
 
 def _argv_sample():
     try:
-        out = subprocess.run(["/bin/ps", "-axww", "-o", "args="], capture_output=True, timeout=2).stdout
+        out = subprocess.run(
+            ["/bin/ps", "-axww", "-o", "args="], capture_output=True, timeout=2
+        ).stdout
     except Exception:
         return
     if _argv["lines"] is not None:
@@ -335,7 +381,9 @@ def _argv_watch_stop():
         needle = None
         lines.clear()
     result = {"samples": samples, "command_lines": count, "found": found}
-    _note(f"argument check: {samples} samples of {count} distinct command lines; the password was {'FOUND' if found else 'not found'}")
+    _note(
+        f"argument check: {samples} samples of {count} distinct command lines; the password was {'FOUND' if found else 'not found'}"
+    )
     return result
 
 
@@ -344,7 +392,15 @@ def _wezterm_text(pane_id):
     exe = "/Applications/WezTerm.app/Contents/MacOS/wezterm"
     try:
         out = subprocess.run(
-            [exe, "cli", "get-text", "--pane-id", str(int(pane_id)), "--start-line", "-5000"],
+            [
+                exe,
+                "cli",
+                "get-text",
+                "--pane-id",
+                str(int(pane_id)),
+                "--start-line",
+                "-5000",
+            ],
             capture_output=True,
             timeout=5,
         )
@@ -386,7 +442,10 @@ def _leak_check(extra_paths, wezterm_panes):
     finally:
         needle = None
     hits = [p for p, hit in found.items() if hit]
-    _note(f"leak check: searched {len(found)} places; the password was found in {len(hits)}" + (f": {hits}" if hits else ""))
+    _note(
+        f"leak check: searched {len(found)} places; the password was found in {len(hits)}"
+        + (f": {hits}" if hits else "")
+    )
     return found
 
 
@@ -404,7 +463,9 @@ def _file_has(path, needle, chunk=1 << 20):
 
 def _on_ready():
     cron.interval("500ms", _tick)
-    print("[sudo_grantor] grantor started; it types only after your consent for each prompt")
+    print(
+        "[sudo_grantor] grantor started; it types only after your consent for each prompt"
+    )
 
 
 if app.platform == "mac":

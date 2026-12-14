@@ -100,9 +100,9 @@ def requests(events):
         m = MECHANISM.search(message)
         if m:
             req = engine(int(m["engine"]))
-            if m["mechanism"].startswith("builtin:authenticate") or m["mechanism"].startswith(
-                "builtin:reset-password"
-            ):
+            if m["mechanism"].startswith("builtin:authenticate") or m[
+                "mechanism"
+            ].startswith("builtin:reset-password"):
                 req["prompted"] = req["prompted"] or stamp
             req["mechanism"] = m["mechanism"]
             continue
@@ -130,7 +130,9 @@ class LogReader:
 
     `log show` takes about two seconds, too long for Talon's main thread."""
 
-    def __init__(self, seconds=300, popen=subprocess.Popen, clock=time.monotonic, timeout=20.0):
+    def __init__(
+        self, seconds=300, popen=subprocess.Popen, clock=time.monotonic, timeout=20.0
+    ):
         self.seconds = seconds
         self._popen = popen
         self._clock = clock

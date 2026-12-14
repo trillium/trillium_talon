@@ -41,7 +41,9 @@ ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = Path(__file__).parent / "fixtures" / "sudo_prompt"
 PKG = ROOT / "trillium" / "sudo_grantor"
 
-SECRET = "c0rrect-H0rse!battery staple"  # stands for the captain's password in these tests
+SECRET = (
+    "c0rrect-H0rse!battery staple"  # stands for the captain's password in these tests
+)
 
 
 def _fill(template, values):
@@ -57,7 +59,9 @@ def wording():
 
 def waiting_sudo_report():
     """The detector's report for the real `sudo -k -v` reading, as sudo_prompts_open() returns it."""
-    rows = sudo_procs.parse_ps((FIXTURES / "ps_sudo_waiting_2026-12-05.txt").read_text())
+    rows = sudo_procs.parse_ps(
+        (FIXTURES / "ps_sudo_waiting_2026-12-05.txt").read_text()
+    )
     rep = sudo_procs.describe_waiting_sudo(32747, rows)
     rep.update(pid=32747, key="sudo:32747", opened=1796529000.0)
     return rep
@@ -65,7 +69,10 @@ def waiting_sudo_report():
 
 def admin_prompt_report():
     rep = prompt_text.read_prompt(
-        [_fill("%1$@ wants to make changes.", ["Tailscale"]), "Enter your password to allow this."],
+        [
+            _fill("%1$@ wants to make changes.", ["Tailscale"]),
+            "Enter your password to allow this.",
+        ],
         ["Cancel", "OK"],
         "com.apple.SecurityAgent",
     )
@@ -76,7 +83,10 @@ def admin_prompt_report():
 def touch_id_report():
     w = wording()["coreautha"]
     rep = prompt_text.read_prompt(
-        [_fill(w["APP_ASKING_AUTH"], ["sudo", "authenticate as an administrator"]), w["TOUCH_ID_AUTH"]],
+        [
+            _fill(w["APP_ASKING_AUTH"], ["sudo", "authenticate as an administrator"]),
+            w["TOUCH_ID_AUTH"],
+        ],
         [w["CANCEL"]],
         "com.apple.LocalAuthentication.UIAgent",
     )
@@ -95,10 +105,17 @@ class Harness:
         self.secret = secret
         self.typed = typed or grant_core.TypeResult(received=True, returned=True)
         self.type_error = type_error
-        self.focus_calls, self.secret_reads, self.typed_into, self.records = [], 0, [], []
+        self.focus_calls, self.secret_reads, self.typed_into, self.records = (
+            [],
+            0,
+            [],
+            [],
+        )
         self.calls = []
         self.clock = 100.0
-        self.g = grant_core.Grantor(self.focus, self.load, self.type, self.record, now=lambda: self.clock)
+        self.g = grant_core.Grantor(
+            self.focus, self.load, self.type, self.record, now=lambda: self.clock
+        )
 
     def focus(self, rep):
         self.calls.append("focus")
@@ -106,7 +123,9 @@ class Harness:
         ok = self.focus_ok.pop(0) if isinstance(self.focus_ok, list) else self.focus_ok
         if ok:
             return grant_core.FocusResult(True, "ok", {"key": rep["key"]})
-        return grant_core.FocusResult(False, "the terminal holding this sudo is not in front (Google Chrome is)")
+        return grant_core.FocusResult(
+            False, "the terminal holding this sudo is not in front (Google Chrome is)"
+        )
 
     def load(self):
         self.calls.append("open")
@@ -123,7 +142,16 @@ class Harness:
         return self.typed
 
     def record(self, event, offer, message):
-        self.records.append(json.dumps({"event": event, "key": offer.key, "message": message, **grant_core.safe_view(offer.rep)}))
+        self.records.append(
+            json.dumps(
+                {
+                    "event": event,
+                    "key": offer.key,
+                    "message": message,
+                    **grant_core.safe_view(offer.rep),
+                }
+            )
+        )
 
 
 # ── consent ──
@@ -156,7 +184,9 @@ def test_a_grant_applies_to_the_prompt_the_panel_showed_not_a_newer_one():
     # Review finding: a click's consent must not reach a prompt that became current after the captain looked.
     h = Harness()
     shown = waiting_sudo_report()
-    h.g.sync([shown, admin_prompt_report()])  # the admin prompt opened later and is now current
+    h.g.sync(
+        [shown, admin_prompt_report()]
+    )  # the admin prompt opened later and is now current
     assert h.g.grant(shown["key"], shown["opened"])[0]
     assert h.typed_into == [("sudo:32747", SECRET)]
     # The same sudo key, reopened after the panel drew it: that consent no longer applies.
@@ -165,7 +195,10 @@ def test_a_grant_applies_to_the_prompt_the_panel_showed_not_a_newer_one():
     h2.g.sync([dict(waiting_sudo_report(), opened=1796529300.0)])
     typed, message = h2.g.grant(shown["key"], shown["opened"])
     assert not typed
-    assert message == "Nothing typed: the prompt you granted closed and another opened in its place."
+    assert (
+        message
+        == "Nothing typed: the prompt you granted closed and another opened in its place."
+    )
     assert h2.focus_calls == [] and h2.secret_reads == 0 and h2.typed_into == []
 
 
@@ -189,15 +222,29 @@ def test_a_repeat_after_a_voice_grant_types_nothing_into_the_next_prompt():
     shown_for(h, 2)
     assert not h.g.consent(phrase=phrase)[0]
     phrase.end()
-    typed, message = h.g.consent(phrase=phrase)  # a tongue click: no phrase is being spoken
-    assert not typed and message == "Nothing typed: say “prompt grant” on its own; a repeat does not count."
+    typed, message = h.g.consent(
+        phrase=phrase
+    )  # a tongue click: no phrase is being spoken
+    assert (
+        not typed
+        and message
+        == "Nothing typed: say “prompt grant” on its own; a repeat does not count."
+    )
     for words in (["twice"], ["repeat", "that"], ["second"]):
         phrase.begin(words)
         assert not h.g.consent(phrase=phrase)[0]
         phrase.end()
     assert h.typed_into == [("sudo:32747", SECRET)]
-    assert h.focus_calls == ["sudo:32747", "sudo:32747"] and h.secret_reads == 1  # before and after Touch ID
-    assert sum('"event": "not_consent"' in r and '"key": "window:612:4117"' in r for r in h.records) == 5
+    assert (
+        h.focus_calls == ["sudo:32747", "sudo:32747"] and h.secret_reads == 1
+    )  # before and after Touch ID
+    assert (
+        sum(
+            '"event": "not_consent"' in r and '"key": "window:612:4117"' in r
+            for r in h.records
+        )
+        == 5
+    )
     # A "prompt grant" phrase that ended without running the grant (aborted) leaves nothing behind.
     phrase.begin(["prompt", "grant"])
     phrase.end()
@@ -216,7 +263,11 @@ def test_a_grant_waits_until_the_panel_has_shown_the_prompt_for_a_second():
     h.g.sync([sudo])
     shown_for(h, 0.5)
     typed, message = h.g.consent(sudo["key"], sudo["opened"])
-    assert not typed and message == "Nothing typed: the panel showed this prompt less than a second ago."
+    assert (
+        not typed
+        and message
+        == "Nothing typed: the panel showed this prompt less than a second ago."
+    )
     phrase = grant_core.SpokenPhrase()
     phrase.begin(["prompt", "grant"])
     assert not h.g.consent(phrase=phrase)[0]
@@ -225,7 +276,9 @@ def test_a_grant_waits_until_the_panel_has_shown_the_prompt_for_a_second():
     h.g.sync([sudo, admin_prompt_report()])
     shown_for(h, 2)
     typed, message = h.g.consent(sudo["key"], sudo["opened"])
-    assert not typed and message == "Nothing typed: the panel changed to another prompt."
+    assert (
+        not typed and message == "Nothing typed: the panel changed to another prompt."
+    )
     assert h.typed_into == []
     h.g.dismiss("window:612:4117")
     shown_for(h, 1.0)
@@ -240,7 +293,10 @@ def test_a_closed_prompt_is_recorded_as_closed_never_as_accepted():
     h.g.grant("sudo:32747")
     h.g.sync([])
     events = {json.loads(r)["key"]: json.loads(r)["event"] for r in h.records}
-    assert events == {"sudo:32747": "closed_after_typing", "window:612:4117": "withdrawn"}
+    assert events == {
+        "sudo:32747": "closed_after_typing",
+        "window:612:4117": "withdrawn",
+    }
 
 
 def test_a_prompt_that_stays_open_needs_a_new_consent_for_each_try():
@@ -259,7 +315,10 @@ def test_a_prompt_that_stays_open_needs_a_new_consent_for_each_try():
         h.clock += grant_core.RESULT_WAIT_SECONDS
         h.g.sync([waiting_sudo_report()])
     typed, message = h.g.grant()
-    assert not typed and message == "Stopped after 3 tries on this prompt. Answer it yourself."
+    assert (
+        not typed
+        and message == "Stopped after 3 tries on this prompt. Answer it yourself."
+    )
     assert len(h.typed_into) == 3
 
 
@@ -281,7 +340,10 @@ def test_refused_focus_types_nothing_and_never_reads_the_password():
     h.g.sync([waiting_sudo_report()])
     typed, message = h.g.grant()
     assert not typed
-    assert message == "Nothing typed: the terminal holding this sudo is not in front (Google Chrome is)"
+    assert (
+        message
+        == "Nothing typed: the terminal holding this sudo is not in front (Google Chrome is)"
+    )
     assert h.secret_reads == 0 and h.typed_into == []
 
 
@@ -296,7 +358,11 @@ def test_a_grant_checks_the_focus_then_touch_id_then_the_focus_again_before_typi
 
 
 def test_a_cancelled_touch_id_types_nothing_and_the_prompt_can_be_granted_again():
-    h = Harness(secret=grant_core.SecretUnavailable("Touch ID was cancelled, failed or timed out"))
+    h = Harness(
+        secret=grant_core.SecretUnavailable(
+            "Touch ID was cancelled, failed or timed out"
+        )
+    )
     h.g.sync([waiting_sudo_report()])
     typed, message = h.g.grant()
     assert not typed
@@ -312,15 +378,26 @@ def test_a_focus_lost_while_touch_id_was_shown_types_nothing():
     h.g.sync([waiting_sudo_report()])
     typed, message = h.g.grant()
     assert not typed
-    assert message == "Nothing typed: after Touch ID, the terminal holding this sudo is not in front (Google Chrome is)"
+    assert (
+        message
+        == "Nothing typed: after Touch ID, the terminal holding this sudo is not in front (Google Chrome is)"
+    )
     assert h.secret_reads == 1 and h.typed_into == []
 
 
-REAL_CHAIN = [32747, 32627, 32432, 28080, 95501]  # sudo, Python, zsh, claude, Infinitary (the real reading)
+REAL_CHAIN = [
+    32747,
+    32627,
+    32432,
+    28080,
+    95501,
+]  # sudo, Python, zsh, claude, Infinitary (the real reading)
 
 
 def test_real_sudo_chain_reaches_its_terminal_app():
-    rows = sudo_procs.parse_ps((FIXTURES / "ps_sudo_waiting_2026-12-05.txt").read_text())
+    rows = sudo_procs.parse_ps(
+        (FIXTURES / "ps_sudo_waiting_2026-12-05.txt").read_text()
+    )
     assert focus_rules.chain_pids(32747, rows) == REAL_CHAIN
 
 
@@ -328,8 +405,12 @@ def test_real_sudo_chain_reaches_its_terminal_app():
 # the terminal app itself says its focused tab is on the sudo's tty, checked before every key;
 # text on screen is never enough. Readings: the real WezTerm shells on this Mac and the tty
 # names WezTerm's CLI printed for its panes.
-WEZTERM_ROWS = sudo_procs.parse_ps((FIXTURES / "ps_wezterm_shells_2026-12-05.txt").read_text())
-WEZTERM_CHAIN = focus_rules.chain_pids(52121, WEZTERM_ROWS)  # a sudo run from the shell on ttys049
+WEZTERM_ROWS = sudo_procs.parse_ps(
+    (FIXTURES / "ps_wezterm_shells_2026-12-05.txt").read_text()
+)
+WEZTERM_CHAIN = focus_rules.chain_pids(
+    52121, WEZTERM_ROWS
+)  # a sudo run from the shell on ttys049
 # WezTerm exposes no terminal view: with a tab focused the focused element read on this Mac
 # (2026-12-06) was AXRole AXWindow, subrole AXStandardWindow.
 IN_WEZTERM = dict(
@@ -361,14 +442,27 @@ def test_terminal_not_in_front_is_refused():
         view_role="AXWindow",
         focus_role=None,
     )
-    assert not ok and reason == "the terminal holding this sudo is not in front (WezTerm is)"
+    assert (
+        not ok
+        and reason == "the terminal holding this sudo is not in front (WezTerm is)"
+    )
 
 
 def test_focused_tab_must_be_on_the_sudo_tty():
-    ok, reason = focus_rules.terminal_decision(**IN_WEZTERM, has_provider=True, pane_tty="/dev/ttys000")
-    assert not ok and reason == "the focused WezTerm tab is on ttys000, but this sudo waits on ttys049"
-    ok, reason = focus_rules.terminal_decision(**IN_WEZTERM, has_provider=True, pane_tty="/dev/ttys049")
-    assert ok and reason == "the focused WezTerm tab is on ttys049, where this sudo waits"
+    ok, reason = focus_rules.terminal_decision(
+        **IN_WEZTERM, has_provider=True, pane_tty="/dev/ttys000"
+    )
+    assert (
+        not ok
+        and reason
+        == "the focused WezTerm tab is on ttys000, but this sudo waits on ttys049"
+    )
+    ok, reason = focus_rules.terminal_decision(
+        **IN_WEZTERM, has_provider=True, pane_tty="/dev/ttys049"
+    )
+    assert (
+        ok and reason == "the focused WezTerm tab is on ttys049, where this sudo waits"
+    )
 
 
 def test_a_terminal_that_cannot_say_its_focused_tty_is_refused():
@@ -386,30 +480,49 @@ def test_a_terminal_that_cannot_say_its_focused_tty_is_refused():
         focus_role=None,
     )
     assert not ok
-    assert reason == "Talon cannot read which tab is focused in Infinitary; it types only into WezTerm, Terminal or iTerm2"
-    ok, reason = focus_rules.terminal_decision(**IN_WEZTERM, has_provider=True, pane_tty=None)
+    assert (
+        reason
+        == "Talon cannot read which tab is focused in Infinitary; it types only into WezTerm, Terminal or iTerm2"
+    )
+    ok, reason = focus_rules.terminal_decision(
+        **IN_WEZTERM, has_provider=True, pane_tty=None
+    )
     assert not ok and reason == "could not read which tab is focused in WezTerm"
 
 
 def test_a_sudo_that_stopped_waiting_or_has_no_tty_is_refused():
     # Before every key: a sudo that timed out or was cancelled leaves a shell prompt on its tty.
     ok, reason = focus_rules.terminal_decision(
-        **dict(IN_WEZTERM, sudo_waiting=False), has_provider=True, pane_tty="/dev/ttys049"
+        **dict(IN_WEZTERM, sudo_waiting=False),
+        has_provider=True,
+        pane_tty="/dev/ttys049",
     )
     assert not ok and reason == "this sudo is no longer waiting for a password"
-    ok, reason = focus_rules.terminal_decision(**dict(IN_WEZTERM, sudo_tty="??"), has_provider=True, pane_tty="??")
+    ok, reason = focus_rules.terminal_decision(
+        **dict(IN_WEZTERM, sudo_tty="??"), has_provider=True, pane_tty="??"
+    )
     assert not ok and reason == "this sudo has no terminal to type into"
 
 
 def test_the_app_in_front_must_not_change_while_the_terminal_says_its_focused_tab():
     # Review finding: the tty answer can take a moment; the keys go to whatever is in front after it.
     ok, reason = focus_rules.terminal_decision(
-        **dict(IN_WEZTERM, front_pid_after=95501), has_provider=True, pane_tty="/dev/ttys049"
+        **dict(IN_WEZTERM, front_pid_after=95501),
+        has_provider=True,
+        pane_tty="/dev/ttys049",
     )
-    assert not ok and reason == "another app came in front while WezTerm said which tab is focused"
+    assert (
+        not ok
+        and reason
+        == "another app came in front while WezTerm said which tab is focused"
+    )
 
 
-TERMINAL = dict(IN_WEZTERM, front_name="Terminal", view_role=focus_rules.TERMINAL_VIEW_ROLE["com.apple.Terminal"])
+TERMINAL = dict(
+    IN_WEZTERM,
+    front_name="Terminal",
+    view_role=focus_rules.TERMINAL_VIEW_ROLE["com.apple.Terminal"],
+)
 
 
 @pytest.mark.parametrize("role", ["AXSearchField", "AXTextField"])
@@ -418,16 +531,24 @@ def test_a_find_bar_or_text_field_with_the_focus_is_refused(role):
     ok, reason = focus_rules.terminal_decision(
         **dict(TERMINAL, focus_role=role), has_provider=True, pane_tty="/dev/ttys049"
     )
-    assert not ok and reason == "a find bar or text field has the focus in Terminal, not the terminal"
+    assert (
+        not ok
+        and reason
+        == "a find bar or text field has the focus in Terminal, not the terminal"
+    )
 
 
 def test_the_focus_must_be_on_the_terminal_view():
     ok, reason = focus_rules.terminal_decision(
-        **dict(TERMINAL, focus_role="AXTextArea"), has_provider=True, pane_tty="/dev/ttys049"
+        **dict(TERMINAL, focus_role="AXTextArea"),
+        has_provider=True,
+        pane_tty="/dev/ttys049",
     )
     assert ok
     ok, reason = focus_rules.terminal_decision(
-        **dict(TERMINAL, focus_role="AXButton"), has_provider=True, pane_tty="/dev/ttys049"
+        **dict(TERMINAL, focus_role="AXButton"),
+        has_provider=True,
+        pane_tty="/dev/ttys049",
     )
     assert not ok and reason == "the focus in Terminal is not on its terminal view"
     ok, reason = focus_rules.terminal_decision(
@@ -465,32 +586,52 @@ def wezterm_cli(tmp_path):
 
 
 def wezterm_gui(cli, pid):
-    return SimpleNamespace(bundle="com.github.wez.wezterm", name="WezTerm", pid=pid, exe=cli.gui)
+    return SimpleNamespace(
+        bundle="com.github.wez.wezterm", name="WezTerm", pid=pid, exe=cli.gui
+    )
 
 
-def test_wezterm_names_the_tab_focused_in_the_gui_in_front_not_in_another_gui(wezterm_cli):
+def test_wezterm_names_the_tab_focused_in_the_gui_in_front_not_in_another_gui(
+    wezterm_cli,
+):
     from trillium.sudo_grantor import focus_live
 
-    assert focus_live._focused_tty(wezterm_gui(wezterm_cli, 737), {}) == (True, "/dev/ttys000")
-    assert focus_live._focused_tty(wezterm_gui(wezterm_cli, 52990), {}) == (True, "/dev/ttys046")
+    assert focus_live._focused_tty(wezterm_gui(wezterm_cli, 737), {}) == (
+        True,
+        "/dev/ttys000",
+    )
+    assert focus_live._focused_tty(wezterm_gui(wezterm_cli, 52990), {}) == (
+        True,
+        "/dev/ttys046",
+    )
     # A WezTerm GUI with no client in the reading cannot say which tab it shows.
     assert focus_live._focused_tty(wezterm_gui(wezterm_cli, 4242), {}) == (True, None)
     # Only the CLI installed beside the GUI in front is asked.
-    elsewhere = SimpleNamespace(bundle="com.github.wez.wezterm", name="WezTerm", pid=737, exe="/nonexistent/wezterm-gui")
+    elsewhere = SimpleNamespace(
+        bundle="com.github.wez.wezterm",
+        name="WezTerm",
+        pid=737,
+        exe="/nonexistent/wezterm-gui",
+    )
     assert focus_live._focused_tty(elsewhere, {}) == (True, None)
 
 
 @pytest.mark.parametrize(
     "bundle, script",
     [
-        ("com.apple.Terminal", 'tell application id "com.apple.Terminal" to get tty of selected tab of front window'),
+        (
+            "com.apple.Terminal",
+            'tell application id "com.apple.Terminal" to get tty of selected tab of front window',
+        ),
         (
             "com.googlecode.iterm2",
             'tell application id "com.googlecode.iterm2" to get tty of current session of current window',
         ),
     ],
 )
-def test_terminal_and_iterm2_are_asked_only_for_the_focused_tabs_tty(tmp_path, monkeypatch, bundle, script):
+def test_terminal_and_iterm2_are_asked_only_for_the_focused_tabs_tty(
+    tmp_path, monkeypatch, bundle, script
+):
     from trillium.sudo_grantor import focus_live
 
     stand_in = _stand_in(
@@ -500,7 +641,9 @@ def test_terminal_and_iterm2_are_asked_only_for_the_focused_tabs_tty(tmp_path, m
         "printf '/dev/ttys046\\n'\n",
     )
     monkeypatch.setattr(focus_live, "OSASCRIPT", str(stand_in))
-    front = SimpleNamespace(bundle=bundle, name="Terminal", pid=900, exe="/Applications/x")
+    front = SimpleNamespace(
+        bundle=bundle, name="Terminal", pid=900, exe="/Applications/x"
+    )
     assert focus_live._focused_tty(front, {}) == (True, "/dev/ttys046")
     assert (tmp_path / "argv.log").read_text() == "-\n"  # the script goes in on stdin
     assert (tmp_path / "stdin.log").read_text() == script
@@ -510,19 +653,31 @@ def test_a_terminal_whose_applescript_fails_cannot_say_its_tab(tmp_path, monkeyp
     # For example when the captain has not allowed Talon to control Terminal.
     from trillium.sudo_grantor import focus_live
 
-    stand_in = _stand_in(tmp_path / "osascript", "echo 'Not authorized to send Apple events to Terminal. (-1743)' >&2\nexit 1\n")
+    stand_in = _stand_in(
+        tmp_path / "osascript",
+        "echo 'Not authorized to send Apple events to Terminal. (-1743)' >&2\nexit 1\n",
+    )
     monkeypatch.setattr(focus_live, "OSASCRIPT", str(stand_in))
-    front = SimpleNamespace(bundle="com.apple.Terminal", name="Terminal", pid=900, exe="/Applications/x")
+    front = SimpleNamespace(
+        bundle="com.apple.Terminal", name="Terminal", pid=900, exe="/Applications/x"
+    )
     assert focus_live._focused_tty(front, {}) == (True, None)
 
 
-@pytest.mark.parametrize("bundle", ["com.mitchellh.ghostty", "dev.warp.Warp-Stable", "com.microsoft.VSCode"])
+@pytest.mark.parametrize(
+    "bundle", ["com.mitchellh.ghostty", "dev.warp.Warp-Stable", "com.microsoft.VSCode"]
+)
 def test_other_apps_have_no_tab_reader_and_run_nothing(monkeypatch, bundle):
     from trillium.sudo_grantor import focus_live
 
     ran = []
     monkeypatch.setattr(focus_live.subprocess, "run", lambda *a, **k: ran.append(a))
-    front = SimpleNamespace(bundle=bundle, name="Other", pid=900, exe="/Applications/Other.app/Contents/MacOS/wezterm")
+    front = SimpleNamespace(
+        bundle=bundle,
+        name="Other",
+        pid=900,
+        exe="/Applications/Other.app/Contents/MacOS/wezterm",
+    )
     assert focus_live._focused_tty(front, {}) == (False, None)
     assert ran == []
 
@@ -547,24 +702,47 @@ def recheck(monkeypatch, *, waiting, fronts, role="AXWindow"):
     monkeypatch.setattr(sudo_procs, "waiting_sudo_pids", lambda: waiting)
     # A sudo run from the shell on ttys000 in the real WezTerm reading.
     chain = focus_rules.chain_pids(1049, WEZTERM_ROWS)
-    return focus_live.terminal_recheck({"kind": "terminal", "sudo_pid": 1049, "sudo_tty": "ttys000", "chain": chain})
+    return focus_live.terminal_recheck(
+        {"kind": "terminal", "sudo_pid": 1049, "sudo_tty": "ttys000", "chain": chain}
+    )
 
 
-def test_the_check_before_each_key_refuses_a_sudo_that_stopped_waiting(monkeypatch, wezterm_cli):
+def test_the_check_before_each_key_refuses_a_sudo_that_stopped_waiting(
+    monkeypatch, wezterm_cli
+):
     gui = wezterm_gui(wezterm_cli, 737)
     assert recheck(monkeypatch, waiting={1049}, fronts=[gui]) == ""
-    assert recheck(monkeypatch, waiting=set(), fronts=[gui]) == "this sudo is no longer waiting for a password"
+    assert (
+        recheck(monkeypatch, waiting=set(), fronts=[gui])
+        == "this sudo is no longer waiting for a password"
+    )
 
 
-def test_the_check_before_each_key_reads_the_app_in_front_again_after_the_tab_answer(monkeypatch, wezterm_cli):
-    safari = SimpleNamespace(bundle="com.apple.Safari", name="Safari", pid=95501, exe="/Applications/Safari.app")
-    reason = recheck(monkeypatch, waiting={1049}, fronts=[wezterm_gui(wezterm_cli, 737), safari])
+def test_the_check_before_each_key_reads_the_app_in_front_again_after_the_tab_answer(
+    monkeypatch, wezterm_cli
+):
+    safari = SimpleNamespace(
+        bundle="com.apple.Safari",
+        name="Safari",
+        pid=95501,
+        exe="/Applications/Safari.app",
+    )
+    reason = recheck(
+        monkeypatch, waiting={1049}, fronts=[wezterm_gui(wezterm_cli, 737), safari]
+    )
     assert reason == "another app came in front while WezTerm said which tab is focused"
 
 
 def test_the_check_before_each_key_reads_the_focused_element(monkeypatch, wezterm_cli):
-    reason = recheck(monkeypatch, waiting={1049}, fronts=[wezterm_gui(wezterm_cli, 737)], role="AXTextField")
-    assert reason == "a find bar or text field has the focus in WezTerm, not the terminal"
+    reason = recheck(
+        monkeypatch,
+        waiting={1049},
+        fronts=[wezterm_gui(wezterm_cli, 737)],
+        role="AXTextField",
+    )
+    assert (
+        reason == "a find bar or text field has the focus in WezTerm, not the terminal"
+    )
 
 
 def check_with_in_front(monkeypatch, front, gui):
@@ -582,19 +760,34 @@ def check_with_in_front(monkeypatch, front, gui):
     return focus_live.check({"kind": "terminal_sudo", "pid": 1049, "tty": "ttys000"})
 
 
-def test_after_the_touch_id_window_the_sudos_terminal_comes_back_in_front(monkeypatch, wezterm_cli):
+def test_after_the_touch_id_window_the_sudos_terminal_comes_back_in_front(
+    monkeypatch, wezterm_cli
+):
     from trillium.sudo_grantor import focus_live
 
     gui = wezterm_gui(wezterm_cli, 737)
-    touch_id = SimpleNamespace(bundle=focus_live.TOUCH_ID_BUNDLE, name="coreautha", pid=640, exe="")
+    touch_id = SimpleNamespace(
+        bundle=focus_live.TOUCH_ID_BUNDLE, name="coreautha", pid=640, exe=""
+    )
     result = check_with_in_front(monkeypatch, touch_id, gui)
     assert result.ok and result.target["app"] is gui
 
 
-def test_an_app_the_captain_moved_to_is_not_left_for_the_terminal(monkeypatch, wezterm_cli):
-    safari = SimpleNamespace(bundle="com.apple.Safari", name="Safari", pid=95501, exe="/Applications/Safari.app")
+def test_an_app_the_captain_moved_to_is_not_left_for_the_terminal(
+    monkeypatch, wezterm_cli
+):
+    safari = SimpleNamespace(
+        bundle="com.apple.Safari",
+        name="Safari",
+        pid=95501,
+        exe="/Applications/Safari.app",
+    )
     result = check_with_in_front(monkeypatch, safari, wezterm_gui(wezterm_cli, 737))
-    assert not result.ok and result.reason == "the terminal holding this sudo is not in front (Safari is)"
+    assert (
+        not result.ok
+        and result.reason
+        == "the terminal holding this sudo is not in front (Safari is)"
+    )
 
 
 class TerminalTyping:
@@ -617,30 +810,50 @@ class TerminalTyping:
         class Keys:
             @staticmethod
             def key_press(key, **mods):
-                self.events.append("clear" if (key, mods.get("ctrl")) == ("u", True) else f"other:{key}")
+                self.events.append(
+                    "clear"
+                    if (key, mods.get("ctrl")) == ("u", True)
+                    else f"other:{key}"
+                )
 
         monkeypatch.setattr(focus_live, "terminal_recheck", recheck)
         monkeypatch.setattr(typist, "ctrl", Keys)
         monkeypatch.setattr(typist, "_press", lambda ch, app: self.events.append("key"))
-        monkeypatch.setattr(typist, "_press_return", lambda app: self.events.append("return"))
+        monkeypatch.setattr(
+            typist, "_press_return", lambda app: self.events.append("return")
+        )
         monkeypatch.setattr(typist, "KEY_GAP_SECONDS", 0)
 
     def run(self, secret):
-        return self.typist._type_terminal(secret, {"kind": "terminal", "sudo_pid": 52121}, None)
+        return self.typist._type_terminal(
+            secret, {"kind": "terminal", "sudo_pid": 52121}, None
+        )
 
 
-def test_terminal_typing_rechecks_the_tty_before_every_key_and_before_return(monkeypatch):
+def test_terminal_typing_rechecks_the_tty_before_every_key_and_before_return(
+    monkeypatch,
+):
     t = TerminalTyping(monkeypatch)
     result = t.run(SECRET)
     assert result.returned and not result.stopped
-    assert t.events == ["check", "clear"] + ["check", "key"] * len(SECRET) + ["check", "return"]
+    assert t.events == ["check", "clear"] + ["check", "key"] * len(SECRET) + [
+        "check",
+        "return",
+    ]
 
 
-def test_terminal_typing_stops_without_return_when_the_tty_check_fails_mid_password(monkeypatch):
-    t = TerminalTyping(monkeypatch, stop_at_check=6)  # the focused tab changes after four characters
+def test_terminal_typing_stops_without_return_when_the_tty_check_fails_mid_password(
+    monkeypatch,
+):
+    t = TerminalTyping(
+        monkeypatch, stop_at_check=6
+    )  # the focused tab changes after four characters
     result = t.run(SECRET)
     assert not result.returned
-    assert result.stopped == "while typing, the focused WezTerm tab is on ttys000, but this sudo waits on ttys049"
+    assert (
+        result.stopped
+        == "while typing, the focused WezTerm tab is on ttys000, but this sudo waits on ttys049"
+    )
     assert t.events == ["check", "clear"] + ["check", "key"] * 4 + ["check"]
 
 
@@ -651,16 +864,31 @@ def test_terminal_typing_stops_without_return_when_the_tty_check_fails_mid_passw
 
 def test_password_window_field_must_start_empty():
     assert grant_core.field_check(0, 0) == ""
-    assert grant_core.field_check(None, 0) == "the password field's character count cannot be read"
-    assert grant_core.field_check(3, 0) == "the password field could not be emptied before typing"
+    assert (
+        grant_core.field_check(None, 0)
+        == "the password field's character count cannot be read"
+    )
+    assert (
+        grant_core.field_check(3, 0)
+        == "the password field could not be emptied before typing"
+    )
 
 
 def test_password_window_field_must_hold_exactly_the_typed_characters():
     n = len(SECRET)
     assert grant_core.field_check(n, n) == ""
-    assert grant_core.field_check(None, n) == "the password field's character count cannot be read"
-    assert grant_core.field_check(n - 1, n) == "the password field does not hold exactly the typed characters"
-    assert grant_core.field_check(n + 1, n) == "the password field does not hold exactly the typed characters"
+    assert (
+        grant_core.field_check(None, n)
+        == "the password field's character count cannot be read"
+    )
+    assert (
+        grant_core.field_check(n - 1, n)
+        == "the password field does not hold exactly the typed characters"
+    )
+    assert (
+        grant_core.field_check(n + 1, n)
+        == "the password field does not hold exactly the typed characters"
+    )
 
 
 # ── no secret in records ──
@@ -672,7 +900,11 @@ def test_password_window_field_must_hold_exactly_the_typed_characters():
         Harness(),
         Harness(type_error=RuntimeError(f"bad key {SECRET}")),
         Harness(typed=grant_core.TypeResult(received=False, returned=False)),
-        Harness(typed=grant_core.TypeResult(stopped="the focus moved to another app while typing")),
+        Harness(
+            typed=grant_core.TypeResult(
+                stopped="the focus moved to another app while typing"
+            )
+        ),
     ],
     ids=["typed", "typing raised", "field ignored the keys", "focus moved"],
 )
@@ -693,7 +925,10 @@ def test_typing_that_raises_reports_a_failure_without_details():
     h.g.sync([waiting_sudo_report()])
     typed, message = h.g.grant()
     assert not typed
-    assert message == "Typing failed. Details are withheld because they could hold the password."
+    assert (
+        message
+        == "Typing failed. Details are withheld because they could hold the password."
+    )
 
 
 def test_a_field_that_received_nothing_is_not_submitted():
@@ -701,7 +936,10 @@ def test_a_field_that_received_nothing_is_not_submitted():
     h.g.sync([admin_prompt_report()])
     typed, message = h.g.grant()
     assert not typed
-    assert message == "The prompt's password field received no characters, so Return was not pressed."
+    assert (
+        message
+        == "The prompt's password field received no characters, so Return was not pressed."
+    )
     assert h.g.offers["window:612:4117"].state == "ignored"
 
 
@@ -719,14 +957,22 @@ FORBIDDEN = [
 def test_the_password_never_goes_through_actions_the_clipboard_or_a_command_line():
     sources = sorted(PKG.glob("*.py"))
     assert sources
-    hits = [f"{p.name}: {pat}" for p in sources for pat in FORBIDDEN if re.search(pat, p.read_text())]
+    hits = [
+        f"{p.name}: {pat}"
+        for p in sources
+        for pat in FORBIDDEN
+        if re.search(pat, p.read_text())
+    ]
     assert hits == []
 
 
 # ── the password store: sealed by the Secure Enclave (se_store, se_helper.swift) ──
 
 GRANT_REASON = "type your saved password into the prompt you granted"
-GATED = (4, "gated: the key works only after the captain's Touch ID, Apple Watch or password")
+GATED = (
+    4,
+    "gated: the key works only after the captain's Touch ID, Apple Watch or password",
+)
 NOT_GATED = (1, "not gated: the saved key worked without the captain")
 NOT_APPROVED = (2, "not approved: Touch ID was cancelled, failed or timed out")
 
@@ -758,22 +1004,36 @@ def helper_stand_in(tmp_path, gated=GATED, load=(0, ""), load_seconds=0):
 
 
 def helper_calls(log):
-    return [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+    return (
+        [json.loads(line) for line in log.read_text().splitlines()]
+        if log.exists()
+        else []
+    )
 
 
-def test_the_password_reaches_the_helper_only_on_stdin_and_comes_back_only_on_stdout(tmp_path):
+def test_the_password_reaches_the_helper_only_on_stdin_and_comes_back_only_on_stdout(
+    tmp_path,
+):
     exe, log = helper_stand_in(tmp_path)
     sealed = str(tmp_path / "talon-sudo-grantor" / "password.sealed")
     se_store.save(SECRET, sealed, exe)
     assert se_store.load(GRANT_REASON, sealed, exe) == SECRET
     calls = helper_calls(log)
-    assert [c["argv"] for c in calls] == [["save", sealed], ["gated", sealed], ["load", sealed, GRANT_REASON]]
+    assert [c["argv"] for c in calls] == [
+        ["save", sealed],
+        ["gated", sealed],
+        ["load", sealed, GRANT_REASON],
+    ]
     assert calls[0]["stdin"] == SECRET
     assert all(SECRET not in arg for c in calls for arg in c["argv"])
     assert os.stat(tmp_path / "talon-sudo-grantor").st_mode & 0o777 == 0o700
 
 
-@pytest.mark.parametrize("gate", [NOT_GATED, (1, "the gate check failed: the Secure Enclave is busy")], ids=["not gated", "gate check failed"])
+@pytest.mark.parametrize(
+    "gate",
+    [NOT_GATED, (1, "the gate check failed: the Secure Enclave is busy")],
+    ids=["not gated", "gate check failed"],
+)
 def test_a_password_the_secure_enclave_does_not_guard_is_not_kept(tmp_path, gate):
     exe, _ = helper_stand_in(tmp_path, gated=gate)
     sealed = tmp_path / "password.sealed"
@@ -814,7 +1074,9 @@ SESSION_REFUSED = ("could not seal the password", "Code=-25308")
 
 def skip_if_session_refused(err):
     if all(part in str(err) for part in SESSION_REFUSED):
-        pytest.skip("this process may not make Secure Enclave keys (no desktop session)")
+        pytest.skip(
+            "this process may not make Secure Enclave keys (no desktop session)"
+        )
 
 
 @pytest.mark.skipif(not ON_A_MAC, reason="needs macOS with swiftc and a Secure Enclave")
@@ -824,7 +1086,9 @@ def test_the_real_helper_keeps_the_password_only_sealed_and_gated(tmp_path):
     exe = se_store.helper(store_dir=str(store))
     sealed = store / "password.sealed"
     try:
-        se_store.save(SECRET, str(sealed), exe)  # raises unless the key then refuses to work without the captain
+        se_store.save(
+            SECRET, str(sealed), exe
+        )  # raises unless the key then refuses to work without the captain
     except se_store.StoreError as e:
         skip_if_session_refused(e)
         raise
@@ -865,12 +1129,18 @@ def test_a_touch_id_prompt_gets_no_grant():
 # ── the detector names each prompt by key ──
 
 
-def test_detector_reports_carry_the_key_the_grantor_finds_them_by(monkeypatch, tmp_path):
+def test_detector_reports_carry_the_key_the_grantor_finds_them_by(
+    monkeypatch, tmp_path
+):
     from trillium.sudo_prompt import sudo_prompt
 
-    monkeypatch.setattr(sudo_prompt, "REPORT_PATH", str(tmp_path / "sudo_prompts.jsonl"))
+    monkeypatch.setattr(
+        sudo_prompt, "REPORT_PATH", str(tmp_path / "sudo_prompts.jsonl")
+    )
     monkeypatch.setattr(sudo_prompt, "_open", {})
     rep = admin_prompt_report()
     del rep["key"]
     sudo_prompt._open_prompt("window:612:4117", rep)
-    assert [r["key"] for r in sudo_prompt.Actions.sudo_prompts_open()] == ["window:612:4117"]
+    assert [r["key"] for r in sudo_prompt.Actions.sudo_prompts_open()] == [
+        "window:612:4117"
+    ]

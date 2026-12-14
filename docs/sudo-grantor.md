@@ -52,8 +52,8 @@ In this order (`grant_core.py`):
      `+` and no `T`), the app in front holds the sudo, and that terminal app
      says its focused tab or pane is on the sudo's tty. WezTerm says it
      through `wezterm cli`, Terminal and iTerm2 through AppleScript (`tty of
-     selected tab of front window`, `tty of current session of current
-     window`). After it answers, the app in front is read again and must be
+selected tab of front window`, `tty of current session of current
+window`). After it answers, the app in front is read again and must be
      the same, and the focused element must be the terminal view, not a find
      bar or another text field: `AXTextArea` in Terminal and iTerm2,
      `AXWindow` in WezTerm, which exposes no view of its own. Any other

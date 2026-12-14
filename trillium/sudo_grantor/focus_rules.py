@@ -89,16 +89,28 @@ def terminal_decision(
     if front_pid not in chain:
         return False, f"the terminal holding this sudo is not in front ({front} is)"
     if not has_provider:
-        return False, f"Talon cannot read which tab is focused in {front}; it types only into {TTY_TERMINALS}"
+        return (
+            False,
+            f"Talon cannot read which tab is focused in {front}; it types only into {TTY_TERMINALS}",
+        )
     if front_pid_after != front_pid:
-        return False, f"another app came in front while {front} said which tab is focused"
+        return (
+            False,
+            f"another app came in front while {front} said which tab is focused",
+        )
     if focus_role != view_role:
         if focus_role in _TEXT_INPUT_ROLES:
-            return False, f"a find bar or text field has the focus in {front}, not the terminal"
+            return (
+                False,
+                f"a find bar or text field has the focus in {front}, not the terminal",
+            )
         return False, f"the focus in {front} is not on its terminal view"
     if pane_tty is None:
         return False, f"could not read which tab is focused in {front}"
     have = tty_name(pane_tty)
     if have != want:
-        return False, f"the focused {front} tab is on {have}, but this sudo waits on {want}"
+        return (
+            False,
+            f"the focused {front} tab is on {have}, but this sudo waits on {want}",
+        )
     return True, f"the focused {front} tab is on {want}, where this sudo waits"

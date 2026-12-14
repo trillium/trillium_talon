@@ -19,7 +19,9 @@ import subprocess
 
 STORE_DIR = os.path.expanduser("~/.config/talon-sudo-grantor")
 SEALED_PATH = os.path.join(STORE_DIR, "password.sealed")
-HELPER_SOURCE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "se_helper.swift")
+HELPER_SOURCE = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "se_helper.swift"
+)
 HELPER_NAME = "Talon sudo grantor"  # macOS may name the asking program by it in the Touch ID window
 SWIFTC = "/usr/bin/swiftc"
 LOAD_TIMEOUT = 60  # seconds the Touch ID window may wait for the captain
@@ -51,11 +53,15 @@ def helper(source=HELPER_SOURCE, store_dir=STORE_DIR):
         _private_dir(path)
     temp = exe + ".build"
     try:
-        out = subprocess.run([SWIFTC, "-o", temp, source], capture_output=True, text=True, timeout=300)
+        out = subprocess.run(
+            [SWIFTC, "-o", temp, source], capture_output=True, text=True, timeout=300
+        )
     except Exception as e:
         raise StoreError(f"building the Secure Enclave helper failed: {e}") from None
     if out.returncode != 0:
-        raise StoreError(f"building the Secure Enclave helper failed: {out.stderr.strip()[-300:]}")
+        raise StoreError(
+            f"building the Secure Enclave helper failed: {out.stderr.strip()[-300:]}"
+        )
     os.replace(temp, exe)
     return exe
 
@@ -91,21 +97,28 @@ def save(secret, path=SEALED_PATH, exe=None):
         code, _, err = _run([exe, "save", path], data)
     finally:
         data[:] = bytes(len(data))
-    if code != 0:  # the helper replaces path only after a whole write, so a saved one stays
+    if (
+        code != 0
+    ):  # the helper replaces path only after a whole write, so a saved one stays
         raise StoreError(f"sealing the password failed: {err}")
     try:
         guarded = gated(path, exe)
     except StoreError as e:
         delete(path)
-        raise StoreError(f"the gate check failed, so the password was not kept: {e}") from None
+        raise StoreError(
+            f"the gate check failed, so the password was not kept: {e}"
+        ) from None
     if not guarded:
         delete(path)
-        raise StoreError("the sealed password opened without Touch ID, so it was not kept")
+        raise StoreError(
+            "the sealed password opened without Touch ID, so it was not kept"
+        )
 
 
 def load(reason, path=SEALED_PATH, exe=None, timeout=LOAD_TIMEOUT):
     """The saved password, after macOS asks the captain for Touch ID showing reason.
-    None when no password is saved. Raises NotApproved when the captain does not approve."""
+    None when no password is saved. Raises NotApproved when the captain does not approve.
+    """
     if not exists(path):
         return None
     exe = exe or helper()

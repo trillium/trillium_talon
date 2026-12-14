@@ -46,8 +46,14 @@ _cg = None
 def _quartz():
     global _cg
     if _cg is None:
-        cg = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
-        cg.CGEventCreateKeyboardEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint16, ctypes.c_bool]
+        cg = ctypes.cdll.LoadLibrary(
+            "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics"
+        )
+        cg.CGEventCreateKeyboardEvent.argtypes = [
+            ctypes.c_void_p,
+            ctypes.c_uint16,
+            ctypes.c_bool,
+        ]
         cg.CGEventCreateKeyboardEvent.restype = ctypes.c_void_p
         cg.CGEventSetFlags.argtypes = [ctypes.c_void_p, ctypes.c_uint64]
         cg.CGEventPost.argtypes = [ctypes.c_uint32, ctypes.c_void_p]
@@ -58,7 +64,9 @@ def _quartz():
 
 
 def _mac_ctrl():
-    from talon.mac import ctrl as mac_ctrl  # imported here so the typing loop loads off a Mac, in tests
+    from talon.mac import (
+        ctrl as mac_ctrl,  # imported here so the typing loop loads off a Mac, in tests
+    )
 
     return mac_ctrl
 
@@ -83,10 +91,14 @@ def untypeable(secret):
 
 def caps_lock_on():
     try:
-        cg = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+        cg = ctypes.cdll.LoadLibrary(
+            "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics"
+        )
         cg.CGEventSourceFlagsState.argtypes = [ctypes.c_int32]
         cg.CGEventSourceFlagsState.restype = ctypes.c_uint64
-        return bool(cg.CGEventSourceFlagsState(1) & _ALPHA_SHIFT)  # kCGEventSourceStateHIDSystemState
+        return bool(
+            cg.CGEventSourceFlagsState(1) & _ALPHA_SHIFT
+        )  # kCGEventSourceStateHIDSystemState
     except Exception:
         return False
 
@@ -111,7 +123,9 @@ def _post_raw(code, app):
         if not ev:
             raise TypingFailed()
         try:
-            cg.CGEventSetFlags(ev, 0)  # no Shift or other modifier held over from the keyboard
+            cg.CGEventSetFlags(
+                ev, 0
+            )  # no Shift or other modifier held over from the keyboard
             if app is not None:
                 cg.CGEventPostToPid(app.pid, ev)
             else:
@@ -131,7 +145,9 @@ def _count(field):
 def type_secret(secret, target, post_to_app=False):
     """Type secret into target (from focus_live) and press Return. Returns TypeResult."""
     if untypeable(secret):
-        return TypeResult(stopped="the saved password has a character a key press cannot type")
+        return TypeResult(
+            stopped="the saved password has a character a key press cannot type"
+        )
     if caps_lock_on():
         return TypeResult(stopped="Caps Lock is on")
     app = target.get("app") if post_to_app else None
@@ -173,7 +189,9 @@ def _type_window(secret, target, app):
     if before:
         # A field left with characters from an earlier try: clear it first.
         if not focus_live.focused_on(field, wid):
-            return TypeResult(stopped="the focus left the prompt's password field before typing")
+            return TypeResult(
+                stopped="the focus left the prompt's password field before typing"
+            )
         try:
             ctrl.key_press("a", super=True)
             ctrl.key_press("backspace")
@@ -186,7 +204,9 @@ def _type_window(secret, target, app):
         return TypeResult(stopped=why)
     for ch in secret:
         if not focus_live.focused_on(field, wid):
-            return TypeResult(stopped="the focus left the prompt's password field while typing")
+            return TypeResult(
+                stopped="the focus left the prompt's password field while typing"
+            )
         _press(ch, app)
         time.sleep(KEY_GAP_SECONDS)
     time.sleep(0.2)
@@ -197,7 +217,10 @@ def _type_window(secret, target, app):
     if why:
         return TypeResult(stopped=why)
     if not focus_live.focused_on(field, wid):
-        return TypeResult(received=True, stopped="the focus left the prompt's password field before Return")
+        return TypeResult(
+            received=True,
+            stopped="the focus left the prompt's password field before Return",
+        )
     _press_return(app)
     return TypeResult(received=True, returned=True)
 

@@ -43,7 +43,9 @@ GRANTABLE_KINDS = {
 }
 
 MAX_TRIES = 3  # typed tries per prompt, each with its own consent
-RESULT_WAIT_SECONDS = 4.0  # how long a prompt may stay open after Return before it counts as still open
+RESULT_WAIT_SECONDS = (
+    4.0  # how long a prompt may stay open after Return before it counts as still open
+)
 MIN_SHOWN_SECONDS = 1.0  # a grant, spoken or clicked, applies only to a prompt the panel has shown this long
 SPOKEN_GRANT = ("prompt", "grant")  # the words of a voice grant, said on their own
 
@@ -126,7 +128,9 @@ class Offer:
         self.opened = rep.get("opened")
         self.grantable = rep.get("kind") in GRANTABLE_KINDS
         self.state = "waiting" if self.grantable else "finger_only"
-        self.message = "" if self.grantable else "Only your finger can answer this prompt."
+        self.message = (
+            "" if self.grantable else "Only your finger can answer this prompt."
+        )
         self.tries = 0
         self.sent_at = None
         self.dismissed = False
@@ -138,7 +142,9 @@ def safe_view(rep):
 
 def describe(rep):
     """One line for the panel: the prompt, who asks and what for."""
-    who = rep.get("asker") or (rep.get("program") or "").rsplit("/", 1)[-1] or "A program"
+    who = (
+        rep.get("asker") or (rep.get("program") or "").rsplit("/", 1)[-1] or "A program"
+    )
     return f"{rep.get('label', 'Prompt')}: {who} asks for {rep.get('asks_for') or 'your approval'}"
 
 
@@ -183,7 +189,9 @@ class Grantor:
                 offer.message = "The detector no longer reports this prompt; the password was typed into it."
                 self._record("closed_after_typing", offer, offer.message)
             else:
-                self._record("withdrawn", offer, "The detector no longer reports this prompt.")
+                self._record(
+                    "withdrawn", offer, "The detector no longer reports this prompt."
+                )
             changed = True
         for key, rep in current.items():
             if key in self.offers:
@@ -226,16 +234,24 @@ class Grantor:
         shown = self.shown
         if phrase is not None:
             if not phrase.take():
-                return self._not_consent(shown, "Nothing typed: say “prompt grant” on its own; a repeat does not count.")
+                return self._not_consent(
+                    shown,
+                    "Nothing typed: say “prompt grant” on its own; a repeat does not count.",
+                )
             if shown is None:
                 return False, "Nothing typed: no prompt is shown."
             key, opened = shown[:2]
         if shown is None:
             return False, "Nothing typed: no prompt is shown."
         if tuple(shown[:2]) != (key, opened):
-            return self._not_consent(shown, "Nothing typed: the panel changed to another prompt.")
+            return self._not_consent(
+                shown, "Nothing typed: the panel changed to another prompt."
+            )
         if self._now() - shown[2] < MIN_SHOWN_SECONDS:
-            return self._not_consent(shown, "Nothing typed: the panel showed this prompt less than a second ago.")
+            return self._not_consent(
+                shown,
+                "Nothing typed: the panel showed this prompt less than a second ago.",
+            )
         return self.grant(key, opened)
 
     def _not_consent(self, shown, message):
@@ -252,13 +268,21 @@ class Grantor:
         if offer is None:
             return False, "No prompt is waiting for a grant."
         if opened is not None and offer.opened != opened:
-            return False, "Nothing typed: the prompt you granted closed and another opened in its place."
+            return (
+                False,
+                "Nothing typed: the prompt you granted closed and another opened in its place.",
+            )
         if not offer.grantable:
             return False, offer.message
         if offer.state in ("typing", "sent"):
-            return False, "The password was already typed into this prompt; waiting for it to close."
+            return (
+                False,
+                "The password was already typed into this prompt; waiting for it to close.",
+            )
         if offer.tries >= MAX_TRIES:
-            offer.message = f"Stopped after {MAX_TRIES} tries on this prompt. Answer it yourself."
+            offer.message = (
+                f"Stopped after {MAX_TRIES} tries on this prompt. Answer it yourself."
+            )
             self._record("refused", offer, offer.message)
             return False, offer.message
         self._record("consent", offer, "")
@@ -270,7 +294,10 @@ class Grantor:
         except SecretUnavailable as e:
             return self._refuse(offer, f"Nothing typed: {e.reason}.")
         if not secret:
-            return self._refuse(offer, "Nothing typed: no password is saved. Say “grantor password save”.")
+            return self._refuse(
+                offer,
+                "Nothing typed: no password is saved. Say “grantor password save”.",
+            )
         # The Touch ID window can take the focus: check it again before any key.
         focus = self._focus(offer.rep)
         if not focus.ok:
@@ -306,7 +333,9 @@ class Grantor:
             return False, offer.message
         offer.state = "sent"
         offer.sent_at = self._now()
-        offer.message = "Password typed and Return pressed; waiting for the prompt to close."
+        offer.message = (
+            "Password typed and Return pressed; waiting for the prompt to close."
+        )
         self._record("typed", offer, offer.message)
         return True, offer.message
 

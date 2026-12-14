@@ -203,7 +203,13 @@ class TestDenylist:
     # Phrases and rules from trillium/sudo_grantor/*.talon.
     @pytest.mark.parametrize(
         "text",
-        ["prompt grant", "prompt dismiss", "grantor password save", "grantor password forget", "Prompt, grant!"],
+        [
+            "prompt grant",
+            "prompt dismiss",
+            "grantor password save",
+            "grantor password forget",
+            "Prompt, grant!",
+        ],
     )
     def test_blocks_the_sudo_grantors_commands(self, text):
         assert denylist.denied_by(text)

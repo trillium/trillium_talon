@@ -45,7 +45,9 @@ def authd_events(name):
 def job_readings():
     """The fixture's readings by number: "1" -> its ps lines."""
     out, name = {}, None
-    for line in (FIXTURES / "ps_sudo_job_states_2026-12-06.txt").read_text().splitlines():
+    for line in (
+        (FIXTURES / "ps_sudo_job_states_2026-12-06.txt").read_text().splitlines()
+    ):
         if line.startswith("## "):
             name = line.split()[1]
             out[name] = ""
@@ -61,10 +63,14 @@ def job_readings():
     "reading, pid, waits",
     [("1", 61935, True), ("2", 61935, False), ("3", 64924, False), ("4", 68304, False)],
 )
-def test_only_a_running_sudo_in_its_terminals_foreground_waits_for_a_password(monkeypatch, reading, pid, waits):
+def test_only_a_running_sudo_in_its_terminals_foreground_waits_for_a_password(
+    monkeypatch, reading, pid, waits
+):
     monkeypatch.setattr(sudo_procs, "sudo_pids", lambda: [pid])
     monkeypatch.setattr(sudo_procs, "child_count", lambda p: 0)
-    monkeypatch.setattr(sudo_procs, "read_job_states", lambda pids: job_readings()[reading])
+    monkeypatch.setattr(
+        sudo_procs, "read_job_states", lambda pids: job_readings()[reading]
+    )
     assert sudo_procs.waiting_sudo_pids() == ({pid} if waits else set())
 
 
@@ -76,7 +82,9 @@ def test_a_running_process_outside_its_terminals_foreground_reads_nothing_from_i
 
 
 def test_reads_the_real_waiting_sudo_from_this_mac():
-    rows = sudo_procs.parse_ps((FIXTURES / "ps_sudo_waiting_2026-12-05.txt").read_text())
+    rows = sudo_procs.parse_ps(
+        (FIXTURES / "ps_sudo_waiting_2026-12-05.txt").read_text()
+    )
     rep = sudo_procs.describe_waiting_sudo(32747, rows)
     assert rep["kind"] == "terminal_sudo"
     assert rep["label"] == "Terminal sudo"
@@ -95,9 +103,18 @@ def test_sudo_command_lines_say_what_root_is_asked_for():
         sudo_procs.describe_sudo_args("sudo /usr/bin/pmset -a disablesleep 1")
         == "root to run: /usr/bin/pmset -a disablesleep 1"
     )
-    assert sudo_procs.describe_sudo_args("sudo -u postgres psql") == "postgres to run: psql"
-    assert sudo_procs.describe_sudo_args("sudo -k -- ls /var/root") == "root to run: ls /var/root"
-    assert sudo_procs.describe_sudo_args("sudo -l") == "a list of your sudo rights (sudo -l)"
+    assert (
+        sudo_procs.describe_sudo_args("sudo -u postgres psql")
+        == "postgres to run: psql"
+    )
+    assert (
+        sudo_procs.describe_sudo_args("sudo -k -- ls /var/root")
+        == "root to run: ls /var/root"
+    )
+    assert (
+        sudo_procs.describe_sudo_args("sudo -l")
+        == "a list of your sudo rights (sudo -l)"
+    )
     assert sudo_procs.describe_sudo_args("sudo -i") == "a root shell"
 
 
@@ -105,7 +122,11 @@ def test_sudo_command_lines_say_what_root_is_asked_for():
 
 
 def test_names_the_open_tailscale_prompt_while_it_waits():
-    events = [e for e in authd_events("authd_tailscale_prompt_2026-12-05.ndjson") if e[0] < "2026-12-05 13:00"]
+    events = [
+        e
+        for e in authd_events("authd_tailscale_prompt_2026-12-05.ndjson")
+        if e[0] < "2026-12-05 13:00"
+    ]
     open_now = authd_log.open_prompts(events)
     assert [r["engine"] for r in open_now] == [957]
     assert open_now[0]["prompted"] == "2026-12-05 12:24:32.972241-0800"
@@ -125,7 +146,11 @@ def test_names_program_pid_and_right_once_the_tailscale_prompt_closes():
 
 def test_reads_program_and_right_from_the_request_line():
     # Only the request line, as the log stands before authd answers it.
-    first = [e for e in authd_events("authd_mdmclient_2026-12-05.ndjson") if e[0] < "2026-12-05 18:02:47.691"]
+    first = [
+        e
+        for e in authd_events("authd_mdmclient_2026-12-05.ndjson")
+        if e[0] < "2026-12-05 18:02:47.691"
+    ]
     assert len(first) == 1
     reqs = authd_log.requests(first)
     assert reqs[1073]["client"] == "/usr/libexec/mdmclient"
@@ -133,7 +158,9 @@ def test_reads_program_and_right_from_the_request_line():
     assert reqs[1073]["rights"] == ["com.apple.ServiceManagement.daemons.modify"]
     assert reqs[1073]["started"] == "2026-12-05 18:02:47.690346-0800"
     # granted to a root process with no prompt, so nothing is open
-    assert authd_log.open_prompts(authd_events("authd_mdmclient_2026-12-05.ndjson")) == []
+    assert (
+        authd_log.open_prompts(authd_events("authd_mdmclient_2026-12-05.ndjson")) == []
+    )
 
 
 # ── Apple's prompt windows ──
@@ -153,10 +180,18 @@ def test_every_apple_prompt_headline_is_named():
     headlines = [
         t
         for t in w["securityagent"]
-        if re.search(r"wants to|has been updated|may have been updated|An application named|to make changes to", t)
+        if re.search(
+            r"wants to|has been updated|may have been updated|An application named|to make changes to",
+            t,
+        )
     ]
-    headlines += [w["coreautha"]["APP_ASKING_AUTH"], w["coreautha"]["APP_ASKING_AUTH_NO_REASON"]]
-    assert len(headlines) == 26  # 24 SecurityAgent headlines in the fixture, 2 coreautha
+    headlines += [
+        w["coreautha"]["APP_ASKING_AUTH"],
+        w["coreautha"]["APP_ASKING_AUTH_NO_REASON"],
+    ]
+    assert (
+        len(headlines) == 26
+    )  # 24 SecurityAgent headlines in the fixture, 2 coreautha
     unnamed = []
     for template in headlines:
         line = _fill(template, ["Tailscale", "login"])
@@ -171,7 +206,10 @@ def test_every_apple_prompt_headline_is_named():
 def test_reads_an_admin_prompt_window():
     w = wording()
     rep = prompt_text.read_prompt(
-        [_fill("%1$@ wants to make changes.", ["Tailscale"]), "Touch ID or enter your password to allow this."],
+        [
+            _fill("%1$@ wants to make changes.", ["Tailscale"]),
+            "Touch ID or enter your password to allow this.",
+        ],
         ["Use Password…", "Cancel"],
         "com.apple.SecurityAgent",
     )
@@ -208,7 +246,12 @@ def test_reads_a_keychain_item_window():
 
 def test_reads_a_keychain_key_window():
     rep = prompt_text.read_prompt(
-        [_fill("%1$@ wants to sign using key “%2$@” in your keychain.", ["codesign", "privateKey"])],
+        [
+            _fill(
+                "%1$@ wants to sign using key “%2$@” in your keychain.",
+                ["codesign", "privateKey"],
+            )
+        ],
         ["Always Allow", "Deny", "Allow"],
         "com.apple.SecurityAgent",
     )
@@ -220,7 +263,10 @@ def test_reads_a_keychain_key_window():
 def test_reads_a_touch_id_window():
     w = wording()["coreautha"]
     rep = prompt_text.read_prompt(
-        [_fill(w["APP_ASKING_AUTH"], ["sudo", "authenticate as an administrator"]), w["TOUCH_ID_AUTH"]],
+        [
+            _fill(w["APP_ASKING_AUTH"], ["sudo", "authenticate as an administrator"]),
+            w["TOUCH_ID_AUTH"],
+        ],
         [w["CANCEL"]],
         "com.apple.LocalAuthentication.UIAgent",
     )
@@ -231,13 +277,22 @@ def test_reads_a_touch_id_window():
 
 
 def test_an_unrecognized_securityagent_window_is_still_reported():
-    rep = prompt_text.read_prompt(["Sorry, you attempted to authenticate too many times."], ["OK"], "com.apple.SecurityAgent")
+    rep = prompt_text.read_prompt(
+        ["Sorry, you attempted to authenticate too many times."],
+        ["OK"],
+        "com.apple.SecurityAgent",
+    )
     assert rep["kind"] == "unknown"
     assert rep["headline"] == "Sorry, you attempted to authenticate too many times."
 
 
 def test_another_apps_window_is_not_a_prompt():
-    assert prompt_text.read_prompt(["Tailscale wants to update"], ["Install"], "io.tailscale.ipn.macsys") is None
+    assert (
+        prompt_text.read_prompt(
+            ["Tailscale wants to update"], ["Install"], "io.tailscale.ipn.macsys"
+        )
+        is None
+    )
 
 
 # ── read only ──
@@ -262,8 +317,16 @@ FORBIDDEN = [
 
 def test_detector_never_types_clicks_or_fills():
     sources = sorted(PKG.glob("*.py"))
-    assert [p.name for p in sources] == ["authd_log.py", "prompt_text.py", "sudo_procs.py", "sudo_prompt.py"]
+    assert [p.name for p in sources] == [
+        "authd_log.py",
+        "prompt_text.py",
+        "sudo_procs.py",
+        "sudo_prompt.py",
+    ]
     hits = [
-        f"{p.name}: {pat}" for p in sources for pat in FORBIDDEN if re.search(pat, p.read_text())
+        f"{p.name}: {pat}"
+        for p in sources
+        for pat in FORBIDDEN
+        if re.search(pat, p.read_text())
     ]
     assert hits == []

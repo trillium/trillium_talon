@@ -121,7 +121,9 @@ def _program_path(args):
 
 def _app_name(args):
     if _APP_MARKER in args:
-        return os.path.basename(args.split(_APP_MARKER, 1)[0])  # ".../Ghostty" from Ghostty.app
+        return os.path.basename(
+            args.split(_APP_MARKER, 1)[0]
+        )  # ".../Ghostty" from Ghostty.app
     return ""
 
 
@@ -136,7 +138,9 @@ def describe_waiting_sudo(pid, rows):
     chain = []
     seen = {pid}
     parent = rows.get(row["ppid"])
-    while parent and parent["pid"] not in seen and parent["pid"] > 1 and len(chain) < 12:
+    while (
+        parent and parent["pid"] not in seen and parent["pid"] > 1 and len(chain) < 12
+    ):
         chain.append(parent)
         seen.add(parent["pid"])
         parent = rows.get(parent["ppid"])
@@ -254,7 +258,9 @@ def cwd_of(pid):
     """A process's current folder, or "" when macOS will not say (sudo runs as root)."""
     size = 2352  # struct proc_vnodepathinfo
     buf = ctypes.create_string_buffer(size)
-    n = _lib().proc_pidinfo(pid, 9, ctypes.c_uint64(0), buf, size)  # PROC_PIDVNODEPATHINFO
+    n = _lib().proc_pidinfo(
+        pid, 9, ctypes.c_uint64(0), buf, size
+    )  # PROC_PIDVNODEPATHINFO
     if n != size:
         return ""
     return buf.raw[152 : 152 + 1024].split(b"\0", 1)[0].decode(errors="replace")

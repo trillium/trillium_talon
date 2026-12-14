@@ -28,7 +28,9 @@ from . import authd_log, prompt_text, sudo_procs
 
 REPORT_PATH = os.path.expanduser("~/.talon/sudo_prompts.jsonl")
 NOTIFY_LEVEL = 4
-SUDO_SETTLE_SECONDS = 1.0  # a childless sudo younger than this may be about to start its command
+SUDO_SETTLE_SECONDS = (
+    1.0  # a childless sudo younger than this may be about to start its command
+)
 
 mod = Module()
 mod.setting(
@@ -109,7 +111,9 @@ def _refresh_notice():
 
 
 def _open_prompt(key, rep):
-    rep["key"] = key  # sudo:<pid> or window:<pid>:<window id>; the grantor finds the prompt by it
+    rep["key"] = (
+        key  # sudo:<pid> or window:<pid>:<window id>; the grantor finds the prompt by it
+    )
     rep["opened"] = time.time()
     _open[key] = rep
     _record("open", rep)
@@ -161,7 +165,9 @@ def _scan_windows(current):
             if rep is None:
                 if a.bundle != "com.apple.SecurityAgent":
                     continue
-                rep = prompt_text.read_prompt(["(window text could not be read)"], (), a.bundle)
+                rep = prompt_text.read_prompt(
+                    ["(window text could not be read)"], (), a.bundle
+                )
             rep["window_title"] = w.title or ""
             rep["source_pid"] = a.pid
             pid, exe = _app_for(rep.get("asker"))
@@ -178,7 +184,9 @@ def _scan_windows(current):
 
 def _scan_sudo(current):
     now = time.monotonic()
-    waiting = sudo_procs.waiting_sudo_pids()  # not a stopped (Ctrl-Z) or background sudo
+    waiting = (
+        sudo_procs.waiting_sudo_pids()
+    )  # not a stopped (Ctrl-Z) or background sudo
     for pid in list(_sudo_first_seen):
         if pid not in waiting:
             del _sudo_first_seen[pid]

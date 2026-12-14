@@ -57,7 +57,9 @@ def _waiting(pid):
 
 def _run(args, script=None):
     try:
-        out = subprocess.run(args, input=script, capture_output=True, text=True, timeout=3)
+        out = subprocess.run(
+            args, input=script, capture_output=True, text=True, timeout=3
+        )
     except Exception:
         return None
     return out.stdout if out.returncode == 0 else None
@@ -65,13 +67,18 @@ def _run(args, script=None):
 
 def _wezterm_focused_tty(front, panes):
     """The tty of the pane focused in this WezTerm GUI, or None when WezTerm cannot say.
-    panes caches pane id -> tty for one grant; it is refreshed for a pane it has not seen."""
+    panes caches pane id -> tty for one grant; it is refreshed for a pane it has not seen.
+    """
     exe = os.path.join(os.path.dirname(front.exe or ""), "wezterm")
     if not os.path.exists(exe):
         return None
     try:
-        clients = json.loads(_run([exe, "cli", "list-clients", "--format", "json"]) or "null")
-        focused = {c.get("focused_pane_id") for c in clients if c.get("pid") == front.pid}
+        clients = json.loads(
+            _run([exe, "cli", "list-clients", "--format", "json"]) or "null"
+        )
+        focused = {
+            c.get("focused_pane_id") for c in clients if c.get("pid") == front.pid
+        }
     except Exception:
         return None
     if len(focused) != 1:
@@ -79,7 +86,9 @@ def _wezterm_focused_tty(front, panes):
     pane = focused.pop()
     if pane not in panes:
         try:
-            listed = json.loads(_run([exe, "cli", "list", "--format", "json"]) or "null")
+            listed = json.loads(
+                _run([exe, "cli", "list", "--format", "json"]) or "null"
+            )
             panes.update({p.get("pane_id"): p.get("tty_name") for p in listed})
         except Exception:
             return None
@@ -109,7 +118,7 @@ def _focus_role():
 
 
 def terminal_recheck(target):
-    """"" when the keys would still land at this sudo's prompt, else why not. Run before every key."""
+    """ "" when the keys would still land at this sudo's prompt, else why not. Run before every key."""
     pid = target["sudo_pid"]
     waiting = _waiting(pid)
     front = ui.active_app()
@@ -149,7 +158,12 @@ def _terminal(rep):
                 app.focus()
                 time.sleep(0.3)
                 break
-    target = {"kind": "terminal", "sudo_pid": pid, "sudo_tty": rep.get("tty"), "chain": chain}
+    target = {
+        "kind": "terminal",
+        "sudo_pid": pid,
+        "sudo_tty": rep.get("tty"),
+        "chain": chain,
+    }
     why = terminal_recheck(target)
     if why:
         return FocusResult(False, why)
@@ -243,7 +257,10 @@ def _window(rep):
         except Exception:
             filled = True
         if not filled:
-            return FocusResult(False, "the prompt's name field is empty; type your name there, then grant again")
+            return FocusResult(
+                False,
+                "the prompt's name field is empty; type your name there, then grant again",
+            )
     if not focused_on(secure, w.id):
         try:
             w.focus()
@@ -257,7 +274,9 @@ def _window(rep):
             pass
         time.sleep(0.15)
     if not focused_on(secure, w.id):
-        return FocusResult(False, "could not put the keyboard focus in the prompt's password field")
+        return FocusResult(
+            False, "could not put the keyboard focus in the prompt's password field"
+        )
     return FocusResult(
         True,
         "the keyboard focus is in the prompt's password field",
