@@ -312,9 +312,6 @@ def test_retired_system_stops_feeding_the_ring(clips, tmp_path, monkeypatch):
     assert svc.ring.total == 0
 
 
-# ---- training-path additions: SCR-1315 part 2 (misses kept and sent) ----
-
-
 # ---- misses kept and sent: parrot wrong, teach new, near-misses, event spans ----
 
 
