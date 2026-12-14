@@ -121,7 +121,7 @@ def plan(repo, accept=()):
     target = out(repo, "rev-parse", TARGET)
     branch = out(repo, "branch", "--show-current") or None
     tree = worktree_tree(repo)
-    dirty = tree != out(repo, "rev-parse", "HEAD^{tree}")
+    here = out(repo, "diff", "--name-only", "--no-renames", "HEAD", tree).splitlines()
     on_remote = bool(out(repo, "branch", "-r", "--contains", head))
     base = out(repo, "merge-base", head, target)
     blocked, kept, take = [], [], []
@@ -143,6 +143,8 @@ def plan(repo, accept=()):
             blocked.append(path)
         elif local != main:
             take.append({"path": path, "why": why})
+    # Untracked files main lacks stay in place through the move, so they alone need no rescue branch.
+    dirty = any(path not in kept for path in here)
     return {
         "head": head,
         "branch": branch,

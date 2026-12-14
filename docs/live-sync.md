@@ -11,9 +11,9 @@ From another computer, run it over SSH: `ssh <mac> python3 ~/.talon/user/trilliu
 
 ## What it does
 
-1. **Saves local work.** If the checkout has uncommitted or untracked files, or commits that no remote branch has, it
-   pushes them to `rescue/<host>-live-<date>-<time>` on `origin`. It builds that commit in a scratch index, so the
-   working tree is not touched. It never resets, cleans or stashes.
+1. **Saves local work.** If the checkout has uncommitted files, untracked files that main also has, or commits that no
+   remote branch has, it pushes the whole checkout to `rescue/<host>-live-<date>-<time>` on `origin`. It builds that
+   commit in a scratch index, so the working tree is not touched. It never resets, cleans or stashes.
 2. **Moves to main only when nothing is lost.** For every file the checkout changed since it last shared history with
    `origin/main`, main must already carry that change. It counts as carried when the bytes are the same, when only
    formatting differs (same Python syntax tree, or same text apart from whitespace). For files other than Python, it

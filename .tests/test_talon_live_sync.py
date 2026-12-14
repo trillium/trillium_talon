@@ -205,7 +205,10 @@ def test_a_path_checked_by_hand_can_be_accepted(world, capsys):
     assert len(rescue_branches(world)) == 1
 
 
-def test_a_clean_checkout_behind_main_moves_with_no_rescue_branch(world, capsys):
+def test_a_checkout_whose_only_change_is_an_untracked_file_main_lacks_moves_with_no_rescue(
+    world, capsys
+):
+    write(world["live"], ".beads.gate.lock", b"")
     land_on_main(world, "main moves on", {CSV_PATH: CSV_MAIN})
 
     code, summary = sync_live(world, capsys)
@@ -214,6 +217,7 @@ def test_a_clean_checkout_behind_main_moves_with_no_rescue_branch(world, capsys)
     assert run(world["live"], "rev-parse", "HEAD") == run(
         world["origin"], "rev-parse", "main"
     )
+    assert (world["live"] / ".beads.gate.lock").exists()
     assert rescue_branches(world) == []
 
 
