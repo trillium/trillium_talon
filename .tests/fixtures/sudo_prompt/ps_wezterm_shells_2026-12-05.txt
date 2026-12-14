@@ -1,0 +1,4 @@
+  737     1 ??       /Applications/WezTerm.app/Contents/MacOS/wezterm-gui
+ 1049   737 ttys000  -zsh
+26744   737 ttys046  -zsh
+52121   737 ttys049  -zsh

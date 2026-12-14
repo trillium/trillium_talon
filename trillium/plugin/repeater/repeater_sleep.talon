@@ -11,6 +11,9 @@
 # false-positive while asleep opened SuperWhisper (task-umnrph). The tongue-click
 # stays a no-op when nothing is armed.
 #
+# Two tongue-clicks inside the double_pop_speed window enter dictation
+# (sleep_double_click.py); the first click still consumes an armed override.
+#
 # All header lines are AND'd (same-type matchers would OR by default — see the
 # talon.wiki combined-matcher rules — so each clause uses explicit `and`).
 mode: sleep
@@ -19,4 +22,4 @@ and not tag: user.pondering
 and not tag: user.deep_sleep
 -
 parrot(tongue-click):
-    user.repeater_sleep_repeat()
+    user.sleep_tongue_click()

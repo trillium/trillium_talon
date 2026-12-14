@@ -1,0 +1,32 @@
+[
+ {
+  "username": "captain",
+  "hostname": "this-mac",
+  "pid": 737,
+  "connection_elapsed": {
+   "secs": 302215,
+   "nanos": 703485000
+  },
+  "idle_time": {
+   "secs": 6,
+   "nanos": 703485000
+  },
+  "workspace": "default",
+  "focused_pane_id": 0
+ },
+ {
+  "username": "captain",
+  "hostname": "this-mac",
+  "pid": 52990,
+  "connection_elapsed": {
+   "secs": 41,
+   "nanos": 0
+  },
+  "idle_time": {
+   "secs": 6,
+   "nanos": 703485000
+  },
+  "workspace": "default",
+  "focused_pane_id": 3
+ }
+]
