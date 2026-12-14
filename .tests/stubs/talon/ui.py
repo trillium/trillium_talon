@@ -107,6 +107,11 @@ def screens():
     return list(_screens)
 
 
+def main_screen():
+    """Return the main screen: Talon's first screen."""
+    return _screens[0]
+
+
 def windows():
     """Return list of open windows."""
     return list(_windows)

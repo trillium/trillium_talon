@@ -11,6 +11,13 @@ class _PaintStyle:
     STROKE_AND_FILL = "stroke_and_fill"
 
 
+class Font:
+    """Mock Skia Font, which Talon's Paint carries as paint.font."""
+
+    def __init__(self):
+        self.embolden = False
+
+
 class Paint:
     """Mock Skia Paint — controls how shapes are drawn.
 
@@ -28,12 +35,16 @@ class Paint:
         self.style = self.Style.FILL
         self.stroke_width = 1
         self.textsize = 16
-        self.font = None
+        self.font = Font()
         self.antialias = True
 
     def measure_text(self, text):
-        """Approximate text width. Real Skia measures using font metrics."""
-        return [len(text) * self.textsize * 0.6]
+        """(advance, bounds) like Talon's skia; code reads bounds as [1].
+
+        The width is approximate: real Skia measures with font metrics.
+        """
+        width = len(text) * self.textsize * 0.6
+        return width, Rect(0, -self.textsize, width, self.textsize)
 
     def snapshot(self):
         """Test helper: return paint state as dict for assertions."""
@@ -67,6 +78,13 @@ class Path:
 
     def __init__(self):
         self._commands = []
+
+    @classmethod
+    def from_svg(cls, svg):
+        """Path from SVG path data, the only builder newer Talon keeps."""
+        path = cls()
+        path._commands.append(("svg", svg))
+        return path
 
     def move_to(self, x, y):
         self._commands.append(("move", x, y))
