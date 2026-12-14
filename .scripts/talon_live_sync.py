@@ -186,21 +186,23 @@ def move(repo, p):
 
 
 STAMP = re.compile(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+ +([A-Z]+) ")
-BOOT = re.compile(r" DEBUG init: Talon Version: ")
+# The beta logs "DEBUG init: Talon Version" and "ERROR debug: <module> (...) import failed"; the public release drops
+# the "init: " and "debug: " and logs no launch or startup-summary lines.
+BOOT = re.compile(r" DEBUG (?:init: )?Talon Version: ")
 BOOT_DONE = re.compile(r" init: Dispatched launch events")
 STARTUP = re.compile(r" init: \[!\] (\d+) (error|warning)\(s\) during startup")
-IMPORT_FAILED = re.compile(r" ERROR debug: (\S+) \(.*\) import failed")
+IMPORT_FAILED = re.compile(r" ERROR (?:debug: )?(\S+) \(.*\) import failed")
 DRAW = re.compile(r"draw|canvas|skia", re.IGNORECASE)
 
 
 def read_boot(lines):
     """Read one boot: the log lines from its 'Talon Version' line on.
 
-    Errors before 'Dispatched launch events' are the startup ones Talon counts; ERROR entries after it are runtime
-    errors, and one whose entry or traceback names drawing code is a draw error.
+    ERROR entries other than import failures are kept with whether they came after 'Dispatched launch events'
+    (runtime) and whether the entry or its traceback names drawing code (a draw error).
     """
-    boot = {"errors": 0, "warnings": 0, "import_failures": [], "runtime_errors": []}
-    done, entry = False, None
+    boot = {"errors": None, "warnings": None, "import_failures": []}
+    errors, done, entry = [], False, None
     for line in lines:
         stamp = STAMP.match(line)
         if not stamp:  # a traceback line of the entry above
@@ -214,12 +216,13 @@ def read_boot(lines):
             boot["errors" if m.group(2) == "error" else "warnings"] = int(m.group(1))
         elif m := IMPORT_FAILED.search(line):
             boot["import_failures"].append(m.group(1))
-        elif done and stamp.group(1) == "ERROR":
+        elif stamp.group(1) == "ERROR":
             entry = {"line": line.strip()[:300], "draw": bool(DRAW.search(line))}
-            boot["runtime_errors"].append(entry)
+            entry["runtime"] = done
+            errors.append(entry)
     boot["finished"] = done
-    boot["draw_errors"] = [e["line"] for e in boot["runtime_errors"] if e["draw"]]
-    boot["runtime_errors"] = [e["line"] for e in boot["runtime_errors"]]
+    boot["draw_errors"] = [e["line"] for e in errors if e["draw"]]
+    boot["runtime_errors"] = [e["line"] for e in errors if e["runtime"]]
     return boot
 
 
@@ -275,9 +278,13 @@ def previous_boot(log, offset):
     return boot
 
 
-def verify(log, offset, settle):
+def verify(log, offset, settle, quiet=45):
+    """Wait for the new boot, watch `settle` more seconds, and compare it with the previous boot.
+
+    A boot with no launch line (the public release) counts as loaded `quiet` seconds after it starts.
+    """
     previous = previous_boot(log, offset)
-    deadline = time.time() + 120
+    deadline, seen = time.time() + 120, None
     while True:
         start = (
             offset if log.stat().st_size >= offset else 0
@@ -285,12 +292,17 @@ def verify(log, offset, settle):
         boot = last_boot(read_log(log, start))
         if boot and boot["finished"]:
             break
+        if boot and seen is None:
+            seen = time.time()
+        if seen is not None and time.time() - seen >= quiet:
+            break
         if time.time() > deadline:
-            return {"finished": False}
+            return {"read": False}
         time.sleep(1)
     time.sleep(settle)
     boot = last_boot(read_log(log, start))
     before = set(previous["import_failures"]) if previous else set()
+    boot["read"] = True
     boot["new_import_failures"] = sorted(set(boot["import_failures"]) - before)
     boot["previous_boot_errors"] = previous["errors"] if previous else None
     return boot
@@ -341,11 +353,11 @@ def main(argv=None):
         if (not p["current"] or args.start) and restart(args.start):
             summary["boot"] = boot = verify(log, offset, args.settle)
             clean = (
-                boot.get("finished")
+                boot.get("read")
                 and not boot["new_import_failures"]
                 and not boot["draw_errors"]
             )
-            summary["result"] = "live" if clean else "moved, but the boot needs a look"
+            summary["result"] = "live" if clean else "the boot needs a look"
         else:
             summary["result"] = (
                 "already current; Talon not restarted"

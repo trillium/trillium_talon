@@ -23,7 +23,8 @@ From another computer, run it over SSH: `ssh <mac> python3 ~/.talon/user/trilliu
 3. **Restarts Talon and reads the boot.** When the checkout moved and Talon is running, it calls the repo's
    `restart_talon` action through `~/.talon/bin/repl`. It waits for the new boot to finish and keeps reading
    `~/.talon/talon.log` for `--settle` seconds. Then it compares the boot with the previous one, searching
-   `talon.log.1` and later files when the log rotated since.
+   `talon.log.1` and later files when the log rotated since. The public Talon release logs no line marking the end
+   of a boot, so there a boot counts as loaded 45 seconds after it starts.
 
 It prints one JSON summary. `result` is `live` when no module that imported on the previous boot fails now, and no
 error after the boot came from drawing code. `boot.errors` and `boot.previous_boot_errors` give Talon's own count of

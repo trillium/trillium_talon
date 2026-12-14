@@ -246,3 +246,24 @@ def test_a_module_that_stopped_importing_is_named(tmp_path, layout):
         "user.trillium_talon.trillium.plugin.repeater.repeater",
     ]
     assert boot["draw_errors"] == []
+
+
+def test_a_boot_logged_by_the_public_talon_release_is_read(tmp_path):
+    """The public release logs no launch or startup-summary lines and drops the beta's 'init: ' and 'debug: '."""
+    log = tmp_path / "talon.log"
+    shutil.copy(FIXTURES / "talon_2026-12-13_boot_public_release.log", log)
+
+    boot = sync.verify(log, 0, settle=0, quiet=0)
+
+    assert boot["read"] and not boot["finished"]
+    assert boot["new_import_failures"] == [
+        "user.parrot_tester.parrot_tester",
+        "user.parrot_tester.ui.page_patterns",
+        "user.parrot_tester.ui.page_stats",
+        "user.talon-gaze-ocr.gaze_ocr_talon",
+        "user.trillium_talon.core.mouse_grid.mouse_grid",
+        "user.trillium_talon.trillium.mouse_grid_centroid.centroid_mouse_grid",
+        "user.trillium_talon.trillium.plugin.parrot.parrot_integration",
+        "user.trillium_talon.trillium.plugin.parrot.parrot_reload",
+        "user.trillium_talon.trillium.plugin.speak_history.speak_history",
+    ]

@@ -1,0 +1,161 @@
+2026-12-13 18:40:04.213 DEBUG Talon Version: 0.4.0
+2026-12-13 18:40:04.928 ERROR user.parrot_tester.parrot_tester (/Users/captain/.talon/user/parrot_tester/parrot_tester.py) import failed
+   25:                      lib/python3.11/threading.py:995 * # loader thread
+   24:                      lib/python3.11/threading.py:1038*
+   23:                      lib/python3.11/threading.py:975 *
+   22:                          app/resources/loader.py:853 |
+   21:                          app/resources/loader.py:785 |
+   20:                          app/resources/loader.py:645 |
+   19:                          app/resources/loader.py:661 |
+   18:                          app/resources/loader.py:716 |
+   17:                          app/resources/loader.py:425 | # [stack splice]
+   16:             lib/python3.11/importlib/__init__.py:126 |
+   15:                          app/resources/loader.py:240 |
+   14:                          app/resources/loader.py:235 |
+   13:              user/parrot_tester/parrot_tester.py:3   | from .ui.app import parrot_tester_toggle
+   12:                          app/resources/loader.py:359 |
+   11:                          app/resources/loader.py:240 |
+   10:                          app/resources/loader.py:235 |
+    9:                     user/parrot_tester/ui/app.py:8   | from .page_detection_log import page_d..
+    8:                          app/resources/loader.py:359 |
+    7:                          app/resources/loader.py:240 |
+    6:                          app/resources/loader.py:235 |
+    5:      user/parrot_tester/ui/page_detection_log.py:21  | from ..parrot_integration_wrapper impo..
+    4:                          app/resources/loader.py:359 |
+    3:                          app/resources/loader.py:240 |
+    2:                          app/resources/loader.py:235 |
+    1: user/parrot_tester/parrot_integration_wrapper.py:2   | from talon.experimental.parrot import ParrotFrame
+ImportError: cannot import name 'ParrotFrame' from 'talon.experimental.parrot' (unknown location)
+2026-12-13 18:40:04.955 ERROR user.parrot_tester.ui.page_patterns (/Users/captain/.talon/user/parrot_tester/ui/page_patterns.py) import failed
+   17:                      lib/python3.11/threading.py:995 * # loader thread
+   16:                      lib/python3.11/threading.py:1038*
+   15:                      lib/python3.11/threading.py:975 *
+   14:                          app/resources/loader.py:853 |
+   13:                          app/resources/loader.py:785 |
+   12:                          app/resources/loader.py:645 |
+   11:                          app/resources/loader.py:661 |
+   10:                          app/resources/loader.py:716 |
+    9:                          app/resources/loader.py:425 | # [stack splice]
+    8:             lib/python3.11/importlib/__init__.py:126 |
+    7:                          app/resources/loader.py:240 |
+    6:                          app/resources/loader.py:235 |
+    5:           user/parrot_tester/ui/page_patterns.py:10  | from ..parrot_integration_wrapper impo..
+    4:                          app/resources/loader.py:359 |
+    3:                          app/resources/loader.py:240 |
+    2:                          app/resources/loader.py:235 |
+    1: user/parrot_tester/parrot_integration_wrapper.py:2   | from talon.experimental.parrot import ParrotFrame
+ImportError: cannot import name 'ParrotFrame' from 'talon.experimental.parrot' (unknown location)
+2026-12-13 18:40:04.967 ERROR user.parrot_tester.ui.page_stats (/Users/captain/.talon/user/parrot_tester/ui/page_stats.py) import failed
+   17:                      lib/python3.11/threading.py:995 * # loader thread
+   16:                      lib/python3.11/threading.py:1038*
+   15:                      lib/python3.11/threading.py:975 *
+   14:                          app/resources/loader.py:853 |
+   13:                          app/resources/loader.py:785 |
+   12:                          app/resources/loader.py:645 |
+   11:                          app/resources/loader.py:661 |
+   10:                          app/resources/loader.py:716 |
+    9:                          app/resources/loader.py:425 | # [stack splice]
+    8:             lib/python3.11/importlib/__init__.py:126 |
+    7:                          app/resources/loader.py:240 |
+    6:                          app/resources/loader.py:235 |
+    5:              user/parrot_tester/ui/page_stats.py:23  | from ..parrot_integration_wrapper impo..
+    4:                          app/resources/loader.py:359 |
+    3:                          app/resources/loader.py:240 |
+    2:                          app/resources/loader.py:235 |
+    1: user/parrot_tester/parrot_integration_wrapper.py:2   | from talon.experimental.parrot import ParrotFrame
+ImportError: cannot import name 'ParrotFrame' from 'talon.experimental.parrot' (unknown location)
+2026-12-13 18:40:05.282 ERROR user.talon-gaze-ocr.gaze_ocr_talon (/Users/captain/.talon/user/talon-gaze-ocr/gaze_ocr_talon.py) import failed
+   15:           lib/python3.11/threading.py:995 * # loader thread
+   14:           lib/python3.11/threading.py:1038*
+   13:           lib/python3.11/threading.py:975 *
+   12:               app/resources/loader.py:853 |
+   11:               app/resources/loader.py:785 |
+   10:               app/resources/loader.py:645 |
+    9:               app/resources/loader.py:661 |
+    8:               app/resources/loader.py:716 |
+    7:               app/resources/loader.py:425 | # [stack splice]
+    6:  lib/python3.11/importlib/__init__.py:126 |
+    5:               app/resources/loader.py:240 |
+    4:               app/resources/loader.py:235 |
+    3: user/talon-gaze-ocr/gaze_ocr_talon.py:259 | @ctx.dynamic_list("user.onscreen_ocr_t..
+    2:                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    1:            talon/scripting/context.py:464 |
+NotImplementedError
+2026-12-13 18:40:06.843 ERROR user.trillium_talon.core.mouse_grid.mouse_grid (/Users/captain/.talon/user/trillium_talon/core/mouse_grid/mouse_grid.py) import failed
+   14:                       lib/python3.11/threading.py:995 * # loader thread
+   13:                       lib/python3.11/threading.py:1038*
+   12:                       lib/python3.11/threading.py:975 *
+   11:                           app/resources/loader.py:853 |
+   10:                           app/resources/loader.py:785 |
+    9:                           app/resources/loader.py:645 |
+    8:                           app/resources/loader.py:661 |
+    7:                           app/resources/loader.py:716 |
+    6:                           app/resources/loader.py:425 | # [stack splice]
+    5:              lib/python3.11/importlib/__init__.py:126 |
+    4:                           app/resources/loader.py:240 |
+    3:                           app/resources/loader.py:235 |
+    2: user/trillium_talon/core/mouse_grid/mouse_grid.py:12  | from skia import Paint, Rect
+    1:                           app/resources/loader.py:359 |
+ModuleNotFoundError: No module named 'skia'
+2026-12-13 18:40:07.848 ERROR user.trillium_talon.trillium.mouse_grid_centroid.centroid_mouse_grid (/Users/captain/.talon/user/trillium_talon/trillium/mouse_grid_centroid/centroid_mouse_grid.py) import failed
+   14:                                             lib/python3.11/threading.py:995 * # loader thread
+   13:                                             lib/python3.11/threading.py:1038*
+   12:                                             lib/python3.11/threading.py:975 *
+   11:                                                 app/resources/loader.py:853 |
+   10:                                                 app/resources/loader.py:785 |
+    9:                                                 app/resources/loader.py:645 |
+    8:                                                 app/resources/loader.py:661 |
+    7:                                                 app/resources/loader.py:716 |
+    6:                                                 app/resources/loader.py:425 | # [stack splice]
+    5:                                    lib/python3.11/importlib/__init__.py:126 |
+    4:                                                 app/resources/loader.py:240 |
+    3:                                                 app/resources/loader.py:235 |
+    2: user/trillium_talon/trillium/mouse_grid_centroid/centroid_mouse_grid.py:12  | from skia import Paint, Rect
+    1:                                                 app/resources/loader.py:359 |
+ModuleNotFoundError: No module named 'skia'
+2026-12-13 18:40:08.088 ERROR user.trillium_talon.trillium.plugin.parrot.parrot_integration (/Users/captain/.talon/user/trillium_talon/trillium/plugin/parrot/parrot_integration.py) import failed
+   13:                                      lib/python3.11/threading.py:995 * # loader thread
+   12:                                      lib/python3.11/threading.py:1038*
+   11:                                      lib/python3.11/threading.py:975 *
+   10:                                          app/resources/loader.py:853 |
+    9:                                          app/resources/loader.py:785 |
+    8:                                          app/resources/loader.py:645 |
+    7:                                          app/resources/loader.py:661 |
+    6:                                          app/resources/loader.py:716 |
+    5:                                          app/resources/loader.py:425 | # [stack splice]
+    4:                             lib/python3.11/importlib/__init__.py:126 |
+    3:                                          app/resources/loader.py:240 |
+    2:                                          app/resources/loader.py:235 |
+    1: user/trillium_talon/trillium/plugin/parrot/parrot_integration.py:14  | from talon.experimental.parrot import ParrotDelegate, ParrotFrame, ParrotSystem
+ImportError: cannot import name 'ParrotDelegate' from 'talon.experimental.parrot' (unknown location)
+2026-12-13 18:40:08.105 ERROR user.trillium_talon.trillium.plugin.parrot.parrot_reload (/Users/captain/.talon/user/trillium_talon/trillium/plugin/parrot/parrot_reload.py) import failed
+   13:                                 lib/python3.11/threading.py:995 * # loader thread
+   12:                                 lib/python3.11/threading.py:1038*
+   11:                                 lib/python3.11/threading.py:975 *
+   10:                                     app/resources/loader.py:853 |
+    9:                                     app/resources/loader.py:785 |
+    8:                                     app/resources/loader.py:645 |
+    7:                                     app/resources/loader.py:661 |
+    6:                                     app/resources/loader.py:716 |
+    5:                                     app/resources/loader.py:425 | # [stack splice]
+    4:                        lib/python3.11/importlib/__init__.py:126 |
+    3:                                     app/resources/loader.py:240 |
+    2:                                     app/resources/loader.py:235 |
+    1: user/trillium_talon/trillium/plugin/parrot/parrot_reload.py:16  | from talon.experimental.parrot import ParrotDelegate, ParrotFrame
+ImportError: cannot import name 'ParrotDelegate' from 'talon.experimental.parrot' (unknown location)
+2026-12-13 18:40:08.174 ERROR user.trillium_talon.trillium.plugin.speak_history.speak_history (/Users/captain/.talon/user/trillium_talon/trillium/plugin/speak_history/speak_history.py) import failed
+   14:                                        lib/python3.11/threading.py:995 * # loader thread
+   13:                                        lib/python3.11/threading.py:1038*
+   12:                                        lib/python3.11/threading.py:975 *
+   11:                                            app/resources/loader.py:853 |
+   10:                                            app/resources/loader.py:785 |
+    9:                                            app/resources/loader.py:645 |
+    8:                                            app/resources/loader.py:661 |
+    7:                                            app/resources/loader.py:716 |
+    6:                                            app/resources/loader.py:425 | # [stack splice]
+    5:                               lib/python3.11/importlib/__init__.py:126 |
+    4:                                            app/resources/loader.py:240 |
+    3:                                            app/resources/loader.py:235 |
+    2: user/trillium_talon/trillium/plugin/speak_history/speak_history.py:23  | from speakd.text import split_clauses
+    1:                                            app/resources/loader.py:359 |
+ModuleNotFoundError: No module named 'speakd'
