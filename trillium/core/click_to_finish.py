@@ -3,9 +3,10 @@
 When enabled, fully disables Talon speech (speech.disable → mode:sleep) so Talon
 takes NO action on anything spoken; SuperWhisper becomes the sole listener.
 
-Entry:  voice "pondering" (Talon opens SuperWhisper for you), or physically
-        pressing the SuperWhisper hotkey — observed *passively* so it falls
-        through to SuperWhisper while Talon just syncs pondering state.
+Entry:  voice "pondering" (Talon opens SuperWhisper for you), awake or asleep
+        (asleep: pondering_sleep.talon, and the finish returns to sleep), or
+        physically pressing the SuperWhisper hotkey — observed *passively* so
+        it falls through to SuperWhisper while Talon just syncs pondering state.
 Exit:   the tongue-click parrot sound (finish), pressing the SuperWhisper hotkey
         again, "stop pondering" (only if speech is on), or Escape. NOTE: cmere no
         longer exits — it is the re-enter sound and is inert while pondering.
