@@ -61,6 +61,13 @@ trillium/plugin/mode_indicator/interceptor-screenshot-*.png
 # external symlink
 trillium/plugin/prose_overlay
 
+# The parrot model Talon loads comes from the trainer (parrot_model_update.py fetches it when missing), so it and the
+# old backups beside it stay on each Mac and out of git; history still holds the copies once tracked
+trillium/plugin/parrot/model.pkl
+trillium/plugin/parrot/model_backup_2026-01-04.pkl
+trillium/plugin/parrot/model_backup_2026-01-04_1.pkl
+trillium/plugin/parrot/october-3.pkl
+
 # Files the parrot model updater writes next to model.pkl (parrot_model_update.py)
 trillium/plugin/parrot/model.json
 trillium/plugin/parrot/model.json.tmp
