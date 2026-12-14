@@ -7,7 +7,7 @@ first, named clips last), and go out on a later pass, oldest first, before anyth
 What goes: "parrot missed" clips, near-misses, "parrot teach new" batches, a sample of ordinary
 automatic clips (the trainer's everyday negatives), and any clip flagged with "parrot wrong".
 A flagged clip always goes under "<id>-wrong", whenever it was flagged, so it is its own upload
-beside the clip's plain one (the trainer keeps the first upload of an id as it was).
+beside any plain upload of it (the trainer keeps the first upload of an id as it was).
 """
 
 import base64
