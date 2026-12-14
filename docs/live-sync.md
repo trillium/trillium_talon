@@ -8,6 +8,7 @@ python3 ~/.talon/user/trillium_talon/.scripts/talon_live_sync.py
 ```
 
 From another computer, run it over SSH: `ssh <mac> python3 ~/.talon/user/trillium_talon/.scripts/talon_live_sync.py`.
+Read `result` in its output there: some login shells end an SSH session with status 0 whatever the script returned.
 
 ## What it does
 
