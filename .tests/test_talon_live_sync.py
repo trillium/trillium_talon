@@ -221,6 +221,40 @@ def test_a_checkout_whose_only_change_is_an_untracked_file_main_lacks_moves_with
     assert rescue_branches(world) == []
 
 
+def test_a_file_main_stops_tracking_and_ignores_stays_on_disk(world, capsys):
+    """Intent: main stopped tracking the parrot model and its old backups with the files kept on disk (the repository
+    owner's ask), and the live sync never loses a live checkout's files. A file main deletes outright still goes.
+    """
+    model = "trillium/plugin/parrot/model.pkl"
+    backup = "trillium/plugin/parrot/october-3.pkl"
+    gone = "trillium/plugin/parrot/parrot_old.py"
+    model_bytes, backup_bytes = b"\x80\x04\x95january", b"\x80\x04\x95october"
+    land_on_main(
+        world,
+        "track the model",
+        {model: model_bytes, backup: backup_bytes, gone: "OLD = 1\n"},
+    )
+    run(world["live"], "pull", "-q", "origin", "main")
+    upstream = world["upstream"]
+    run(upstream, "rm", "-q", "--cached", model, backup)
+    run(upstream, "rm", "-q", gone)
+    land_on_main(
+        world, "stop tracking the model", {".gitignore": f"{model}\n{backup}\n"}
+    )
+
+    code, summary = sync_live(world, capsys)
+
+    live = world["live"]
+    assert code == 0, summary
+    assert run(live, "rev-parse", "HEAD") == run(world["origin"], "rev-parse", "main")
+    assert (live / model).read_bytes() == model_bytes
+    assert (live / backup).read_bytes() == backup_bytes
+    assert not (live / gone).exists()
+    assert run(live, "status", "--porcelain", "--untracked-files=all") == ""
+    assert run(live, "ls-files", "trillium/plugin/parrot") == ""
+    assert rescue_branches(world) == []
+
+
 BEFORE = FIXTURES / "talon_2026-12-11_boot_before_update.log"
 ON_MAIN = FIXTURES / "talon_2026-12-13_boot_on_main.log"
 

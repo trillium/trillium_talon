@@ -18,7 +18,8 @@ Read `result` in its output there: some login shells end an SSH session with sta
 2. **Moves to main only when nothing is lost.** For every file the checkout changed since it last shared history with
    `origin/main`, main must already carry that change. It counts as carried when the bytes are the same, when only
    formatting differs (same Python syntax tree, or same text apart from whitespace). For files other than Python, it
-   also counts when main has every line the local change added and none it removed. Untracked files main does not have stay where they are. If every change
+   also counts when main has every line the local change added and none it removed. Untracked files main does not have stay where they are. So do
+   files main stops tracking and ignores (`kept_on_disk` in the plan), such as the parrot model and its old backups. If every change
    is carried, it switches the checkout to `main` at `origin/main`. Otherwise it reports the files in `blocked` and
    changes nothing.
 3. **Restarts Talon and reads the boot.** When the checkout moved and Talon is running, it calls the repo's
