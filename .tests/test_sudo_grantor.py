@@ -805,6 +805,17 @@ def test_no_saved_password_starts_no_helper(tmp_path):
 
 ON_A_MAC = sys.platform == "darwin" and Path(se_store.SWIFTC).exists()
 
+# macOS refuses to make a Secure Enclave key (errSecInteractionNotAllowed,
+# -25308) for a process outside the signed-in desktop session, such as an SSH
+# shell or a background agent. That refusal says nothing about the helper, so
+# these two tests skip there instead of failing.
+SESSION_REFUSED = ("could not seal the password", "Code=-25308")
+
+
+def skip_if_session_refused(err):
+    if all(part in str(err) for part in SESSION_REFUSED):
+        pytest.skip("this process may not make Secure Enclave keys (no desktop session)")
+
 
 @pytest.mark.skipif(not ON_A_MAC, reason="needs macOS with swiftc and a Secure Enclave")
 def test_the_real_helper_keeps_the_password_only_sealed_and_gated(tmp_path):
@@ -812,7 +823,11 @@ def test_the_real_helper_keeps_the_password_only_sealed_and_gated(tmp_path):
     store = tmp_path / "talon-sudo-grantor"
     exe = se_store.helper(store_dir=str(store))
     sealed = store / "password.sealed"
-    se_store.save(SECRET, str(sealed), exe)  # raises unless the key then refuses to work without the captain
+    try:
+        se_store.save(SECRET, str(sealed), exe)  # raises unless the key then refuses to work without the captain
+    except se_store.StoreError as e:
+        skip_if_session_refused(e)
+        raise
     assert SECRET.encode() not in sealed.read_bytes()
     assert sealed.stat().st_mode & 0o777 == 0o600
     assert se_store.gated(str(sealed), exe) is True
@@ -827,8 +842,10 @@ def test_the_gate_check_catches_a_key_made_without_the_touch_id_rule(tmp_path):
     unguarded.write_text(text.replace(rule, "[.privateKeyUsage]"))
     exe = se_store.helper(str(unguarded), str(tmp_path / "store"))
     sealed = tmp_path / "store" / "password.sealed"
-    with pytest.raises(se_store.StoreError, match="opened without Touch ID"):
+    with pytest.raises(se_store.StoreError) as raised:
         se_store.save(SECRET, str(sealed), exe)
+    skip_if_session_refused(raised.value)
+    assert "opened without Touch ID" in str(raised.value)
     assert not sealed.exists()
 
 
