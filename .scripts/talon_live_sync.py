@@ -107,7 +107,10 @@ def carried(path, base, local, main):
 def worktree_tree(repo):
     """The tree of HEAD plus every uncommitted and untracked (not ignored) file, built in a scratch index."""
     with tempfile.TemporaryDirectory() as tmp:
-        env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"))
+        # Some Macs wrap git to refuse a bare `git add -A`; this one stages into the scratch index only.
+        env = dict(
+            os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"), GIT_ALLOW_BARE_ADD="1"
+        )
         git(repo, "read-tree", "HEAD", env=env)
         git(repo, "add", "-A", "--", ".", env=env)
         return git(repo, "write-tree", env=env).stdout.decode().strip()
