@@ -217,7 +217,9 @@ action succeeded.
 Edit `trillium/palette_feed/denylist.py`. It matches the phrase and the matched
 rule, ignoring case and punctuation: anything containing `sudo` (this repo's
 prefix for system commands), `restart/quit/kill talon`, `talon restart/quit`,
-`shutdown`, `reboot`, `log out`, `system command`, `kill all`.
+`shutdown`, `reboot`, `log out`, `system command`, `kill all`, and the sudo
+grantor's `prompt grant`, `prompt dismiss` and `grantor password ...` (its
+consent must be spoken or clicked; see `docs/sudo-grantor.md`).
 A leaked token is voice-level control of the machine, and so is an open `/execute`; keep
 this list tight either way.
 
