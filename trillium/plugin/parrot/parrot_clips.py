@@ -18,6 +18,7 @@ import queue
 import threading
 import time
 import wave
+import zlib
 from collections import deque
 from datetime import datetime
 from pathlib import Path
@@ -31,6 +32,9 @@ AUTO_DIR = "_auto"  # event clips the captain has not labeled
 SOURCE_DIR = "_source"  # untouched source windows, mirrors the sound folders
 META_DIR = "_meta"  # sidecar JSON, one per clip
 UNLABELED = "unlabeled"
+TEACH_DIR = "teach"  # sounds made during "parrot teach new", one folder per batch
+NEAR_MISS_PROBABILITY = 0.2
+EVENT_PAD_MS = 30  # room each side of a sound event in a clip
 
 
 class AudioRing:
@@ -42,6 +46,9 @@ class AudioRing:
         self.buf = np.zeros(self.capacity, dtype=np.int16)
         self._scratch = np.zeros(self.capacity, dtype=np.float32)
         self.total = 0  # samples ever written; position = total % capacity
+        self.last_n = (
+            0  # size of the newest chunk: an event is only known at a chunk's end
+        )
 
     def write(self, chunk: np.ndarray) -> None:
         """Copy a chunk in. Float chunks are taken as [-1, 1] and scaled."""
@@ -68,6 +75,7 @@ class AudioRing:
             if first < n:
                 self.buf[: n - first] = chunk[first:]
         self.total += n
+        self.last_n = n
 
     def snapshot(self, end_sample: int, length: int):
         """Copy up to `length` samples ending at `end_sample`.
@@ -166,10 +174,58 @@ def top3(classes: Optional[dict]) -> list[dict]:
     return [{"label": k, "probability": round(float(v), 4)} for k, v in ranked]
 
 
+def is_command_label(label: Optional[str]) -> bool:
+    """A model label that is a sound the captain triggers things with."""
+    return (
+        bool(label) and label != "silence" and not label.startswith("background_noise")
+    )
+
+
+def top_label(classes: Optional[dict]) -> Optional[str]:
+    if not classes:
+        return None
+    return max(classes.items(), key=lambda kv: kv[1])[0]
+
+
+def heard_command(frame, wanted: Optional[str] = None) -> bool:
+    """Did the model half-hear a command sound (or `wanted`) in this event's loudest frame?"""
+    classes = getattr(frame, "classes", None) or {}
+    return any(
+        is_command_label(k)
+        and v >= NEAR_MISS_PROBABILITY
+        and (wanted is None or k == wanted)
+        for k, v in classes.items()
+    )
+
+
+def is_near_miss(probs: list, fired, suppressed: dict) -> bool:
+    """A command sound the model half-heard and nothing fired for.
+
+    Talon lists every throttled trigger in `suppressed`, including while the model hears
+    talking, so `suppressed` alone says nothing; it only counts when the top label is a command.
+    """
+    if fired:
+        return False
+    if any(
+        is_command_label(p["label"]) and p["probability"] >= NEAR_MISS_PROBABILITY
+        for p in probs
+    ):
+        return True
+    return bool(suppressed) and bool(probs) and is_command_label(probs[0]["label"])
+
+
+def in_sample(ident: str, rate: float) -> bool:
+    """Deterministic pick of `rate` of the clips, so a restart never resends a different set."""
+    if rate <= 0:
+        return False
+    return zlib.crc32(ident.encode()) % 10000 < rate * 10000
+
+
 class ClipStore:
     """Worker-side: writes clips and sidecars, prunes by age / count / MB."""
 
     def __init__(self, root: Path, max_mb: float, max_age_days: float, max_clips: int):
+        self._meta_lock = threading.Lock()  # worker and sender both rewrite sidecars
         self.root = Path(root)
         self.max_bytes = int(max_mb * 1024 * 1024)
         self.max_age_s = max_age_days * 86400
@@ -178,12 +234,23 @@ class ClipStore:
     def save(self, job: dict, pcm: np.ndarray, sr: int, ident: str) -> dict:
         kind = job["kind"]
         sound = job.get("intended") or UNLABELED
-        folder = AUTO_DIR if kind == "auto" else sound
+        if kind == "auto":
+            folder = AUTO_DIR
+        elif kind == "teach":
+            folder = f"{TEACH_DIR}/{job['batch']}"
+        else:
+            folder = sound
         source_rel = f"{SOURCE_DIR}/{folder}/{ident}.wav"
         _write_wav(self.root / source_rel, pcm, sr)
 
         cands = find_segments(pcm, sr)
         best = cands[0] if cands else None
+        segment_from = "energy"
+        if job.get(
+            "event_ms"
+        ):  # the sound event the captain meant, not the loudest run
+            best = {"start_ms": job["event_ms"][0], "end_ms": job["event_ms"][1]}
+            segment_from = "event"
         segment_rel = None
         if best:
             a = best["start_ms"] * sr // 1000
@@ -194,6 +261,17 @@ class ClipStore:
         peak_frame = job.get("peak_frame")
         classes = getattr(peak_frame, "classes", None)
         probs = top3(classes)
+        fired = sorted(job.get("fired", ()))
+        suppressed = job.get("suppressed", {})
+        near_miss = kind == "auto" and is_near_miss(probs, fired, suppressed)
+        upload = {"missed": "missed", "teach": "teach"}.get(kind)
+        if kind == "auto":
+            if near_miss:
+                upload = "near_miss"
+            elif not fired and in_sample(ident, job.get("auto_sample", 0.0)):
+                upload = (
+                    "sample"  # the everyday negative pool: talking, typing, room noise
+                )
         meta = {
             "id": ident,
             "kind": kind,
@@ -202,6 +280,7 @@ class ClipStore:
             "duration_ms": pcm.shape[0] * 1000 // sr,
             "source_wav": source_rel,
             "segment_wav": segment_rel,
+            "segment_from": segment_from if best else None,
             "start_ms": best["start_ms"] if best else None,
             "end_ms": best["end_ms"] if best else None,
             "candidates": cands,
@@ -212,14 +291,17 @@ class ClipStore:
             "detected_label": probs[0]["label"] if probs else None,
             "probabilities": probs,
             "power": round(float(getattr(peak_frame, "power", 0.0)), 2),
-            "fired": sorted(job.get("fired", ())),
-            "suppressed": job.get("suppressed", {}),
+            "fired": fired,
+            "suppressed": suppressed,
             "linked_clip": job.get("linked_clip"),
+            "near_miss": near_miss,
+            "batch": job.get("batch"),
+            "upload": upload,  # why the sender sends it; None = stays on this Mac
         }
         _write_json(self.root / META_DIR / f"{ident}.json", meta)
         return meta
 
-    def update_meta(self, ident: str, **fields) -> None:
+    def _update_meta(self, ident: str, **fields) -> None:
         p = self.root / META_DIR / f"{ident}.json"
         try:
             data = json.loads(p.read_text())
@@ -227,6 +309,10 @@ class ClipStore:
             return
         data.update(fields)
         _write_json(p, data)
+
+    def update_meta(self, ident: str, **fields) -> None:
+        with self._meta_lock:
+            self._update_meta(ident, **fields)
 
     def prune(self, now: Optional[float] = None) -> int:
         """Delete oldest clips (auto first) until under every cap. Returns count."""
@@ -251,8 +337,17 @@ class ClipStore:
                     size += f.stat().st_size
                 except OSError:
                     pass
-            # labeled clips outlive auto ones when over a cap
-            rank = 0 if meta.get("kind") == "auto" and not meta.get("intended") else 1
+            # Over a cap the oldest go first within a rank: plain auto clips (including unsent
+            # samples, which are replaceable), then near-misses, then everything the captain
+            # named or flagged (missed, teach, intended, false fire).
+            if (
+                meta.get("kind") != "auto"
+                or meta.get("intended")
+                or meta.get("false_fire")
+            ):
+                rank = 2
+            else:
+                rank = 1 if meta.get("near_miss") else 0
             rows.append((rank, mp.stat().st_mtime, size, files))
         rows.sort(key=lambda r: (r[0], r[1]))
         total = sum(r[2] for r in rows)
@@ -300,7 +395,25 @@ class ClipService:
         self._ev_peak_power = -1.0
         self._ev_peak_frame = None
         self._ev_fired: set = set()
+        self._ev_fired_order: list = []  # patterns in the order they first fired
         self._ev_suppressed: dict = {}
+        self._ev_seq = 0  # numbers events so a later voice command can name one
+        self._ev_first_sample = 0  # start of the chunk the event opened in
+        self._ev_last_loud_sample = 0
+        self._ev_batch: Optional[str] = None
+        self.last_fired: Optional[dict] = (
+            None  # {"seq", "pattern"}; replaced whole, read by "parrot wrong"
+        )
+        self.auto_sample = 0.0
+        self.teach_seconds = 60.0
+        self._teach_until = 0.0
+        self._teach_batch: Optional[str] = None
+        self.sender = None
+        self.sender_factory = None  # tests swap in a fake; default is ClipSender
+        self._clip_by_seq: dict = {}  # fired event -> saved clip id; outlives _recent
+        self._pending_wrong: dict = (
+            {}
+        )  # seq -> pattern, for "parrot wrong" said before the clip was saved
         # worker-side memory of recent auto clips, for linking
         self._recent = deque(maxlen=16)
         self._last_ident_ms = 0
@@ -318,12 +431,19 @@ class ClipService:
         max_age_days: float = 30.0,
         max_clips: int = 2000,
         missed_seconds: float = 5.0,
+        trainer_url: str = "",
+        token_file: str = "",
+        auto_sample: float = 0.0,
+        teach_seconds: float = 60.0,
     ) -> None:
         self.power_floor = float(power_floor)
+        self.auto_sample = max(0.0, min(1.0, float(auto_sample)))
+        self.teach_seconds = float(teach_seconds)
         self.missed_seconds = min(float(missed_seconds), float(buffer_seconds))
         if not enabled:
             self.enabled = False
             self.ring = None  # RAM released; the kill switch also forgets audio
+            self._stop_sender()
             return
         if (
             self.ring is None
@@ -333,7 +453,28 @@ class ClipService:
             self.ring = AudioRing(sample_rate, buffer_seconds)
         self.store = ClipStore(Path(root).expanduser(), max_mb, max_age_days, max_clips)
         self._ensure_worker()
+        self._configure_sender(trainer_url, token_file)
         self.enabled = True
+
+    def _stop_sender(self) -> None:
+        if self.sender is not None:
+            self.sender.stop()
+            self.sender = None
+
+    def _configure_sender(self, trainer_url: str, token_file: str) -> None:
+        """Start, replace or stop the uploader. No URL means nothing leaves this Mac."""
+        cur = self.sender
+        want = (trainer_url or "").strip()
+        if cur is not None and cur.url == want and cur.token_file == token_file:
+            cur.store = self.store  # configure() builds a new store each time
+            return
+        self._stop_sender()
+        if want:
+            factory = self.sender_factory
+            if factory is None:
+                from .parrot_clips_send import ClipSender as factory
+            self.sender = factory(self.store, want, token_file)
+            self.sender.start()
 
     def _ensure_worker(self) -> None:
         if self._worker and self._worker.is_alive():
@@ -368,8 +509,15 @@ class ClipService:
                     self._ev_peak_power = -1.0
                     self._ev_peak_frame = None
                     self._ev_fired = set()
+                    self._ev_fired_order = []
                     self._ev_suppressed = {}
+                    self._ev_seq += 1
+                    self._ev_first_sample = ring.total - ring.last_n
+                    self._ev_batch = (
+                        self._teach_batch if now < self._teach_until else None
+                    )
                 self._ev_last_loud_t = now
+                self._ev_last_loud_sample = ring.total
             if self._ev_open:
                 age = now - self._ev_start_t
                 quiet = now - self._ev_last_loud_t
@@ -388,7 +536,18 @@ class ClipService:
             return
         try:
             if active:
+                # Talking fires suppress_clicks, so the spoken "parrot wrong" would otherwise
+                # replace the sound it is about. Only fires on a command sound are candidates.
+                command = is_command_label(top_label(getattr(frame, "classes", None)))
+                for name in sorted(active - self._ev_fired):
+                    if command:
+                        self._ev_fired_order.append(name)
                 self._ev_fired.update(active)
+                if command and self._ev_fired_order:
+                    self.last_fired = {
+                        "seq": self._ev_seq,
+                        "pattern": self._ev_fired_order[-1],
+                    }
             if frame.power > self._ev_peak_power:
                 self._ev_peak_power = frame.power
                 self._ev_peak_frame = frame
@@ -403,7 +562,12 @@ class ClipService:
             (self.EVENT_S - self.PRE_S) * ring.sample_rate
         )
         job = {
-            "kind": "auto",
+            "kind": "teach" if self._ev_batch else "auto",
+            "batch": self._ev_batch,
+            "seq": self._ev_seq,
+            "ev_start": self._ev_first_sample,
+            "ev_end": self._ev_last_loud_sample,
+            "auto_sample": self.auto_sample,
             "end_sample": min(end, ring.total),
             "length": int(self.EVENT_S * ring.sample_rate),
             "wall_time": self._wall(),
@@ -438,6 +602,26 @@ class ClipService:
             }
         )
 
+    def mark_wrong(self) -> Optional[str]:
+        """'parrot wrong': the last sound that fired should not have. Returns its pattern name."""
+        last = self.last_fired
+        if not self.enabled or last is None:
+            return None
+        if not self._submit({"kind": "wrong", **last}):
+            return None
+        return last["pattern"]
+
+    def start_teach(self) -> bool:
+        """'parrot teach new': every sound in the next teach_seconds is one unnamed batch."""
+        if not self.enabled:
+            return False
+        now = self._clock()
+        self._teach_batch = "batch-" + datetime.fromtimestamp(self._wall()).strftime(
+            "%Y%m%d-%H%M%S"
+        )
+        self._teach_until = now + self.teach_seconds
+        return True
+
     # ---- worker thread ----
     def _run(self) -> None:
         while True:
@@ -465,41 +649,94 @@ class ClipService:
         ring, store = self.ring, self.store
         if ring is None or store is None:
             return
+        if job["kind"] == "wrong":
+            self._apply_wrong(job["seq"], job["pattern"])
+            return
         pcm, start = ring.snapshot(job["end_sample"], job["length"])
         if pcm.shape[0] == 0:
             return
         ident = self._ident(job["wall_time"])
         job = dict(job)
+        job["auto_sample"] = self.auto_sample
         end = start + pcm.shape[0]
+        sr = ring.sample_rate
         if job["kind"] == "missed":
-            for rec in reversed(self._recent):
-                if start <= rec["end"] and rec["start"] <= end:
-                    job["linked_clip"] = rec["id"]
-                    job["peak_frame"] = rec["peak_frame"]
-                    job["fired"] = rec["fired"]
-                    job["suppressed"] = rec["suppressed"]
-                    store.update_meta(
-                        rec["id"],
-                        intended=job["intended"],
-                        intended_but_missed=True,
-                        linked_clip=ident,
-                    )
-                    break
-        meta = store.save(job, pcm, ring.sample_rate, ident)
-        if job["kind"] == "auto":
+            # The sound event that overlaps the window is what was meant; its span, not the
+            # loudest run, becomes the clip's start_ms/end_ms.
+            # The spoken "parrot missed" is itself a recent overlapping event, so only an
+            # event where the model half-heard a command sound counts; the named sound wins.
+            overlapping = [
+                r
+                for r in reversed(self._recent)
+                if r["ev_start"] < end
+                and start < r["ev_end"]
+                and heard_command(r["peak_frame"])
+            ]
+            wanted = job.get("intended")
+            overlapping.sort(
+                key=lambda r: not (wanted and heard_command(r["peak_frame"], wanted))
+            )
+            if overlapping:
+                rec = overlapping[0]
+                job["linked_clip"] = rec["id"]
+                job["peak_frame"] = rec["peak_frame"]
+                job["fired"] = rec["fired"]
+                job["suppressed"] = rec["suppressed"]
+                a = max(rec["ev_start"], start) - start
+                b = min(rec["ev_end"], end) - start
+                pad = EVENT_PAD_MS * sr // 1000
+                total_ms = pcm.shape[0] * 1000 // sr
+                job["event_ms"] = (
+                    max(0, (a - pad) * 1000 // sr),
+                    min(total_ms, (b + pad) * 1000 // sr),
+                )
+                store.update_meta(
+                    rec["id"],
+                    intended=job["intended"],
+                    intended_but_missed=True,
+                    linked_clip=ident,
+                )
+        meta = store.save(job, pcm, sr, ident)
+        if job["kind"] in ("auto", "teach"):
             self._recent.append(
                 {
                     "id": ident,
+                    "seq": job.get("seq"),
                     "start": start,
                     "end": end,
+                    "ev_start": job.get("ev_start", start),
+                    "ev_end": job.get("ev_end", end),
                     "peak_frame": job.get("peak_frame"),
                     "fired": job.get("fired", set()),
                     "suppressed": job.get("suppressed", {}),
                 }
             )
+            self._clip_by_seq[job.get("seq")] = ident
+            if len(self._clip_by_seq) > 64:
+                self._clip_by_seq.pop(next(iter(self._clip_by_seq)))
+            pattern = self._pending_wrong.pop(job.get("seq"), None)
+            if pattern:
+                self._apply_wrong(job["seq"], pattern)
         self.saved += 1
         store.prune()
+        if self.sender is not None and meta.get("upload"):
+            self.sender.enqueue(ident)
         return meta
+
+    def _apply_wrong(self, seq: int, pattern: str) -> None:
+        """Flag the clip of event `seq` as a false fire of `pattern`, and queue its upload."""
+        store = self.store
+        ident = self._clip_by_seq.get(seq)
+        if ident is not None:
+            store.update_meta(ident, false_fire=pattern)
+            if self.sender is not None:
+                self.sender.enqueue(ident)
+            return
+        self._pending_wrong[seq] = (
+            pattern  # its event is still open or its clip is queued ahead of us
+        )
+        if len(self._pending_wrong) > 16:
+            self._pending_wrong.pop(next(iter(self._pending_wrong)))
 
     def drain(self, timeout: float = 5.0) -> None:
         """Test helper: wait for the worker to empty its queue."""

@@ -1,7 +1,8 @@
 # Parrot clips: keep the sounds the model missed
 
-Code: `trillium/plugin/parrot/parrot_clips.py` (logic, no Talon imports), `parrot_clips_talon.py` (settings + actions),
-`parrot_clips.talon` (voice), hooks in `parrot_integration.py`. Tests: `.tests/test_parrot_clips.py`.
+Code: `trillium/plugin/parrot/parrot_clips.py` (logic, no Talon imports), `parrot_clips_send.py` (uploader, no Talon
+imports), `parrot_clips_talon.py` (settings + actions), `parrot_clips.talon` (voice), hooks in `parrot_integration.py`.
+Tests: `.tests/test_parrot_clips.py`, `.tests/test_parrot_clips_send.py`.
 
 ## What it does
 
@@ -12,6 +13,15 @@ Code: `trillium/plugin/parrot/parrot_clips.py` (logic, no Talon imports), `parro
 - **`parrot missed`** / **`parrot missed <sound>`** (e.g. `parrot missed click`) pulls the last
   `user.parrot_clips_missed_seconds` (5) out of RAM and saves it as the sound you _intended_, even if the model never
   registered anything. Sounds: click, tongue click, kitty, pop, lip pop, hiss, shh, oink, clap (folder = model label).
+  The saved clip's `start_ms`/`end_ms` come from the sound event (power at or over the floor) that overlaps the window
+  and where the model half-heard a command sound (0.2 or more), preferring the named one, padded 30 ms, with
+  `segment_from: "event"`. The spoken command's own event is skipped because the model hears it as talking. With no overlapping event it falls back to the loudest energy run
+  (`segment_from: "energy"`).
+- **`parrot wrong`** marks the last sound that fired as a false fire: the clip of that event gets `false_fire` set to the
+  pattern's name as written in `fired` (e.g. `kitty-cmere`; the last command-sound fire when several fired; talking's `suppress_clicks` is ignored). Works while the event is
+  still open. The trainer files a confirmed false fire with the negatives.
+- **`parrot teach new`** keeps every sound event in the next `user.parrot_clips_teach_seconds` (60) as one unnamed batch
+  (`kind: "teach"`, `batch`, files under `teach/<batch>/`), to be named on the trainer's review page.
 - `parrot clips off` / `parrot clips on`, or `user.parrot_clips_enabled`, is the kill switch. Off frees the ring.
 
 ## Store: `~/.talon/parrot_clips/` (`user.parrot_clips_dir`)
@@ -24,12 +34,31 @@ _source/<folder>/<id>.wav untouched source window (re-trim from this)
 _meta/<id>.json           sidecar
 ```
 
-Sidecar fields: `source_wav, segment_wav, start_ms, end_ms` (auto-detected by energy onset/offset, relative to the source),
-`candidates` (all segments, loudest first), `confirmed` (false until a review step adjusts start/end), `label`, `intended`,
+Sidecar fields: `source_wav, segment_wav, start_ms, end_ms` (relative to the source: from the sound event for a `parrot missed` clip that overlaps one, else the loudest energy onset/offset),
+`candidates` (all segments, loudest first), `segment_from` (`event` | `energy`), `confirmed` (false until a review step adjusts start/end), `label`, `intended`,
 `intended_but_missed`, `detected_label`, `probabilities` (top 3), `power`, `fired` (patterns), `suppressed`
-(`{pattern: throttled | waiting_detect_after}`), `linked_clip`, `timestamp`, `sample_rate`, `kind` (`auto` | `missed`).
+(`{pattern: throttled | waiting_detect_after}`), `linked_clip`, `timestamp`, `sample_rate`, `kind` (`auto` | `missed` | `teach`), `batch`, `near_miss`, `false_fire`, `upload`, `sent_at`.
 `parrot missed` also marks the auto clip it overlaps (`intended`, `intended_but_missed`) and copies its model view.
 Scoring those flags and a trim/review tool are out of scope.
+
+## Keeping near-misses and sending clips to the trainer
+
+A **near-miss** is an automatic clip where nothing fired and a command sound (not `silence`/`background_noise*`) is in the
+top 3 at 0.2 or more, or the top label is a command sound and a trigger was held back. A trigger in `suppressed` alone
+does not count: Talon lists every throttled trigger while you talk. Near-misses (`near_miss: true`), named clips, false
+fires are pruned after plain automatic clips, and named clips (`parrot missed`, teach, intended, false fire) after near-misses,
+so they outlive plain clips past the count and size caps (the age cap still applies). Unsent samples are plain clips.
+
+`parrot_clips_send.py` runs one background thread (never the audio callback) that POSTs JSON `{sidecar, window_wav}` to
+`<user.parrot_clips_trainer_url>/inbox`. **Empty URL (the default) means nothing leaves this Mac.** It sends, tagged by
+`upload` in the sidecar: `missed`, `near_miss`, `teach`, and `sample`, a deterministic share
+(`user.parrot_clips_send_auto_sample`, default 0.1; 0 = none) of automatic clips where nothing fired, the trainer's
+everyday negatives. A clip flagged by `parrot wrong` goes with `false_fire` under id `<id>-wrong`, because the trainer
+keeps the first upload of an id. A bearer token is read from `user.parrot_clips_trainer_token_file`
+(`~/.config/parrot-trainer/token`) if the file exists; it is never logged. Unsent clips are found again on restart and
+sent oldest first, before newer ones; unreachable or 5xx waits 30 s, 2 min, then 5 min; 401, 403 and 404 (token or device not set up) wait the same way; only 400 and 413 mark that one upload
+`rejected_plain`/`rejected_wrong` and are not retried. Sent clips get `sent_at` (`sent_wrong_at`). The sidecar sent leaves
+out `upload`, `sent_*`, `rejected_*` and the local wav paths.
 
 ## Not degrading Talon
 
