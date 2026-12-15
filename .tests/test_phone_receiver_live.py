@@ -58,10 +58,11 @@ def test_on_runs_and_restores_encoder():
     assert eng.encoder == "mic-encoder"
 
 
-def test_record_all_on_refuses():
+def test_record_all_on_refuses_without_a_strip():
     eng = FakeEngine()
     r = install(eng, record_all=True).handle(good())
     assert (r.ok, r.error) == (False, "record_all_on")
+    assert r.detail == "speech.record_all is on and the recording strip is not in place"
     assert eng.calls == 0
 
 
@@ -186,7 +187,6 @@ def test_broken_repr_does_not_hide_the_refusal():
 def test_other_refusals_carry_no_detail():
     eng = FakeEngine()
     assert install(eng, enabled=False).handle(good()).detail is None
-    assert install(eng, record_all=True).handle(good()).detail is None
     assert install(eng).handle(good()).detail is None
 
 

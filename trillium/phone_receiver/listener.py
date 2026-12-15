@@ -16,12 +16,15 @@ service, which validates again in Python before any native call. `/snippet` runs
 checks with its own content types, rate and body cap, then hands the body to `SnippetService`;
 `/metrics` is auth then rate, and returns counts and timings only.
 
-Auth has two forms, chosen by how the listener is served. With no `key` provider (the
-loopback case, fronted by `tailscale serve` if at all) it is the `Tailscale-User-Login`
-header matched against an allow-list; an empty list denies everyone, and any local process
-can forge the header, which is the same boundary the palette feed has. With a `key` provider
-(the tailnet bind, where nothing adds that header) it is the shared secret in
-`X-Talon-Phone-Key`, compared in constant time, and the identity header is ignored.
+Auth has three forms, chosen by how the listener is served. With a `key` provider and
+`require_login` (the loopback bind fronted by `tailscale serve`, which is what the Talon glue
+runs) a request needs both the shared secret in `X-Talon-Phone-Key`, compared in constant time,
+and a `Tailscale-User-Login` header in the allow-list: the login says the request came through
+serve from the right account, and the key is what a local program cannot forge, since any of
+them can set a header on a request to 127.0.0.1. With a `key` provider alone (the tailnet bind,
+where nothing adds the login header) the key is the whole check and the login is ignored. With
+no `key` provider (test harnesses only) it is the login alone, which any local process can
+forge. An empty allow-list or a missing or unusable key denies everyone.
 
 A request may carry `X-Talon-Utterance-Id` (see `ledger`): the id makes the POST idempotent, so a
 retry after a lost reply gets the stored reply instead of running the command a second time, and
@@ -198,11 +201,15 @@ class ListenerApi:
         trace_timer: Callable[[], float] | None = None,
         noises: noise.NoiseService | None = None,
         noise_limiter: RateLimiter | None = None,
+        require_login: bool = False,
     ):
         self._backend = backend
         self._get_mode = get_mode
         self._get_allowed = get_allowed
         self._get_key = key
+        # With a key: also demand the allow-listed login (loopback behind serve). Without one
+        # the login is the only check anyway.
+        self._require_login = require_login
         # Talon runs commands from its main thread; the glue passes a runner that hops there.
         self._run = runner or (lambda fn: fn())
         self._limiter = limiter or RateLimiter(*RATE)
@@ -238,8 +245,15 @@ class ListenerApi:
 
     @property
     def uses_key(self) -> bool:
-        """True when auth is the shared-secret header rather than the Tailscale identity."""
+        """True when auth includes the shared-secret header (alone, or with the login)."""
         return self._get_key is not None
+
+    @property
+    def auth_form(self) -> str:
+        """Which headers a request needs, for the start-up log line."""
+        if self._get_key is None:
+            return "identity"
+        return "key + identity" if self._require_login else "key"
 
     def _mode(self) -> str:
         mode = self._get_mode()
@@ -248,7 +262,15 @@ class ListenerApi:
     def _authorized(self, h: Mapping[str, str]) -> bool:
         if self._get_key is not None:
             key = self._get_key()  # no key loaded denies everyone
-            return isinstance(key, str) and keyfile.matches(h.get(keyfile.HEADER), key)
+            if not (
+                isinstance(key, str) and keyfile.matches(h.get(keyfile.HEADER), key)
+            ):
+                return False
+            if not self._require_login:
+                return True
+        return self._login_allowed(h)
+
+    def _login_allowed(self, h: Mapping[str, str]) -> bool:
         login = h.get(IDENTITY_HEADER)
         return (
             isinstance(login, str)
