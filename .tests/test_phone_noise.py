@@ -602,6 +602,8 @@ class TestGlue:
         )
         glue = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(glue)
+        # `start_listener` loads the phone key; the tests must never reach the real one.
+        monkeypatch.setattr(glue.keyfile, "ensure_key", lambda *a, **k: "g" * 43)
         return glue
 
     def test_lookup_reads_the_registry_parrot_noises_table(self, monkeypatch):

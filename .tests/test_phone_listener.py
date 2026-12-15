@@ -38,6 +38,7 @@ from trillium.phone_receiver.service import (
     PhraseTap,
     Reply,
 )
+from trillium.phone_receiver.unrecorded import Unrecorded
 
 LOGIN = "trillium@example.com"
 TPE1 = listener.CONTENT_TYPES[listener.MODE_EMISSION]
@@ -129,6 +130,7 @@ class Rig:
         allowed=LOGIN,
         key=None,
         log=None,
+        unrecorded=None,
         **api_kw,
     ):
         self.engine = FakeEngine()
@@ -143,6 +145,7 @@ class Rig:
             lambda: self.state["enabled"],
             lambda: self.state["record_all"],
             log=log,
+            unrecorded=unrecorded,
         )
         self.service = PhoneService(install, self.tap, wait_s=0.05)
         self.api = listener.ListenerApi(
@@ -471,12 +474,26 @@ class TestGate:
         assert rig.engine.calls == 0
 
     @pytest.mark.parametrize("mode", ["emission", "pcm"])
-    def test_record_all_refuses_both_paths(self, mode):
+    def test_record_all_refuses_both_paths_without_a_strip(self, mode):
         rig = Rig(record_all=True, mode=mode)
         body = emission_body() if mode == "emission" else pcm_body()
         r = rig.post(body)
         assert (r.status, r.body["error"]) == (503, "record_all_on")
+        assert "speech.record_all is on" in r.body["detail"]
         assert rig.engine.calls == 0
+
+    def test_record_all_lets_an_emission_through_once_the_strip_is_ready(self):
+        rig = Rig(record_all=True, unrecorded=Unrecorded(ready=lambda: True))
+        r = rig.post(emission_body())
+        assert r.status == 200 and r.body["ok"] is True and rig.engine.calls == 1
+
+    def test_record_all_still_refuses_pcm_with_the_strip_ready(self):
+        rig = Rig(
+            record_all=True, mode="pcm", unrecorded=Unrecorded(ready=lambda: True)
+        )
+        r = rig.post(pcm_body())
+        assert (r.status, r.body["error"]) == (503, "record_all_on")
+        assert "pcm" in r.body["detail"] and rig.engine.calls == 0
 
     def test_engine_failure_is_a_500_and_the_next_request_works(self, rig):
         rig.engine.boom = True
@@ -942,6 +959,88 @@ class TestKeyAuth:
             assert KEY not in json.dumps(r.body) and KEY not in str(r.headers)
 
 
+class TestKeyAndLogin:
+    """Loopback behind `tailscale serve`: the key and the allow-listed login are both needed, so
+    a local program that sets the login header itself (which any of them can) is refused.
+    """
+
+    @pytest.fixture
+    def brig(self):
+        return Rig(key=KEY, require_login=True)
+
+    def test_the_key_and_an_allowed_login_are_served(self, brig):
+        r = brig.post(emission_body(), login=LOGIN, extra=KEYHDR)
+        assert r.status == 200 and brig.engine.calls == 1
+
+    def test_a_forged_login_without_the_key_is_403_and_the_body_is_unread(self, brig):
+        h = {
+            "Content-Type": TPE1,
+            "Content-Length": "10",
+            "Tailscale-User-Login": LOGIN,
+        }
+        r = brig.api.handle("POST", "/emission", h, ExplodingBody())
+        assert (r.status, r.body["error"]) == (403, "forbidden")
+        assert brig.engine.calls == 0
+
+    @pytest.mark.parametrize("presented", ["", OTHER_KEY, KEY[:-1], KEY.upper()])
+    def test_a_wrong_key_with_an_allowed_login_is_403(self, brig, presented):
+        r = brig.post(emission_body(), login=LOGIN, extra={keyfile.HEADER: presented})
+        assert r.status == 403 and brig.engine.calls == 0
+
+    @pytest.mark.parametrize(
+        "login", [None, "", " ", "someone@else.example", "x" * 300]
+    )
+    def test_the_right_key_without_an_allowed_login_is_403(self, brig, login):
+        r = brig.post(emission_body(), login=login, extra=KEYHDR)
+        assert r.status == 403 and brig.engine.calls == 0
+
+    def test_an_empty_allow_list_denies_even_the_right_key(self):
+        rig = Rig(key=KEY, require_login=True, allowed="")
+        assert rig.post(emission_body(), login=LOGIN, extra=KEYHDR).status == 403
+
+    def test_a_result_query_needs_both_too(self, brig):
+        h = {"Tailscale-User-Login": LOGIN}
+        assert brig.api.handle("GET", "/result/abc", h, None).status == 403
+        assert (
+            brig.api.handle("GET", "/result/abc", {**h, **KEYHDR}, None).status != 403
+        )
+
+    def test_auth_form_names_what_is_checked(self):
+        assert Rig().api.auth_form == "identity"
+        assert Rig(key=KEY).api.auth_form == "key"
+        assert Rig(key=KEY, require_login=True).api.auth_form == "key + identity"
+
+    def test_a_real_loopback_socket_refuses_a_local_program_with_only_the_login(
+        self, brig
+    ):
+        srv, _ = listener.start(brig.api, 0, "127.0.0.1")
+        try:
+            port = srv.server_address[1]
+
+            def post(headers):
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                body = emission_body()
+                conn.request(
+                    "POST",
+                    "/emission",
+                    body=body,
+                    headers={"Content-Type": TPE1, **headers},
+                )
+                resp = conn.getresponse()
+                resp.read()
+                conn.close()
+                return resp.status
+
+            assert post({"Tailscale-User-Login": LOGIN}) == 403
+            assert brig.engine.calls == 0
+            assert (
+                post({"Tailscale-User-Login": LOGIN, "X-Talon-Phone-Key": KEY}) == 200
+            )
+            assert brig.engine.calls == 1
+        finally:
+            listener.stop(srv)
+
+
 def _ip(text):
     import ipaddress
 
@@ -1319,6 +1418,8 @@ class TestGlue:
         )
         glue = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(glue)
+        # `start_listener` loads the phone key; the tests must never reach the real one.
+        monkeypatch.setattr(glue.keyfile, "ensure_key", lambda *a, **k: "g" * 43)
         return glue, {n: kw for n, kw in calls}
 
     def test_declares_mode_and_allowlist_settings_with_closed_defaults(
@@ -1383,6 +1484,152 @@ class TestGlue:
                 glue.listener.stop(glue._holder.server)
             glue._holder.server = None
             talon.speech_system.reset()
+
+    @contextlib.contextmanager
+    def started(self, monkeypatch, **settings):
+        import talon
+
+        glue, _ = self.load(monkeypatch)
+        monkeypatch.setattr(glue.listener, "DEFAULT_PORT", 0)
+        talon.Settings.set("user.phone_receiver_enabled", True)
+        for name, value in settings.items():
+            talon.Settings.set(name, value)
+        try:
+            glue.start_listener()
+            yield glue
+        finally:
+            talon.Settings.reset()
+            if glue._holder.server is not None:
+                glue.listener.stop(glue._holder.server)
+            glue._holder.server = glue._holder.tap = glue._holder.strip = None
+            talon.speech_system.reset()
+
+    @staticmethod
+    def status(srv, headers):
+        conn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
+        conn.request(
+            "POST", "/emission", body=b"x", headers={"Content-Type": TPE1, **headers}
+        )
+        resp = conn.getresponse()
+        resp.read()
+        conn.close()
+        return resp.status
+
+    def test_loopback_needs_the_key_as_well_as_an_allowed_login(self, monkeypatch):
+        allowed = {
+            "user.phone_receiver_allowed_logins": LOGIN,
+            "user.phone_receiver_mode": "emission",
+        }
+        with self.started(monkeypatch, **allowed) as glue:
+            srv = glue._holder.server
+            login = {"Tailscale-User-Login": LOGIN}
+            key = {
+                "X-Talon-Phone-Key": "g" * 43
+            }  # what the test loader's key file holds
+            assert (
+                self.status(srv, login) == 403
+            )  # any local program can send this much
+            assert self.status(srv, key) == 403
+            assert self.status(srv, {**login, "X-Talon-Phone-Key": "h" * 43}) == 403
+            assert (
+                self.status(srv, {**login, **key}) == 422
+            )  # past auth: the body is junk
+
+    def test_the_start_line_names_both_checks(self, monkeypatch, capsys):
+        with self.started(monkeypatch):
+            out = capsys.readouterr().out
+        assert (
+            "listening on 127.0.0.1:" in out
+            and "(loopback, key + identity auth;" in out
+        )
+        assert "g" * 43 not in out
+
+    def test_a_key_file_problem_opens_no_socket_and_registers_nothing(
+        self, monkeypatch, capsys
+    ):
+        import talon
+
+        glue, _ = self.load(monkeypatch)
+
+        def refuse(*a, **k):
+            raise keyfile.KeyFileError(
+                "key file ~/.config/talon-phone/key is not a regular file"
+            )
+
+        monkeypatch.setattr(glue.keyfile, "ensure_key", refuse)
+        monkeypatch.setattr(glue.listener, "DEFAULT_PORT", 0)
+        glue._holder.server = glue._holder.tap = glue._holder.strip = None
+        talon.Settings.set("user.phone_receiver_enabled", True)
+        try:
+            glue.start_listener()
+        finally:
+            talon.Settings.reset()
+        assert glue._holder.server is None and glue._holder.strip is None
+        assert talon.speech_system._hooks.get("pre:phrase", []) == []
+        assert "phone_listener: not started: key file" in capsys.readouterr().out
+        talon.speech_system.reset()
+
+    def test_start_registers_one_recording_strip_and_a_reload_replaces_it(
+        self, monkeypatch
+    ):
+        import talon
+
+        with self.started(monkeypatch) as glue:
+            assert talon.speech_system._hooks["pre:phrase"] == [glue._strip_hook]
+            assert glue._strip_ready()
+            glue.start_listener()  # a reload in place
+            assert talon.speech_system._hooks["pre:phrase"] == [glue._strip_hook]
+            talon.Settings.set("user.phone_receiver_enabled", False)
+            glue.start_listener()
+            assert talon.speech_system._hooks["pre:phrase"] == []
+            assert glue._holder.strip is None and not glue._strip_ready()
+
+    def test_a_new_load_is_not_ready_until_its_own_strip_is_registered(
+        self, monkeypatch
+    ):
+        with self.started(monkeypatch) as old:
+            new, _ = self.load(monkeypatch)
+            assert old._strip_ready() and not new._strip_ready()
+            new.start_listener()
+            assert new._strip_ready() and not old._strip_ready()
+            if old._holder.server is not None:
+                new.listener.stop(old._holder.server)
+                old._holder.server = None
+
+    def test_the_strip_is_not_ready_while_record_labels_is_on(self, monkeypatch):
+        import talon
+
+        with self.started(monkeypatch) as glue:
+            talon.Settings.set("speech.record_labels", True)
+            assert not glue._strip_ready()
+            talon.Settings.set("speech.record_labels", False)
+            assert glue._strip_ready()
+
+    def test_under_record_all_the_glue_runs_an_emission_and_strips_its_audio(
+        self, monkeypatch
+    ):
+        import talon
+
+        with self.started(monkeypatch, **{"speech.record_all": True}) as glue:
+            engine = FakeEngine()
+            seen = []
+
+            def dispatch(j):
+                for event in ("pre:phrase", "phrase"):
+                    for cb in talon.speech_system._hooks.get(event, []):
+                        cb(j)
+                seen.append(dict(j))
+
+            engine.listeners = [dispatch]
+            engine.raw_event = {
+                "phrase": ["page", "down"],
+                "samples": [0.0] * 4,
+                "wav": b"R",
+            }
+            monkeypatch.setattr(glue._install, "_get_engine", lambda: engine)
+            assert glue._install.handle(emission_body()).ok
+            assert engine.calls == 1
+            assert seen and "samples" not in seen[0] and "wav" not in seen[0]
 
     def test_hops_inside_the_module_owned_resource_context(self, monkeypatch):
         events = []

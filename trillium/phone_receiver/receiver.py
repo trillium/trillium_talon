@@ -5,9 +5,10 @@ rejection and `phrase` dispatch are the engine's own code. The engine is passed 
 caller (a private lab engine for now); this module never reaches for `speech_system`.
 """
 
+import contextlib
 import math
 import threading
-from typing import Any, NamedTuple
+from typing import Any, Callable, ContextManager, NamedTuple
 
 from . import faillog, wire
 from .encoder import PhoneEncoder
@@ -29,9 +30,12 @@ class PhoneReceiver:
         engine: Any,
         encoder: PhoneEncoder | None = None,
         log: faillog.Log | None = None,
+        window: Callable[[], ContextManager[Any]] | None = None,
     ):
         self.engine = engine
         self.encoder = encoder or PhoneEncoder()
+        # Wraps the one engine call of an injected emission (see `unrecorded`).
+        self._window = window or contextlib.nullcontext
         # an engine failure becomes a code; this keeps its cause
         self._log = log or print
         self._stats_lock = threading.Lock()
@@ -91,7 +95,8 @@ class PhoneReceiver:
             eng.encoder = self.encoder
             try:
                 self.encoder.push(em.array)
-                eng._on_audio_frame([0.0] * em.n_pcm, em.ts, pad=True)
+                with self._window():
+                    eng._on_audio_frame([0.0] * em.n_pcm, em.ts, pad=True)
             finally:
                 self.encoder.clear()
                 eng.encoder = prev

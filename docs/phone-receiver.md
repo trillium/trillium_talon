@@ -4,32 +4,33 @@ Accepts a phone-computed acoustic emission (`TPE1`) and runs it through a `W2lEn
 padding, decode, rejection and `phrase` dispatch, replacing only the encoder call. Code:
 `trillium/phone_receiver/`. The decoder path opens no socket and registers nothing with `speech_system`. Work item 2 wires it to the
 live engine behind `user.phone_receiver_enabled` (default off); see "Live install" below. Work items 4 (Mac side) and 5
-add an HTTP listener (loopback, or this Mac's tailnet address with a shared-secret key) and a PCM fallback on the same switch; see "Listener" and "Tailnet bind" below.
+add an HTTP listener (loopback behind `tailscale serve`, or this Mac's tailnet address; a shared-secret key on both) and a PCM fallback on the same switch; see "Listener" and "Tailnet bind" below.
 An optional utterance id makes a retry safe after a lost reply (replay, `GET /result/<id>`); see "Durable delivery".
 `POST /snippet` saves a short phone recording into Talon's recordings folder, and `GET /metrics` reports per-request latency and bytes; see "Snippets" and "Metrics" below.
 `POST /noise` runs the `parrot(<name>)` trigger for a sound the phone detected; see "Noises" below.
 
-| File                     | Role                                                                                                                                                                                                                                                                                                                   |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `wire.py`                | `parse_validate` / `validate_array` / `pack` / `frames_for`; every check runs before native code, failures are `WireError(code)`                                                                                                                                                                                       |
-| `encoder.py`             | `PhoneEncoder`: bounded queue, `forward()` returns `(1, 1, T, 29)`                                                                                                                                                                                                                                                     |
-| `live.py`                | `LiveInstall(get_engine, is_enabled, record_all).handle(bytes)`: the gate, in plain Python; `active_engine(speech_system)` is the glue's lookup. Refuses `disabled`, `record_all_on`, `no_engine` (with a `detail`, below); otherwise `PhoneReceiver.handle`. `heal()` restores the mic encoder if it was left swapped |
-| `phone_receiver_live.py` | Talon glue: declares `user.phone_receiver_enabled` (bool, default false) and the action `user.phone_receiver_handle(payload: bytes) -> str` (`"ok"` or an error code). No voice commands, no socket                                                                                                                    |
-| `service.py`             | `PhoneService`: one call per utterance, returns `Reply(ok, error, text, reject, ms, ..., kind, status, why, commands)`. `PhraseTap` is the `phrase` listener it captures the call's own phrase with                                                                                                                    |
-| `listener.py`            | `ListenerApi` (the whole HTTP policy, pure) and a worker-pool server for `POST /emission` and `GET /result/<id>` that binds loopback or an assigned tailnet address only                                                                                                                                               |
-| `ledger.py`              | Pure: the idempotency table. `parse_id`, `Ledger.begin` / `finish` / `lookup`: which utterance ids this process has seen and what each came to (memory only, TTL and cap). See "Durable delivery"                                                                                                                      |
-| `netbind.py`             | `resolve_bind(host)`: accepts only `127.0.0.1` or a `100.64.0.0/10` address that `tailscale ip -4` lists as assigned to this Mac; `BindError` otherwise                                                                                                                                                                |
-| `keyfile.py`             | The shared secret: `ensure_key` / `load_key` (0600 file outside any repo), `matches` (constant-time). `python -m trillium.phone_receiver.keyfile` creates it and prints only the path                                                                                                                                  |
-| `faillog.py`             | What a failure writes to Talon's log (below): exception class and `file:line in function` frames, never the message, key, phrase text or audio                                                                                                                                                                         |
-| `hop.py`                 | Pure: hands a job to the main thread inside a given Talon resource context; `SchedulerUnavailable` when it cannot                                                                                                                                                                                                      |
-| `parity.py`              | Parity harness: both paths on the same audio through `ListenerApi`, phrase output diffed                                                                                                                                                                                                                               |
-| `receiver.py`            | `PhoneReceiver(engine).handle(bytes) -> Result`: validate, then under `engine.lock` swap encoder, queue, `_on_audio_frame([0.0]*n_pcm, ts, pad=True)`, restore encoder. Never raises                                                                                                                                   |
-| `snippet.py`             | `SnippetService.handle`: header checks, checksum, idempotent save, ack for `POST /snippet`; pure, no `talon` import                                                                                                                                                                                                    |
-| `noise.py`               | `parse_body` and `NoiseService.handle`: validate a phone-detected noise event, gate, drop a stale `seq`, floor per name, run the last `parrot_noises` impl for `POST /noise`; pure, no `talon` import                                                                                                                  |
-| `audio.py`               | Header-level FLAC / WAV validation (16 kHz mono 16-bit, 0.1 to 30 s) against the body's own length; `AudioError(code)`; no decoding                                                                                                                                                                                    |
-| `recordings.py`          | `RecordingsWriter`: the only code that writes into Talon's recordings folder; new files only, temp then fsync then no-overwrite link                                                                                                                                                                                   |
-| `snippet_ledger.py`      | Durable `utterance id -> ack` table (JSON lines, fsynced), the file-ack layer behind `ledger.py`'s memory table: a retry of a saved snippet, however late, writes nothing; a pending entry covers a crash after the file landed                                                                                        |
-| `metrics.py`             | `Trace` (per-request stopwatch), `Sample`, `Metrics` (rolling p50/p95, hourly buckets, log line); no phrase or audio can enter it                                                                                                                                                                                      |
+| File                     | Role                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wire.py`                | `parse_validate` / `validate_array` / `pack` / `frames_for`; every check runs before native code, failures are `WireError(code)`                                                                                                                                                                                                                    |
+| `encoder.py`             | `PhoneEncoder`: bounded queue, `forward()` returns `(1, 1, T, 29)`                                                                                                                                                                                                                                                                                  |
+| `live.py`                | `LiveInstall(get_engine, is_enabled, record_all, unrecorded=...).handle(bytes)`: the gate, in plain Python; `active_engine(speech_system)` is the glue's lookup. Refuses `disabled`, `record_all_on`, `no_engine` (the last two with a `detail`, below); otherwise `PhoneReceiver.handle`. `heal()` restores the mic encoder if it was left swapped |
+| `unrecorded.py`          | `Unrecorded`: the `pre:phrase` listener that removes an injected phrase's silent `samples` / `wav` so `speech.record_all` writes no audio for it, the window `PhoneReceiver` opens around its engine call, and the readiness check the gate asks under `speech.record_all`. See "Under `speech.record_all`"                                         |
+| `phone_receiver_live.py` | Talon glue: declares `user.phone_receiver_enabled` (bool, default false) and the action `user.phone_receiver_handle(payload: bytes) -> str` (`"ok"` or an error code). No voice commands, no socket                                                                                                                                                 |
+| `service.py`             | `PhoneService`: one call per utterance, returns `Reply(ok, error, text, reject, ms, ..., kind, status, why, commands)`. `PhraseTap` is the `phrase` listener it captures the call's own phrase with                                                                                                                                                 |
+| `listener.py`            | `ListenerApi` (the whole HTTP policy, pure) and a worker-pool server for `POST /emission` and `GET /result/<id>` that binds loopback or an assigned tailnet address only                                                                                                                                                                            |
+| `ledger.py`              | Pure: the idempotency table. `parse_id`, `Ledger.begin` / `finish` / `lookup`: which utterance ids this process has seen and what each came to (memory only, TTL and cap). See "Durable delivery"                                                                                                                                                   |
+| `netbind.py`             | `resolve_bind(host)`: accepts only `127.0.0.1` or a `100.64.0.0/10` address that `tailscale ip -4` lists as assigned to this Mac; `BindError` otherwise                                                                                                                                                                                             |
+| `keyfile.py`             | The shared secret: `ensure_key` / `load_key` (0600 file outside any repo), `matches` (constant-time). `python -m trillium.phone_receiver.keyfile` creates it and prints only the path                                                                                                                                                               |
+| `faillog.py`             | What a failure writes to Talon's log (below): exception class and `file:line in function` frames, never the message, key, phrase text or audio                                                                                                                                                                                                      |
+| `hop.py`                 | Pure: hands a job to the main thread inside a given Talon resource context; `SchedulerUnavailable` when it cannot                                                                                                                                                                                                                                   |
+| `parity.py`              | Parity harness: both paths on the same audio through `ListenerApi`, phrase output diffed                                                                                                                                                                                                                                                            |
+| `receiver.py`            | `PhoneReceiver(engine, window=...).handle(bytes) -> Result`: validate, then under `engine.lock` swap encoder, queue, `_on_audio_frame([0.0]*n_pcm, ts, pad=True)` inside `window()`, restore encoder. Never raises                                                                                                                                  |
+| `snippet.py`             | `SnippetService.handle`: header checks, checksum, idempotent save, ack for `POST /snippet`; pure, no `talon` import                                                                                                                                                                                                                                 |
+| `noise.py`               | `parse_body` and `NoiseService.handle`: validate a phone-detected noise event, gate, drop a stale `seq`, floor per name, run the last `parrot_noises` impl for `POST /noise`; pure, no `talon` import                                                                                                                                               |
+| `audio.py`               | Header-level FLAC / WAV validation (16 kHz mono 16-bit, 0.1 to 30 s) against the body's own length; `AudioError(code)`; no decoding                                                                                                                                                                                                                 |
+| `recordings.py`          | `RecordingsWriter`: the only code that writes into Talon's recordings folder; new files only, temp then fsync then no-overwrite link                                                                                                                                                                                                                |
+| `snippet_ledger.py`      | Durable `utterance id -> ack` table (JSON lines, fsynced), the file-ack layer behind `ledger.py`'s memory table: a retry of a saved snippet, however late, writes nothing; a pending entry covers a crash after the file landed                                                                                                                     |
+| `metrics.py`             | `Trace` (per-request stopwatch), `Sample`, `Metrics` (rolling p50/p95, hourly buckets, log line); no phrase or audio can enter it                                                                                                                                                                                                                   |
 
 ## Wire format
 
@@ -75,12 +76,46 @@ switch needs no reload.
   injected utterance and restores the mic encoder in a `finally`. Microphone frames use the
   engine's own encoder before and after; there is no persistent swap to undo when the setting
   flips.
-- **`speech.record_all` on:** returns `record_all_on` and does nothing. The injected audio is
-  all zeros, and the engine would write a silent recording per utterance.
+- **`speech.record_all` on:** an emission runs, and its phrase reaches Talon's recorder without
+  audio, so no file is written for it (below). PCM mode returns `record_all_on` and does nothing,
+  and so does an emission whenever that cannot be promised.
 
-The repo's `settings.talon` sets `speech.record_all = 1`, and Talon has no public runtime
-setter for it, so a live injection needs it set to 0 first (edit the live `settings.talon`
-or an override `.talon` file, then restore).
+The repo's `settings.talon` sets `speech.record_all = 1`, Talon has no public runtime setter for it,
+and it stays on: the recordings archive must never gain a silent file.
+
+### Under `speech.record_all`
+
+The injected audio is all zeros, so Talon's recorder, which writes a `.flac` for every phrase from
+the audio the phrase event carries (`samples`), would file a silent recording per utterance. Instead:
+
+- `PhoneReceiver` opens `Unrecorded.window()` around its one `_on_audio_frame` call, inside the
+  engine lock;
+- the glue registers `Unrecorded.on_pre_phrase` as a `pre:phrase` listener on `speech_system`; for a
+  phrase dispatched while the window is open it deletes `samples` (and a `wav`, should an event carry
+  one) from the event;
+- the recorder then finds no audio and writes nothing, exactly as for a phrase run with `mimic`. The
+  command runs as usual, and `command_logger` still logs it as text like any spoken command.
+
+This rests on two observed facts. The engine dispatches before `_on_audio_frame` returns ("dispatch
+is synchronous", below), so the phrase arrives inside the window. And every `pre:phrase`, `phrase`
+and `post:phrase` listener gets the same dict, so a key deleted in `pre:phrase` is gone when the
+recorder reads it in `post:phrase`. The window is a count, not per thread. A microphone phrase
+dispatched inside it would lose its audio too, which costs one recording and never adds a silent one.
+
+The gate lets an emission through under `speech.record_all` only while this module load's listener
+is the one registered and `speech.record_labels` is off (with labels on, Talon may write a label file
+even for a phrase with no audio); an unreadable setting counts as on. Otherwise the reply is `503 record_all_on` with a
+`detail` naming why. The listener is registered beside the `PhraseTap` when the listener starts and
+replaced on reload; with the switch off none is registered.
+
+Checked 2026-12-15 in the Talon REPL, on a private `W2lEngine` with Talon's own record hooks
+(`pre_phrase`, `post_phrase`) registered on it, live `speech.record_all = 1`, and the recorder's file
+writer swapped for a stand-in that only noted each call (restored afterwards): a `page down` emission
+through `LiveInstall` with the strip ran (`page down` heard) and the recorder wrote nothing; the same
+injection without the strip reached the writer with 12873 samples, all zero; the same audio fed as a
+microphone frame reached it with real samples; PCM mode answered `record_all_on` without touching the
+engine. Every `pre:phrase` and `post:phrase` call came inside `_on_audio_frame` on the calling thread.
+`~/.talon/recordings` and its month folder kept their modification times.
 
 Live evidence (Talon REPL, real engine, no injection): off gives `disabled`; on with the live
 `record_all = 1` gives `record_all_on`; a valid payload through a proxy that exposes the live
@@ -143,8 +178,10 @@ all identical; the live host went back to sleep mode as found.
 
 `POST /emission`, one utterance per request, on port **7403** (checked free with `lsof`; the palette
 feed holds 7399/7401). The bind address is `user.phone_receiver_bind`: `127.0.0.1` (default) or this
-Mac's tailnet address; `listener.start` refuses everything else (see "Tailnet bind"). There is no
-`tailscale serve` mapping and none is needed: the phone talks straight to the Mac's tailnet address.
+Mac's tailnet address; `listener.start` refuses everything else (see "Tailnet bind"). A loopback
+listener is reached from the phone through `tailscale serve`, which maps the Mac's port 7403 on the
+tailnet to `127.0.0.1:7403` and adds the caller's `Tailscale-User-Login`; this repo never sets up or
+changes serve. A tailnet bind needs no serve: the phone talks straight to the Mac's tailnet address.
 
 The server starts only when `user.phone_receiver_enabled` is on at Talon's `ready` (or at a module
 reload: touch `phone_receiver_live.py`); with it off no socket is opened. The gate is also checked
@@ -154,7 +191,7 @@ per request, so turning it off later answers `503 disabled` until the next reloa
 | ------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `user.phone_receiver_enabled`        | `false`     | Existing gate; also decides whether the listener starts                                                                                                                           |
 | `user.phone_receiver_bind`           | `127.0.0.1` | `127.0.0.1` or an address from `tailscale ip -4`. Anything else (`0.0.0.0`, LAN, hostname, an unassigned tailnet address) is refused and no socket opens. Read at start or reload |
-| `user.phone_receiver_allowed_logins` | `""`        | Loopback bind only: comma or space separated `Tailscale-User-Login` values. Empty denies everyone; `*` is a literal, not a wildcard                                               |
+| `user.phone_receiver_allowed_logins` | `""`        | Loopback bind only, checked with the key: comma or space separated `Tailscale-User-Login` values. Empty denies everyone; `*` is a literal, not a wildcard                         |
 | `user.phone_receiver_mode`           | `emission`  | `emission` (TPE1 body) or `pcm` (PCM16 body). Read per request, so flipping it needs no reload                                                                                    |
 
 Declare them in a `.talon` `settings():` block, e.g. `user.phone_receiver_allowed_logins = "trillium@example.com"`
@@ -163,26 +200,26 @@ Declare them in a `.talon` `settings():` block, e.g. `user.phone_receiver_allowe
 Request: `Content-Type` per mode, `Content-Length` required, body at most 65536 bytes. Checks run
 in this order and stop at the first failure, before the body is read until step 5:
 
-| Step | Check                                                                                                                  | Failure                                                                                 |
-| ---- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| 1    | path is `/emission`, method is `POST`                                                                                  | `404 not_found`, `405 method_not_allowed`                                               |
-| 2    | auth: tailnet bind `X-Talon-Phone-Key` matches the key file; loopback bind `Tailscale-User-Login` is in the allow-list | `403 forbidden` (missing, wrong and empty-list are indistinguishable)                   |
-| 3    | mode is `emission` or `pcm`; content type                                                                              | `503 bad_mode`; `415 unsupported_media_type` (names the type wanted)                    |
-| 4    | rate: 10 per second per server                                                                                         | `429 rate_limited` + `Retry-After`                                                      |
-| 4a   | `X-Talon-Utterance-Id`, if present, is a usable id                                                                     | `400 bad_utterance_id` (a present but unusable id never falls back to "no id")          |
-| 5    | `Content-Length` present, not chunked, <= 64 KiB                                                                       | `411 length_required`, `400 bad_content_length`, `413 body_too_large` (nothing read)    |
-| 6    | body read in full                                                                                                      | `400 truncated_body`                                                                    |
-| 7    | `wire.parse_validate` / `wire.parse_pcm`                                                                               | `422 <wire code>` (`bad_magic`, `frame_mismatch`, `non_finite`, `pcm_odd_length`, ...)  |
-| 7a   | id claimed: a finished or running id is answered from the table (replay, `409 in_progress`), not executed              | see "Durable delivery"                                                                  |
-| 8    | live gate                                                                                                              | `503 disabled`, `503 record_all_on`, `503 no_engine`; `500 engine_error`; `504 timeout` |
-| 8a   | main-thread hop (before the gate runs)                                                                                 | `503 scheduler_unavailable` (never queued, so the command did not run)                  |
+| Step | Check                                                                                                        | Failure                                                                                 |
+| ---- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| 1    | path is `/emission`, method is `POST`                                                                        | `404 not_found`, `405 method_not_allowed`                                               |
+| 2    | auth: `X-Talon-Phone-Key` matches the key file; on loopback `Tailscale-User-Login` is also in the allow-list | `403 forbidden` (missing, wrong and empty-list are indistinguishable)                   |
+| 3    | mode is `emission` or `pcm`; content type                                                                    | `503 bad_mode`; `415 unsupported_media_type` (names the type wanted)                    |
+| 4    | rate: 10 per second per server                                                                               | `429 rate_limited` + `Retry-After`                                                      |
+| 4a   | `X-Talon-Utterance-Id`, if present, is a usable id                                                           | `400 bad_utterance_id` (a present but unusable id never falls back to "no id")          |
+| 5    | `Content-Length` present, not chunked, <= 64 KiB                                                             | `411 length_required`, `400 bad_content_length`, `413 body_too_large` (nothing read)    |
+| 6    | body read in full                                                                                            | `400 truncated_body`                                                                    |
+| 7    | `wire.parse_validate` / `wire.parse_pcm`                                                                     | `422 <wire code>` (`bad_magic`, `frame_mismatch`, `non_finite`, `pcm_odd_length`, ...)  |
+| 7a   | id claimed: a finished or running id is answered from the table (replay, `409 in_progress`), not executed    | see "Durable delivery"                                                                  |
+| 8    | live gate (`record_all_on`: PCM mode, or an emission the recording strip cannot cover)                       | `503 disabled`, `503 record_all_on`, `503 no_engine`; `500 engine_error`; `504 timeout` |
+| 8a   | main-thread hop (before the gate runs)                                                                       | `503 scheduler_unavailable` (never queued, so the command did not run)                  |
 
 `GET /result/<id>` is a separate path with its own short list of checks (method, auth, rate, id), below.
 Steps 1 to 7 never claim an id: a request refused there ran nothing and is not remembered.
 
 Success: `200 {"ok":true,"mode":"emission","text":"page down","reject":false,"ms":6.9,"frames":43,"status":"ran","why":null,"kind":"command","commands":1,"total_ms":8.1}`
 (see "Reply fields" below). Every error is `{"ok":false,"error":<code>,"ms"?}` and carries none of the
-outcome fields; `no_engine` adds one `"detail"` line (below). The handler never raises into Talon: a bug is `500 internal`.
+outcome fields; `no_engine` and `record_all_on` add one `"detail"` line (below). The handler never raises into Talon: a bug is `500 internal`.
 
 The phone runs on Talon's main thread (`cron.after("0ms")`, the palette feed's `run_scheduled`),
 because a command can drive UI and keys; a call that does not finish in 5 s answers `504`.
@@ -201,7 +238,7 @@ orphaned listener) the reply is `503 scheduler_unavailable`. Start the listener 
 A `200` tells the phone what Talon did with the utterance. The first six fields are the original
 reply and are unchanged (`text` is now capped, see below); the rest were added and are always present on a `200`,
 so a client that ignores them keeps working. Non-200 bodies are `{"ok":false,"error":<code>,"ms"?}`
-only (plus `detail` on `no_engine`), so the phone treats `ok:false` as the error case.
+only (plus `detail` on `no_engine` and `record_all_on`), so the phone treats `ok:false` as the error case.
 
 #### `no_engine` detail
 
@@ -269,10 +306,14 @@ not an injected emission. A "last utterance" endpoint would need a second connec
 (a second credential) and a way to match each result to the request that caused it. The reply to the
 same `POST /emission` is already correlated and costs no extra request, so it is the better carrier.
 
-**On loopback, identity is a convention, not a credential.** `Tailscale-User-Login` is only set by
-`tailscale serve`, which is not used here, so on the loopback bind any process on this Mac can POST
-its own value; that is the same boundary the palette feed has. The `record_all` and body-validation
-gates still apply. On the tailnet bind the identity header is ignored entirely.
+**On loopback the key is the credential and the login names the account.** `tailscale serve` sets
+`Tailscale-User-Login` on what it forwards, but any program on this Mac can also send a request to
+`127.0.0.1:7403` with whatever login it likes, and so can a local web service that forwards requests
+for others. So the loopback bind needs both: the allow-listed login and the shared key from
+`~/.config/talon-phone/key` (see "Tailnet bind" for the file's rules and pairing). A program that can
+read that 0600 file runs as you and could edit the Talon user folder anyway. On the tailnet bind the
+login header is ignored and the key is the whole check. `ListenerApi` without a key provider
+(login only) exists for test harnesses; the Talon glue always passes the key.
 
 ### Failure log
 
@@ -288,16 +329,16 @@ phone_listener: raised RuntimeError
 phone_listener:   dispatch.py:48 in run_scheduled
 ```
 
-| Line                                                     | Means                                                                                                                                    | Reply                       |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `scheduler failed: SchedulerUnavailable`                 | the main-thread hop could not queue the job (the `from` lines name why, e.g. `ResourceClosed`)                                           | `503 scheduler_unavailable` |
-| `runner failed: <Class>`                                 | the service raised on the main thread                                                                                                    | `500 internal`              |
-| `handling at <stage> failed: <Class>`                    | policy code raised; stage is `auth`, `mode`, `read_body`, `validate` or `reply`                                                          | `500 internal`              |
-| `engine feed failed: <Class>`                            | `_on_audio_frame` (or the encoder swap) raised, swallowed by `PhoneReceiver`                                                             | `500 engine_error`          |
-| `live gate failed: <Class>`                              | the gate (`settings`, `speech_system.engine`, `heal`) raised                                                                             | `500 engine_error`          |
-| `runner timed out`                                       | the main thread did not finish in 5 s; the command may still complete                                                                    | `504 timeout`               |
-| `service refused: <code>`                                | `disabled`, `record_all_on`, `no_engine` or `engine_error` came back from the service (no exception); `no_engine` ends with `: <detail>` | `503` / `500`               |
-| `request failed: <Class>` / `connection failed: <Class>` | the HTTP handler raised, or the reply could not be built or written                                                                      | `500 internal` / none       |
+| Line                                                     | Means                                                                                                                                                       | Reply                       |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `scheduler failed: SchedulerUnavailable`                 | the main-thread hop could not queue the job (the `from` lines name why, e.g. `ResourceClosed`)                                                              | `503 scheduler_unavailable` |
+| `runner failed: <Class>`                                 | the service raised on the main thread                                                                                                                       | `500 internal`              |
+| `handling at <stage> failed: <Class>`                    | policy code raised; stage is `auth`, `mode`, `read_body`, `validate` or `reply`                                                                             | `500 internal`              |
+| `engine feed failed: <Class>`                            | `_on_audio_frame` (or the encoder swap) raised, swallowed by `PhoneReceiver`                                                                                | `500 engine_error`          |
+| `live gate failed: <Class>`                              | the gate (`settings`, `speech_system.engine`, `heal`) raised                                                                                                | `500 engine_error`          |
+| `runner timed out`                                       | the main thread did not finish in 5 s; the command may still complete                                                                                       | `504 timeout`               |
+| `service refused: <code>`                                | `disabled`, `record_all_on`, `no_engine` or `engine_error` came back from the service (no exception); `no_engine` and `record_all_on` end with `: <detail>` | `503` / `500`               |
+| `request failed: <Class>` / `connection failed: <Class>` | the HTTP handler raised, or the reply could not be built or written                                                                                         | `500 internal` / none       |
 
 ## Durable delivery (utterance ids)
 
@@ -393,7 +434,7 @@ Asks the table what became of an id. It never touches the engine, the gate or th
 | 3    | rate: 20 per second per server, apart from the POST limit so polling cannot 429 an utterance | `429 rate_limited` + `Retry-After`      |
 | 4    | `<id>` is a usable id (query string ignored)                                                 | `400 bad_utterance_id`                  |
 
-Auth and bind rules are the POST's: the tailnet bind needs `X-Talon-Phone-Key`, the loopback bind needs
+Auth and bind rules are the POST's: both binds need `X-Talon-Phone-Key`, and the loopback bind also needs
 an allowed `Tailscale-User-Login`; a refused request spends none of the rate limit. Any spelling of the
 id finds its entry. Replies:
 
@@ -467,8 +508,9 @@ posts to `http://<that address>:7403/emission`.
   logged, returned in a response or committed. To pair the phone, copy it yourself, e.g.
   `pbcopy < ~/.config/talon-phone/key`. To rotate: delete the file, reload, re-pair. It is read once
   at listener start.
-- **Unchanged.** The 64 KiB body cap, the Python validation in `wire`, the rate limit, `record_all`
-  refusal and the default-off switch all apply on both binds. The tailnet bind is still default off:
+- **Same on both binds.** The 64 KiB body cap, the Python validation in `wire`, the rate limit, the
+  `record_all` rules and the default-off switch. The key file is the same one: loopback needs it too.
+  The bind settles only whether the allow-listed login is also checked. The tailnet bind is still default off:
   `user.phone_receiver_enabled` defaults to `false` and `user.phone_receiver_bind` to `127.0.0.1`.
 
 Checked 2026-10-19 on the real tailnet address (fake engine, no Talon, key file in a temp dir):
@@ -510,7 +552,8 @@ same id, the answer is the replay of the emission's reply and nothing runs twice
 Limits: 1600 samples minimum (100 ms), and the 64 KiB cap means **at most 32768 samples, about 2.05
 s of audio**, so a longer utterance answers `413`. The cap is the brief's hard limit; raise
 `wire.MAX_PAYLOAD_BYTES` for PCM only if longer fallback utterances are needed. `record_all` refuses
-PCM too, since it would write the phone's real audio to `~/.talon/recordings`.
+PCM (`503 record_all_on`), since it would write the phone's real audio to `~/.talon/recordings`; an
+emission still runs then (see "Under `speech.record_all`").
 
 ## Snippets (`POST /snippet`)
 
@@ -537,17 +580,17 @@ fallback was needed. Mode `0644`.
 
 Request, after the same auth, rate, content-length and cap rules as `/emission`:
 
-| Item                     | Rule                                                                                                                                                                          |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Path, method             | `POST /snippet`; `405` otherwise; `404` if the listener has no snippet service                                                                                                |
-| Auth                     | Identical to `/emission`: `X-Talon-Phone-Key` on the tailnet bind, `Tailscale-User-Login` allow-list on loopback; `403 forbidden` before any body is read                     |
-| `Content-Type`           | `audio/flac` (or `audio/x-flac`) stored byte for byte; `audio/wav` (or `x-wav`, `wave`, `vnd.wave`) is converted to FLAC. Else `415` with `want`                              |
-| `Content-Length`         | Required, no chunked. **Cap 1 MiB (1,048,576 bytes)**, against 64 KiB for `/emission`; 30 s of WAV is 960,044 bytes. Over it is `413` and nothing is read                     |
-| Rate                     | 4 per second per server, counted apart from `/emission` and `/metrics`; `429` + `Retry-After`. A retry of a saved upload still spends one                                     |
-| `X-Talon-Utterance-Id`   | **Required**, and the same header, alphabet and table as `/emission` (see "Durable delivery"): a UUID or 16 to 64 hex digits. `400 missing_utterance_id` / `bad_utterance_id` |
-| `X-Talon-Sample-Rate`    | Optional, an integer. Must equal the audio's own rate (16000), else `422 sample_rate_mismatch`. The rate is also read from the audio header                                   |
-| `X-Talon-Content-Sha256` | Optional, 64 hex digits of the request body. A mismatch is `422 checksum_mismatch` and nothing is written                                                                     |
-| `X-Talon-Client-Rtt-Ms`  | Optional, see "Client round trip" below                                                                                                                                       |
+| Item                     | Rule                                                                                                                                                                            |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Path, method             | `POST /snippet`; `405` otherwise; `404` if the listener has no snippet service                                                                                                  |
+| Auth                     | Identical to `/emission`: the shared key in `X-Talon-Phone-Key` on both binds, plus an allow-listed `Tailscale-User-Login` on loopback; `403 forbidden` before any body is read |
+| `Content-Type`           | `audio/flac` (or `audio/x-flac`) stored byte for byte; `audio/wav` (or `x-wav`, `wave`, `vnd.wave`) is converted to FLAC. Else `415` with `want`                                |
+| `Content-Length`         | Required, no chunked. **Cap 1 MiB (1,048,576 bytes)**, against 64 KiB for `/emission`; 30 s of WAV is 960,044 bytes. Over it is `413` and nothing is read                       |
+| Rate                     | 4 per second per server, counted apart from `/emission` and `/metrics`; `429` + `Retry-After`. A retry of a saved upload still spends one                                       |
+| `X-Talon-Utterance-Id`   | **Required**, and the same header, alphabet and table as `/emission` (see "Durable delivery"): a UUID or 16 to 64 hex digits. `400 missing_utterance_id` / `bad_utterance_id`   |
+| `X-Talon-Sample-Rate`    | Optional, an integer. Must equal the audio's own rate (16000), else `422 sample_rate_mismatch`. The rate is also read from the audio header                                     |
+| `X-Talon-Content-Sha256` | Optional, 64 hex digits of the request body. A mismatch is `422 checksum_mismatch` and nothing is written                                                                       |
+| `X-Talon-Client-Rtt-Ms`  | Optional, see "Client round trip" below                                                                                                                                         |
 
 Validation is of headers against the body's own length, not a decode (`audio.py`): FLAC needs
 `fLaC`, a STREAMINFO of 16 kHz, 1 channel, 16 bits and a non-zero total sample count, a frame sync after
@@ -620,12 +663,12 @@ trigger scripts Talon registered for `parrot(<name>)`: the last impl in
 thread in the module's context. The captain's own `.talon` triggers, their tag and mode gating and
 every `user.noise_*` override therefore apply unchanged; this adds no grammar. (Design: the
 2026-10-19 parrot spike, level L2.) It is gated by `user.phone_receiver_enabled` and refused with
-`503 record_all_on` while `speech.record_all` is on, like `/emission`.
+`503 record_all_on` while `speech.record_all` is on, like PCM mode on `/emission`.
 
 | Item    | Rule                                                                                                                                                                                                                                                                 |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Request | `POST /noise`, `Content-Type: application/json`, `Content-Length` required, body at most 1 KiB (`413` above)                                                                                                                                                         |
-| Auth    | As `/emission`: `X-Talon-Phone-Key` on the tailnet bind, `Tailscale-User-Login` allow-list on loopback                                                                                                                                                               |
+| Auth    | As `/emission`: the shared key in `X-Talon-Phone-Key` on both binds, plus an allow-listed `Tailscale-User-Login` on loopback                                                                                                                                         |
 | Id      | `X-Talon-Utterance-Id` **required** (`400 missing_utterance_id`); same table as `/emission`: a repeat replays the stored reply and never runs the trigger again                                                                                                      |
 | Rate    | its own bucket, 20 per second per server (`429 rate_limited`), apart from `/emission`'s                                                                                                                                                                              |
 | Body    | `{v:1, name, edge, power, prob, ts, session, seq}`; `name` is `[A-Za-z0-9][A-Za-z0-9_-]*`, at most 32 chars; `edge` is `start` (default), `repeat` or `stop` and picks the registry key `name`, `name:repeat`, `name:stop`; `prob` is 0 to 1; numbers must be finite |
@@ -706,8 +749,16 @@ is false for an empty set or any difference, and `Report.format()` prints one li
 
 - `python -m pytest .tests/test_phone_snippet.py .tests/test_phone_metrics.py`: audio parsing (synthetic and, where installed, real `flac` / `afconvert` / `sox` output), the recordings writer (atomic, no overwrite, collisions, never lists or reads the folder), the id table, the service, the HTTP rules (auth, caps, rate, content types), the metrics maths and the `/metrics` endpoint. Every folder is a pytest temp dir; no Talon, no key.
 - `python -m pytest .tests/test_phone_listener.py`: policy, malformed bodies, oversize, identity, shared-key
-  auth (wrong, missing, wrong header), bind refusals, key file, content type, real loopback socket, and the harness against a fake engine (including that it flags a phone
-  model that disagrees).
+  auth (wrong, missing, wrong header), key plus login on loopback (a forged login alone is `403`, over a real
+  socket too), bind refusals, key file, content type, real loopback socket, the glue's start (key on loopback,
+  one `pre:phrase` strip registered and replaced on reload, not ready while `speech.record_labels` is on), and
+  the harness against a fake engine (including that it flags a phone model that disagrees). The glue tests
+  replace `keyfile.ensure_key`, so they never touch the real key file.
+- `python -m pytest .tests/test_phone_unrecorded.py`: under `speech.record_all`, against a fake speech system
+  and recorder modeled on Talon's: an injected emission runs its command and writes no audio file; a
+  microphone phrase before and after is still recorded; without the strip the same injection would file a
+  recording of zeros; dispatch on another thread inside the call is covered; the window closes when the engine
+  raises; a strip that is not ready, and PCM mode, are refused before the engine is called.
 - `python -m pytest .tests/test_phone_ledger.py`: the id protocol with fake engines and a fake clock: id
   parsing, dedupe and replay, a duplicate never reaching the executor (also under 10 concurrent POSTs),
   in-flight `409`, retriable vs final refusals, TTL expiry and the cap, restart (`instance` change),
@@ -730,4 +781,4 @@ is false for an empty set or any difference, and `Report.format()` prints one li
 Not run live: the listener was not installed in the live Talon (`~/.talon/user/trillium_talon`), so the
 live `phrase` event's shape through `speech_system.register` and the main-thread hop are covered by
 the lab (private engine) and the stub tests only. See the live test notes above for how to do it with
-`speech.record_all = 0` and `user.command_logger_enabled = 0`.
+`user.command_logger_enabled = 0`.
