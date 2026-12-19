@@ -6,7 +6,10 @@ at start and every `user.parrot_model_poll_seconds` it downloads a new one, chec
 against this Mac's `patterns.json` and `.talon` files, and only then swaps it in and reloads the parrot system.
 `patterns.json` is never written. A model that does not fit is refused with one notification.
 
-`model.pkl` and the old backups are still tracked in git for now; a later change stops tracking them once the trainer serves the installed model. `model.previous.pkl` and `model.json` (loaded id and since when) are ignored by git.
+`model.pkl` is not tracked in git: it comes from the trainer, and a Mac without one fetches the installed model when Talon
+starts. The old backups beside it (`model_backup_2026-01-04.pkl`, `model_backup_2026-01-04_1.pkl`, `october-3.pkl`) are
+not tracked either and stay on disk where they are; git history still has them. `model.previous.pkl` and `model.json`
+(loaded id and since when) are ignored by git too.
 
 Voice: `parrot model` says which model is loaded and since when. `parrot model back` restores `model.previous.pkl`
 and stays on it until the trainer installs a different model.
