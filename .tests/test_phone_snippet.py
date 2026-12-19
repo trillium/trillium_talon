@@ -1767,6 +1767,8 @@ class TestGlueSnippets:
         )
         glue = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(glue)
+        # `start_listener` loads the phone key; the tests must never reach the real one.
+        monkeypatch.setattr(glue.keyfile, "ensure_key", lambda *a, **k: "g" * 43)
         return glue, {n: kw for n, kw in calls}
 
     def test_the_snippet_setting_is_declared_and_off_by_default(self, monkeypatch):
