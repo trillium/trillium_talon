@@ -68,3 +68,6 @@ trillium/plugin/parrot/model.previous.pkl
 trillium/plugin/parrot/model.next.pkl
 trillium/plugin/parrot/model.next.pkl.part
 trillium/plugin/parrot/model.swap.pkl
+
+# Personal details for the `info ...` voice commands (trillium/private_info.py); copy by hand to each Mac
+trillium/info_private.json
