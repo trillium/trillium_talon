@@ -1,4 +1,7 @@
 minimum_pre_commit_version: "4.5.0"
+ci:
+  # Otherwise pre-commit.ci pushes a repo-wide reformat commit onto every PR; the tree is not formatter-clean.
+  autofix_prs: false
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
