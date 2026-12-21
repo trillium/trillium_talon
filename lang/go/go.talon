@@ -26,17 +26,13 @@ settings():
     user.code_protected_variable_formatter = "PRIVATE_CAMEL_CASE"
     user.code_public_variable_formatter = "PRIVATE_CAMEL_CASE"
 
-(variadic | spread): "..."
+variadic | spread: "..."
 declare: " := "
-(channel (receive | send) | op channel): " <- "
+channel (receive | send) | op channel: " <- "
 
-[state] if (err | error):
-    insert("if err != nil {")
-    key("enter")
+[state] if (err | error): user.code_state_if_with_condition("err != nil")
 
-[state] if not (err | error):
-    insert("if err == nil {")
-    key("enter")
+[state] if not (err | error): user.code_state_if_with_condition("err == nil")
 
 cast to <user.code_type>: user.insert_between(user.code_type + "(", ")")
 cast wrap <user.code_type>: user.go_cast_wrap(user.code_type)

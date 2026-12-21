@@ -1,8 +1,8 @@
+from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
-from typing import Callable
 
-from talon import Module, actions
+from talon import Context, Module, actions
 
 mod = Module()
 mod.list("edit_modifier", desc="Modifiers for the edit command")
@@ -41,6 +41,22 @@ def edit_modifier(m) -> EditModifier:
     return EditModifier(type, count=count)
 
 
+dictation_mode_ctx = Context()
+dictation_mode_ctx.matches = r"""
+mode: dictation
+and not mode: command
+"""
+
+
+@dictation_mode_ctx.capture(
+    "user.edit_modifier", rule="<number_small> {user.edit_modifier_repeatable}"
+)
+def dictation_mode_edit_modifier(m) -> EditModifier:
+    count = m.number_small
+    type = m.edit_modifier_repeatable
+    return EditModifier(type, count=count)
+
+
 modifiers = [
     EditModifierCallback("document", actions.edit.select_all),
     EditModifierCallback("paragraph", actions.edit.select_paragraph),
@@ -73,7 +89,7 @@ class Actions:
         """
         count = modifier.count
         modifier_callback = actions.user.get_edit_modifier_callback(modifier)
-        for i in range(1, count + 1):
+        for _ in range(1, count + 1):
             modifier_callback()
 
     def get_edit_modifier_callback(modifier: EditModifier):

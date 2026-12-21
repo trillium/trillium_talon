@@ -1,7 +1,8 @@
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Union
+from typing import Optional, Union
 
-from talon import Module, actions
+from talon import Context, Module, actions
 
 
 @dataclass
@@ -54,6 +55,12 @@ mod.list(
     desc="Edit command actions. Follow an action by an edit modifier to perform the action on the modifier's target.",
 )
 
+dictation_mode_ctx = Context()
+dictation_mode_ctx.matches = r"""
+mode: dictation
+and not mode: command
+"""
+
 
 @mod.capture(rule="{user.edit_action}")
 def edit_simple_action(m) -> EditSimpleAction:
@@ -74,6 +81,12 @@ def edit_format_action(m) -> EditFormatAction:
     rule="<user.edit_simple_action> | <user.edit_wrap_action> | <user.edit_format_action>"
 )
 def edit_action(m) -> EditAction:
+    return m[0]
+
+
+@dictation_mode_ctx.capture("user.edit_action", rule="<user.edit_simple_action>")
+def dictation_mode_edit_action(m) -> EditAction:
+    """Override the capture in dictation mode to leave out wrapping and formatting"""
     return m[0]
 
 
@@ -122,6 +135,6 @@ class Actions:
             case _:
                 raise ValueError(f"Unknown edit action: {action_type}")
 
-    def get_simple_edit_action_callback(action_type: str) -> Callable | None:
+    def get_simple_edit_action_callback(action_type: str) -> Optional[Callable]:
         """Convert a edit action type created from a string into its associated Callback"""
         return simple_action_callbacks.get(action_type)
