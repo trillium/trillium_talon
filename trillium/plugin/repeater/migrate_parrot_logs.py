@@ -26,7 +26,7 @@ BACKUP_DIR = PARROT_RECORDINGS_DIR / "_backup_v1.0"
 def migrate_file(filepath: Path) -> bool:
     """Migrate a single file from v1.0 to v1.1 schema. Returns True if migrated."""
     try:
-        with open(filepath, "r") as f:
+        with open(filepath) as f:
             data = json.load(f)
 
         # Skip if already v1.1 or newer
@@ -93,7 +93,7 @@ def backup_files():
 
     for filepath in PARROT_RECORDINGS_DIR.glob("*.json"):
         try:
-            with open(filepath, "r") as f:
+            with open(filepath) as f:
                 data = json.load(f)
             if data.get("version") == "1.0":
                 backup_path = BACKUP_DIR / filepath.name
@@ -116,7 +116,7 @@ def main():
     v1_files = []
     for f in files:
         try:
-            with open(f, "r") as fp:
+            with open(f) as fp:
                 data = json.load(fp)
             if data.get("version") == "1.0":
                 v1_files.append(f)

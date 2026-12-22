@@ -23,7 +23,7 @@ LOG = "/usr/bin/log"
 EVALUATES = re.compile(
     r"Process (?P<path>.+?) \(PID (?P<pid>\d+)\) evaluates (?P<count>\d+) rights "
     r"with flags [0-9A-Fa-f]+ \(engine (?P<engine>\d+), token \d+\): \((?P<rights>.*)\)",
-    re.S,
+    re.DOTALL,
 )
 MECHANISM = re.compile(
     r"^engine (?P<engine>\d+): running mechanism (?P<mechanism>\S+) \((?P<step>\d+) of (?P<steps>\d+)\)"

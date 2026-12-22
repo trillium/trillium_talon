@@ -5,7 +5,6 @@ Parses the log for errors and warnings from the current startup sequence.
 
 import json
 import re
-import time
 from datetime import datetime
 from pathlib import Path
 

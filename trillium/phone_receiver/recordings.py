@@ -29,8 +29,8 @@ import os
 import re
 import secrets
 import string
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
 
 PREFIX = "phone-snippet"
 EXT = ".flac"

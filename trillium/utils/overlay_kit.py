@@ -5,7 +5,8 @@ DismissibleOverlay provides shared lifecycle: click-outside-dismiss,
 escape key, X close hint, auto-hide timer.
 """
 
-from typing import Callable, Optional
+from collections.abc import Callable
+from typing import Optional
 
 from talon import Context, Module, cron, skia, ui
 from talon.canvas import Canvas, MouseEvent

@@ -49,7 +49,7 @@ import json
 import os
 from datetime import datetime
 
-from talon import Module, actions, app, registry, scope, ui
+from talon import Module, registry, scope, ui
 
 LOG = os.path.expanduser("~/.talon/registry_probe.jsonl")
 

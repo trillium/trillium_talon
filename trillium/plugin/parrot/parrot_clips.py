@@ -519,11 +519,12 @@ class ClipService:
             if self._ev_open:
                 age = now - self._ev_start_t
                 quiet = now - self._ev_last_loud_t
-                if age >= self.EVENT_S - self.PRE_S and (
-                    quiet >= self.QUIET_S or power < self.power_floor
+                if (
+                    age >= self.EVENT_S - self.PRE_S
+                    and (quiet >= self.QUIET_S or power < self.power_floor)
+                    # a long sound: cut it off
+                    or age >= 2 * self.EVENT_S
                 ):
-                    self._close_event(ring)
-                elif age >= 2 * self.EVENT_S:  # a long sound: cut it off
                     self._close_event(ring)
         except Exception:
             log.exception("parrot_clips: tick failed")
@@ -646,13 +647,13 @@ class ClipService:
     def _process(self, job: dict) -> None:
         ring, store = self.ring, self.store
         if ring is None or store is None:
-            return
+            return None
         if job["kind"] == "wrong":
             self._apply_wrong(job["seq"], job["pattern"])
-            return
+            return None
         pcm, start = ring.snapshot(job["end_sample"], job["length"])
         if pcm.shape[0] == 0:
-            return
+            return None
         ident = self._ident(job["wall_time"])
         job = dict(job)
         job["auto_sample"] = self.auto_sample

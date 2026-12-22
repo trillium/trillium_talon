@@ -14,7 +14,7 @@ herdr, so they resolve by cwd to whatever pane currently holds them.
 import json
 import subprocess
 
-from talon import Module, actions
+from talon import Module
 
 from . import reentry_card
 from .click_dictation import arm_click_dictation

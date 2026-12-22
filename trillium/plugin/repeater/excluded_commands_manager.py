@@ -15,7 +15,7 @@ def read_excluded_commands():
     """Read all excluded commands from CSV, preserving descriptions"""
     commands = {}
     try:
-        with open(EXCLUDED_COMMANDS_PATH, "r", encoding="utf-8") as f:
+        with open(EXCLUDED_COMMANDS_PATH, encoding="utf-8") as f:
             reader = csv.reader(f)
             rows = list(reader)
             if len(rows) >= 1:

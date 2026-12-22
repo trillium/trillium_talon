@@ -1,12 +1,7 @@
-import time
-from typing import Any
-
-from talon import Context, Module, actions, app, cron, ctrl, registry, scope, skia, ui
+from talon import Context, Module, actions, cron, ctrl, ui
 from talon.canvas import Canvas, MouseEvent
 from talon.screen import Screen
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.skia.imagefilter import ImageFilter
-from talon.types.point import Point2d
 from talon.ui import Rect
 
 canvas: Canvas = None
@@ -370,10 +365,10 @@ class Actions:
         if foo == "on":
             hex_grid_show()
             return
-        elif foo == "off":
+        if foo == "off":
             hex_grid_hide()
             return
-        elif not canvas:
+        if not canvas:
             hex_grid_show()
         else:
             hex_grid_hide()

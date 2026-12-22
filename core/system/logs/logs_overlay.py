@@ -9,7 +9,7 @@ from talon.skia.canvas import Canvas as SkiaCanvas
 from ....trillium.utils.overlay_kit import (
     DismissibleOverlay,  # 4 dots: logs -> system -> core -> trillium_talon
 )
-from .logs_data import MAX_ROWS, LogEntry, filter_entries, parse_talon_log
+from .logs_data import LogEntry, filter_entries, parse_talon_log
 from .logs_draw import draw_detail_panel, draw_panel
 
 # ── Log file path ──
@@ -34,7 +34,7 @@ _detail_on_hide_callback = None
 def _load_ignore_patterns():
     global _ignore_patterns
     try:
-        with open(_IGNORE_PATH, "r") as f:
+        with open(_IGNORE_PATH) as f:
             _ignore_patterns = json.load(f)
     except (OSError, json.JSONDecodeError):
         _ignore_patterns = []
@@ -60,7 +60,7 @@ def gather():
         level_min=_filter_level,
         category=_filter_category,
         search=_filter_search,
-        ignore_patterns=_ignore_patterns if _ignore_patterns else None,
+        ignore_patterns=_ignore_patterns or None,
     )
 
 

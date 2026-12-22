@@ -107,6 +107,6 @@ class Actions:
         cmd = _get_current_command()
         if cmd:
             print(f"[{TAG}] Current: {cmd}")
-            actions.user.notify(f"Current config logged to Talon console", duration=2)
+            actions.user.notify("Current config logged to Talon console", duration=2)
         else:
             actions.user.notify("Could not read display config", level=2, duration=3)

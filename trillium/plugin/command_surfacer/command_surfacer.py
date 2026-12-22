@@ -5,7 +5,7 @@ with one-line descriptions. Rotates every 45 seconds, auto-hides
 after 15 seconds, voice-controlled.
 """
 
-from talon import Context, Module, actions, app, cron, registry, scope, settings
+from talon import Context, Module, app, cron, registry, scope, settings
 
 from .command_surfacer_canvas import CommandSurfacerCanvas
 from .command_surfacer_state import CommandSurfacerState

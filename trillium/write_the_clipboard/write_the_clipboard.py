@@ -1,4 +1,4 @@
-from talon import Context, Module, actions, app, clip, settings
+from talon import Context, Module, actions, clip
 
 mod = Module()
 ctx = Context()

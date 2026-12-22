@@ -2,14 +2,15 @@ import json
 import logging
 import os
 import time
+from collections.abc import Callable
 from copy import copy
 from dataclasses import dataclass
 
 # from talon_init import TALON_HOME
 from pathlib import Path
-from typing import Callable, Optional, Sequence
+from typing import Optional
 
-from talon import Module, actions, events, resource
+from talon import events, resource
 from talon.debug import log_exception
 from talon.experimental.parrot import ParrotDelegate, ParrotFrame, ParrotSystem
 
@@ -337,7 +338,7 @@ class Delegate(ParrotDelegate):
             f"[parrot] apply_patterns called. classes={classes}, patterns_to_validate={len(patterns_to_validate)}"
         )
         if classes is None:
-            logging.info(f"[parrot] apply_patterns skipped - no classes set yet")
+            logging.info("[parrot] apply_patterns skipped - no classes set yet")
             return
         # discard invalid patterns
         invalid_patterns: set[str] = set()
@@ -398,8 +399,7 @@ class Delegate(ParrotDelegate):
         # If no noises are active - skip all noise recognition and save some CPU
         if len(thresholds) == 0:
             return inactive_power_threshold
-        else:
-            return min(thresholds)
+        return min(thresholds)
 
     def throttle_patterns(self, throttles_s: dict[str, float], current_time: float):
         """Throttles the given pattern names until the matching milliseconds are passed"""
@@ -511,6 +511,6 @@ def on_pattern(f):
         patterns = json.load(f)
         logging.info(f"[parrot] Loaded patterns: {list(patterns.keys())}")
         parrot_delegate.set_patterns(patterns)
-        logging.info(f"[parrot] Patterns set successfully")
+        logging.info("[parrot] Patterns set successfully")
     except Exception:
         log_exception(f"[parrot] invalid pattern file: {pattern_path}")

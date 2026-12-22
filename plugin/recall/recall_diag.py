@@ -5,8 +5,6 @@ Remove this file when debugging is complete.
 """
 
 from talon import Module, ui
-from talon.canvas import Canvas
-from talon.ui import Rect
 
 from .recall_overlay_shared import _get_saved_windows
 

@@ -11,7 +11,7 @@ Voice surface (see scope_support.talon):
     "scope support hide"     -> hide overlay
 """
 
-from talon import Context, Module, actions, app, cron, skia, ui
+from talon import Context, Module, actions, cron, skia, ui
 from talon.canvas import Canvas
 from talon.screen import Screen
 from talon.skia.canvas import Canvas as SkiaCanvas

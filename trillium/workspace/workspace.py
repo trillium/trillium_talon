@@ -9,10 +9,9 @@ Voice commands open workspaces via `code <path>`.
 """
 
 import json
-import re
 import sqlite3
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -40,7 +39,7 @@ def _load_registry():
     global _registry
     if REGISTRY_FILE.exists():
         try:
-            with open(REGISTRY_FILE, "r") as f:
+            with open(REGISTRY_FILE) as f:
                 _registry = json.load(f)
             # Ensure both keys exist
             _registry.setdefault("workspaces", {})
@@ -80,7 +79,7 @@ def _editor():
 
 
 def _now_iso():
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _name_from_path(path_str: str) -> str:

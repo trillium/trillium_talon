@@ -14,7 +14,6 @@ import time
 from talon import cron, ui
 from talon.canvas import Canvas
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 from .recall_overlay_draw import draw_persistent
 from .recall_overlay_shared import _get_saved_windows

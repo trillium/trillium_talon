@@ -1,4 +1,4 @@
-from talon import Context, actions, ctrl, mac
+from talon import Context, ctrl
 from talon.mac import ui
 
 ctx = Context()

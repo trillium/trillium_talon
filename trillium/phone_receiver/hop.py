@@ -10,8 +10,9 @@ and every `cron.after` raises `ResourceClosed` (seen live: every request was `50
 Scheduling inside a context the module owns does not depend on how the worker was started.
 """
 
+from collections.abc import Callable
 from contextlib import AbstractContextManager
-from typing import Callable, Protocol
+from typing import Protocol
 
 Job = Callable[[], None]
 

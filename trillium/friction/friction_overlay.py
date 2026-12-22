@@ -4,7 +4,7 @@ Displays a panel with the scope label, growing list of dictated lines,
 and hint commands at the bottom. Non-interactive (doesn't block mouse).
 """
 
-from talon import cron, skia, ui
+from talon import skia, ui
 from talon.canvas import Canvas
 from talon.screen import Screen
 from talon.skia.canvas import Canvas as SkiaCanvas

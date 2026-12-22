@@ -9,10 +9,10 @@ import json
 import os
 import subprocess
 import sys as _sys
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 
-from talon import Context, Module, actions, cron
+from talon import Context, Module, cron
 
 from ...utils.overlay_selector import letter_to_index, shape_to_index
 from . import speak_history_overlay as overlay
@@ -64,7 +64,7 @@ def _relative_time(iso_str: str) -> str:
     """Format an ISO timestamp as a relative time string."""
     try:
         dt = datetime.fromisoformat(iso_str.replace("Z", "+00:00"))
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         delta = now - dt
         seconds = int(delta.total_seconds())
         if seconds < 60:

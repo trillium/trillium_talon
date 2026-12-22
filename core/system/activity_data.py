@@ -40,10 +40,9 @@ def _human_mem(rss_kb: int) -> str:
     """Convert RSS in KB to human-readable string."""
     if rss_kb >= 1048576:
         return f"{rss_kb / 1048576:.1f}G"
-    elif rss_kb >= 1024:
+    if rss_kb >= 1024:
         return f"{rss_kb / 1024:.0f}M"
-    else:
-        return f"{rss_kb}K"
+    return f"{rss_kb}K"
 
 
 def _get_listening_ports() -> dict[int, list[int]]:

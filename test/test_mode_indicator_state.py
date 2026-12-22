@@ -44,7 +44,7 @@ def test_default_state_file_not_under_talon_dir(monkeypatch):
     spec.loader.exec_module(mod)
     assert Path.home() / ".talon" not in mod.STATE_FILE.parents
     assert (
-        mod.STATE_FILE == Path.home() / ".cache" / "talon" / "mode_indicator_state.json"
+        Path.home() / ".cache" / "talon" / "mode_indicator_state.json" == mod.STATE_FILE
     )
 
 

@@ -97,9 +97,7 @@ def _get_excluded_mics() -> list[str]:
     for m in all_mics:
         if m in _ALWAYS_EXCLUDED:
             continue
-        if m in _dynamic_exclusions:
-            result.append(m)
-        elif any(sub in m for sub in excluded_subs):
+        if m in _dynamic_exclusions or any(sub in m for sub in excluded_subs):
             result.append(m)
     return result
 

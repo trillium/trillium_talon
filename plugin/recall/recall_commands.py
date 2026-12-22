@@ -7,7 +7,7 @@ Stateless utilities for:
 - Polling a terminal until ready, then typing a command
 """
 
-from talon import actions, cron, ui
+from talon import actions, ui
 
 from .recall_state import ctx
 

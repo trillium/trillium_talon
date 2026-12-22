@@ -125,7 +125,7 @@ def short_age(seconds):
 def load(path=HISTORY_FILE):
     """History list from disk; [] when missing or unreadable."""
     try:
-        with open(path, "r") as f:
+        with open(path) as f:
             data = json.load(f)
         return [r for r in data if isinstance(r, dict) and r.get("url")]
     except (OSError, ValueError, TypeError):

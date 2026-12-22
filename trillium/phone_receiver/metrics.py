@@ -29,9 +29,10 @@ import math
 import threading
 import time
 from collections import Counter, deque
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any, Callable, Iterable
+from datetime import UTC, datetime
+from typing import Any
 
 EMISSION = "emission"
 SNIPPET = "snippet"
@@ -134,9 +135,7 @@ def _stats(samples: list[Sample]) -> dict[str, Any]:
 
 
 def _hour_label(hour: int) -> str:
-    return datetime.fromtimestamp(hour * 3600, timezone.utc).strftime(
-        "%Y-%m-%dT%H:00:00Z"
-    )
+    return datetime.fromtimestamp(hour * 3600, UTC).strftime("%Y-%m-%dT%H:00:00Z")
 
 
 def _hours(
@@ -196,9 +195,9 @@ class Metrics:
             rejected = self._rtt_rejected
         out: dict[str, Any] = {
             "ok": True,
-            "generated_at": datetime.fromtimestamp(
-                self._clock(), timezone.utc
-            ).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "generated_at": datetime.fromtimestamp(self._clock(), UTC).strftime(
+                "%Y-%m-%dT%H:%M:%SZ"
+            ),
             "window": self._window,
             "client_rtt_rejected": rejected,
         }

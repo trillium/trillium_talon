@@ -17,7 +17,7 @@ import json
 import re
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -28,7 +28,7 @@ LOCAL_TZ = ZoneInfo("America/Los_Angeles")
 
 # Matches "Your subscription will be canceled on Jun 14, 2026."
 CANCEL_RE = re.compile(
-    r"Your subscription will be canceled on " r"([A-Z][a-z]+) (\d{1,2}), (\d{4})"
+    r"Your subscription will be canceled on ([A-Z][a-z]+) (\d{1,2}), (\d{4})"
 )
 
 MONTHS = {
@@ -114,7 +114,7 @@ def main() -> int:
     ends_at = parse_cancel_date(text)
     raw_match = CANCEL_RE.search(text)
     payload = {
-        "checked_at": datetime.now(timezone.utc).isoformat(),
+        "checked_at": datetime.now(UTC).isoformat(),
         "ends_at": ends_at,
         "raw_text": raw_match.group(0) if raw_match else None,
     }

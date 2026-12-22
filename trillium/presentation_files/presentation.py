@@ -1,11 +1,6 @@
-import os
-import shlex
-import subprocess
 import time
-from pathlib import Path
 
-import talon
-from talon import Context, Module, actions, app, fs, imgui, ui
+from talon import Module, actions, ui
 
 mod = Module()
 

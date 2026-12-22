@@ -48,7 +48,7 @@ def _helix_get(endpoint: str, params: dict = None) -> dict:
         if not new_token:
             print("Twitch Helix: token refresh failed")
             return {}
-        bearer = new_token[6:] if new_token.startswith("oauth:") else new_token
+        bearer = new_token.removeprefix("oauth:")
         headers["Authorization"] = f"Bearer {bearer}"
         data = http_request(url, headers=headers)
 
@@ -78,7 +78,7 @@ def _helix_patch(endpoint: str, data: dict) -> dict:
         new_token = refresh_oauth_token()
         if not new_token:
             return {}
-        bearer = new_token[6:] if new_token.startswith("oauth:") else new_token
+        bearer = new_token.removeprefix("oauth:")
         headers["Authorization"] = f"Bearer {bearer}"
         result = http_request(url, headers=headers, method="PATCH", data=body)
 

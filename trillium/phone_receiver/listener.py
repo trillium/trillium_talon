@@ -36,9 +36,10 @@ import json
 import queue
 import threading
 import time
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from typing import Any, BinaryIO, Callable, Iterable, Mapping, Protocol
+from typing import Any, BinaryIO, Protocol
 
 from ..palette_feed.dispatch import DispatchTimeout
 from ..palette_feed.limits import (

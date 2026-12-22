@@ -11,7 +11,7 @@ Usage from other modules:
     actions.user.show_follow_on_hints("destroy", "the deleted text here")
 """
 
-from talon import Module, actions, cron, skia, ui
+from talon import Module, cron, skia, ui
 from talon.canvas import Canvas
 from talon.screen import Screen
 from talon.skia.canvas import Canvas as SkiaCanvas

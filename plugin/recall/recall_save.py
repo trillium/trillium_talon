@@ -6,10 +6,9 @@ plus the archive_window and cleanup_closed_windows helpers.
 import subprocess
 import time
 
-from talon import actions, ui
+from talon import ui
 
 from . import recall_overlay, recall_state
-from .recall_commands import find_window_by_id
 from .recall_overlay_persistent import refresh_click_canvases
 from .recall_state import (
     archived_windows,

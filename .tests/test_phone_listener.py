@@ -30,13 +30,11 @@ from trillium.phone_receiver import (
     parity,
     wire,
 )
-from trillium.phone_receiver.encoder import PhoneEncoder
 from trillium.phone_receiver.live import LiveInstall, NoEngine, active_engine
 from trillium.phone_receiver.service import (
     UNREADABLE,
     PhoneService,
     PhraseTap,
-    Reply,
 )
 
 LOGIN = "trillium@example.com"

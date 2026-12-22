@@ -19,13 +19,13 @@ def say_background_process(text):
             ["/Users/trilliumsmith/bashrc_dir/public/SAY", text], start_new_session=True
         )
         _say_processes.append(proc)
-    except FileNotFoundError as e:
+    except FileNotFoundError:
         try:
             proc = subprocess.Popen(["say", text], start_new_session=True)
             _say_processes.append(proc)
-        except Exception as e2:
+        except Exception:
             return
-    except Exception as e:
+    except Exception:
         return
 
     # Instead of starting a thread every time, use a timer to periodically clean up

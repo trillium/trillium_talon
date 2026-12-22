@@ -14,7 +14,7 @@ import os
 import re
 import subprocess
 
-from talon import Context, actions, app, cron
+from talon import Context, app, cron
 
 ctx = Context()
 ctx.matches = r"os: linux"

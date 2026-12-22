@@ -86,7 +86,7 @@ def parse_validate(buf: bytes) -> Emission:
         raise WireError("bad_frame_count", str(T))
     if not math.isfinite(ts) or ts < 0:
         raise WireError("bad_ts", repr(ts))
-    if T != frames_for(n_pcm):
+    if frames_for(n_pcm) != T:
         raise WireError(
             "frame_mismatch", f"T={T} n_pcm={n_pcm} want {frames_for(n_pcm)}"
         )
@@ -130,7 +130,7 @@ def validate_array(a, n_pcm: int | None = None) -> np.ndarray:
     T = a.shape[0]
     if not 1 <= T <= MAX_FRAMES:
         raise WireError("bad_frame_count", str(T))
-    if n_pcm is not None and T != frames_for(n_pcm):
+    if n_pcm is not None and frames_for(n_pcm) != T:
         raise WireError(
             "frame_mismatch", f"T={T} n_pcm={n_pcm} want {frames_for(n_pcm)}"
         )

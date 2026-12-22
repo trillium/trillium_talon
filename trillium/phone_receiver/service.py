@@ -10,8 +10,9 @@ outcome (`kind`, `status`, `why`, `commands`) is read from that same `phrase` ev
 
 import threading
 import time
+from collections.abc import Callable
 from contextlib import contextmanager
-from typing import Any, Callable, NamedTuple
+from typing import Any, NamedTuple
 
 from .live import LiveInstall
 from .receiver import Result

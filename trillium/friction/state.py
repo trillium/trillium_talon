@@ -31,7 +31,7 @@ def save_last_issue_id(issue_id: str):
     print(f"[friction] Saving last issue ID: {issue_id} to {FRICTION_STATE_FILE}")
     try:
         FRICTION_STATE_FILE.write_text(json.dumps({"last_issue_id": issue_id}))
-        print(f"[friction] Saved successfully")
+        print("[friction] Saved successfully")
     except Exception as e:
         print(f"[friction] Failed to save: {e}")
 

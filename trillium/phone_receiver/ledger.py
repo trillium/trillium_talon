@@ -24,8 +24,9 @@ import secrets
 import threading
 import time
 from collections import OrderedDict
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 ID_HEADER = "x-talon-utterance-id"
 REPLAYED_HEADER = "X-Talon-Replayed"

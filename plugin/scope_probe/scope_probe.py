@@ -61,7 +61,7 @@ import os
 import uuid
 from datetime import datetime
 
-from talon import Module, actions, app, cron, scope, speech_system, ui
+from talon import Module, actions, app, cron, scope, speech_system
 
 LOG = os.path.expanduser("~/.talon/scope_probe.jsonl")
 PHRASE_LOG = os.path.expanduser("~/.talon/scope_probe.phrases.jsonl")

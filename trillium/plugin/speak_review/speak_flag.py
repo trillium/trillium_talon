@@ -18,7 +18,7 @@ import tempfile
 import threading
 from pathlib import Path
 
-from talon import Module, actions
+from talon import Module
 
 mod = Module()
 
@@ -109,7 +109,7 @@ def _load_existing_rewrites() -> dict[str, str]:
     if not REWRITES_FILE.exists():
         return {}
     try:
-        with open(REWRITES_FILE, "r") as f:
+        with open(REWRITES_FILE) as f:
             data = json.load(f)
         result = {}
         for section in ("pronunciation", "phrase_rewrites"):

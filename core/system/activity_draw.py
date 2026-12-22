@@ -56,7 +56,7 @@ PORT_COL_W = 120
 def cpu_color(cpu: float) -> str:
     if cpu >= 50:
         return CPU_HIGH_COLOR
-    elif cpu >= 15:
+    if cpu >= 15:
         return CPU_MED_COLOR
     return TEXT_COLOR
 
@@ -64,7 +64,7 @@ def cpu_color(cpu: float) -> str:
 def mem_color(mem_rss: int) -> str:
     if mem_rss >= 2_000_000:  # 2GB+
         return MEM_HIGH_COLOR
-    elif mem_rss >= 500_000:  # 500MB+
+    if mem_rss >= 500_000:  # 500MB+
         return MEM_MED_COLOR
     return TEXT_COLOR
 

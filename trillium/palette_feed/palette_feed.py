@@ -21,7 +21,7 @@ from talon import Module, actions, app, cron, registry, scope, settings, speech_
 from . import auth, options, server
 from .api import Config, PaletteApi
 from .auth import find_repo_root
-from .dispatch import DispatchTimeout, run_scheduled
+from .dispatch import run_scheduled
 from .limits import RateLimiter
 from .serialize import RawImpl, impl_to_raw, serialize_commands, serialize_state
 from .simparse import NoMatch

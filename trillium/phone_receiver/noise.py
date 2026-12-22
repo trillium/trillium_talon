@@ -28,7 +28,8 @@ import re
 import threading
 import time
 from collections import OrderedDict
-from typing import Any, Callable, NamedTuple, Sequence
+from collections.abc import Callable, Sequence
+from typing import Any, NamedTuple
 
 PATH = "/noise"
 MAX_BODY_BYTES = 1024

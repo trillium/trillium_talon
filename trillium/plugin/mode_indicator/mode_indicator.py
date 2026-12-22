@@ -1,6 +1,3 @@
-import json
-from pathlib import Path
-
 try:
     import skia as _skia_raw  # PathBuilder is not re-exported by talon.skia
 except ImportError:  # test stubs / older Talon: fall back to talon.skia.Path
@@ -192,14 +189,13 @@ def get_mode_color() -> str:
     mode = _state["mode"]
     if mode == "sleep":
         return settings.get("user.mode_indicator_color_sleep")
-    elif mode == "dictation":
+    if mode == "dictation":
         return settings.get("user.mode_indicator_color_dictation")
-    elif mode == "mixed":
+    if mode == "mixed":
         return settings.get("user.mode_indicator_color_mixed")
-    elif mode == "command":
+    if mode == "command":
         return settings.get("user.mode_indicator_color_command")
-    else:
-        return settings.get("user.mode_indicator_color_other")
+    return settings.get("user.mode_indicator_color_other")
 
 
 def get_bar_color() -> str:

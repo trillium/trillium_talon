@@ -1,10 +1,6 @@
-import math
 import subprocess
-import threading
-import time
-from typing import Optional
 
-from talon import Context, Module, actions, app, cron, imgui
+from talon import Context, Module, actions, app, imgui
 
 # [
 #     'None',

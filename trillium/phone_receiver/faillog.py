@@ -10,7 +10,8 @@ audio, and the phrase only ever as a length. Lines are prefixed `phone_listener:
 
 import os
 import traceback
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 PREFIX = "phone_listener:"
 MAX_FRAMES = 12  # innermost frames kept per exception

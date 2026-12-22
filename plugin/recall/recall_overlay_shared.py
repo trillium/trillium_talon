@@ -2,9 +2,7 @@
 Recall Overlay Shared - Imports, constants, and utilities shared by all overlay submodules.
 """
 
-from talon import skia, ui
-from talon.canvas import Canvas
-from talon.screen import Screen
+from talon import skia
 from talon.skia.canvas import Canvas as SkiaCanvas
 from talon.ui import Rect
 

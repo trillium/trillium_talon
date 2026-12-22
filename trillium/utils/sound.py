@@ -42,7 +42,7 @@ def play(path, ignore_missing_file=True):
     elif ignore_missing_file:
         LOGGER.error(f'`safe_play_sound`: file not found: "{path}".')
     else:
-        raise IOError(f'Could not find sound file: "{path}"')
+        raise OSError(f'Could not find sound file: "{path}"')
 
 
 # Some convenience methods to abstract the specific sound choice and make

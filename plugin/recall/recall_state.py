@@ -89,7 +89,7 @@ def load_saved_windows():
     global saved_windows, archived_windows, _persistent_highlight_enabled
     if STORAGE_FILE.exists():
         try:
-            with open(STORAGE_FILE, "r") as f:
+            with open(STORAGE_FILE) as f:
                 data = json.load(f)
             # Archive lives under "_archive" key, everything else is active
             archived_windows.clear()
@@ -155,7 +155,7 @@ def _cancel_pending():
 # call load_saved_windows() again with actions available.
 try:
     if STORAGE_FILE.exists():
-        with open(STORAGE_FILE, "r") as f:
+        with open(STORAGE_FILE) as f:
             _init_data = json.load(f)
         _init_settings = _init_data.pop("_settings", {})
         _persistent_highlight_enabled = _init_settings.get(

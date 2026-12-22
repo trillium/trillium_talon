@@ -29,7 +29,7 @@ def _load() -> list[dict]:
     if not DATA_FILE.exists():
         return []
     try:
-        with open(DATA_FILE, "r") as f:
+        with open(DATA_FILE) as f:
             data = json.load(f)
         if isinstance(data, list):
             return data

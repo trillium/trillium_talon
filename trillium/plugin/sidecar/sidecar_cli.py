@@ -10,8 +10,9 @@ import logging
 import os
 import subprocess
 import threading
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Optional
 
 log = logging.getLogger("sidecar")
 
@@ -74,10 +75,34 @@ _FOOTER = {
 }
 
 # Spoken alphabet words, as bound by <user.letter>.
-LETTER_WORDS = (
-    "air bat cap drum each fine gust harp sit jury crunch look made near odd "
-    "pit quench red sun trap urge vest whale plex yank zip"
-).split()
+LETTER_WORDS = [
+    "air",
+    "bat",
+    "cap",
+    "drum",
+    "each",
+    "fine",
+    "gust",
+    "harp",
+    "sit",
+    "jury",
+    "crunch",
+    "look",
+    "made",
+    "near",
+    "odd",
+    "pit",
+    "quench",
+    "red",
+    "sun",
+    "trap",
+    "urge",
+    "vest",
+    "whale",
+    "plex",
+    "yank",
+    "zip",
+]
 
 
 def footer_text(kind: str, count: int) -> str:

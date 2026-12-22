@@ -3,7 +3,8 @@
 import threading
 import time
 from collections import deque
-from typing import BinaryIO, Callable
+from collections.abc import Callable
+from typing import BinaryIO
 
 
 class BodyError(Exception):

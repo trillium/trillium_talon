@@ -1,6 +1,6 @@
 import time
 
-from talon import Context, Module, actions, clip
+from talon import Context, Module, actions
 
 mod = Module()
 ctx = Context()

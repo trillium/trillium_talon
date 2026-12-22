@@ -10,7 +10,7 @@ window ids, so windows are only a fallback.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 # quota-axi provider id -> short panel label, in display order. ChatGPT Plus is
 # reported under the Codex CLI's provider id.
@@ -100,14 +100,14 @@ def parse_iso(value):
         dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
         return None
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 def format_reset(resets_at, now=None) -> str:
     """Time until `resets_at` as '3d4h' or '5h12m'; '' when unknown, '0h' once past."""
     if resets_at is None:
         return ""
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     secs = int((resets_at - now).total_seconds())
     if secs <= 0:
         return "0h"
@@ -286,7 +286,7 @@ def parse_remote(raw, now=None) -> Row:
     row.label = REMOTE_LABEL
     made = parse_iso(raw.get("generatedAt")) if isinstance(raw, dict) else None
     if made is not None:
-        now = now or datetime.now(timezone.utc)
+        now = now or datetime.now(UTC)
         row.age = max(0.0, (now - made).total_seconds())
         if row.age > REMOTE_STALE_AFTER:
             row.stale = True
@@ -322,7 +322,7 @@ def build_cells(rows, wanted, now, last_ok, interval, failed=False) -> list[Cell
             value, sub, color, frac = "—", row.note, GRAY, None
         else:
             value, color, frac = f"{row.percent}%", row.color, row.percent / 100.0
-            sub = format_reset(row.resets_at, datetime.fromtimestamp(now, timezone.utc))
+            sub = format_reset(row.resets_at, datetime.fromtimestamp(now, UTC))
         if stale_run:
             sub = f"stale {format_age(age)}"
         elif failed:

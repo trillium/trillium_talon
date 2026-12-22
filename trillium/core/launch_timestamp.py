@@ -3,7 +3,6 @@ Write a timestamp file on Talon launch.
 Used by restart scripts to detect when Talon has fully started.
 """
 
-import os
 import time
 from pathlib import Path
 

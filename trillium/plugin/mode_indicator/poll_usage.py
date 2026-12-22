@@ -11,7 +11,7 @@ import os
 import subprocess
 import time
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 STATE_FILE = Path(
@@ -65,7 +65,7 @@ def format_remaining(resets_at):
         return ""
     try:
         reset_dt = datetime.fromisoformat(resets_at.replace("Z", "+00:00"))
-        secs = int((reset_dt - datetime.now(timezone.utc)).total_seconds())
+        secs = int((reset_dt - datetime.now(UTC)).total_seconds())
         if secs <= 0:
             return "0h"
         d, rem = divmod(secs, 86400)
@@ -82,7 +82,7 @@ def cycles_remaining(resets_at):
         return ""
     try:
         reset_dt = datetime.fromisoformat(resets_at.replace("Z", "+00:00"))
-        secs = (reset_dt - datetime.now(timezone.utc)).total_seconds()
+        secs = (reset_dt - datetime.now(UTC)).total_seconds()
         if secs <= 0:
             return "0c"
         return f"{int(secs / 3600 / 5)}c"
@@ -95,7 +95,7 @@ def estimate_runway(current_7d):
     if not LOG_FILE.exists():
         return ""
     try:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         rows = list(csv.DictReader(LOG_FILE.open()))
         # Rolling 1-hour window
         recent = []
@@ -138,7 +138,7 @@ def log_usage(usage):
             writer.writeheader()
         writer.writerow(
             {
-                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
                 "five_hour_util": usage["five_hour"]["utilization"],
                 "five_hour_resets_at": usage["five_hour"].get("resets_at", ""),
                 "seven_day_util": usage["seven_day"]["utilization"],

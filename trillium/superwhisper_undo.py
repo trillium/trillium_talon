@@ -68,7 +68,7 @@ def _read_result(epoch: int) -> str | None:
     if not meta_path.exists():
         return None
     try:
-        with open(meta_path, "r") as f:
+        with open(meta_path) as f:
             data = json.load(f)
     except (json.JSONDecodeError, OSError):
         # meta.json may be mid-write; a later fs event will re-trigger us.

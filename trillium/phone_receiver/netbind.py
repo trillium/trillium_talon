@@ -11,8 +11,8 @@ import ipaddress
 import os
 import shutil
 import subprocess
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from typing import Callable, Iterable
 
 LOOPBACK = ipaddress.IPv4Address("127.0.0.1")
 TAILNET = ipaddress.IPv4Network("100.64.0.0/10")
