@@ -134,7 +134,9 @@ def test_practice_shows_the_batch_count_when_it_ends(practicing):
     practicing.Actions.parrot_practice("kitty_cmere_tongue_click")
     batch = practicing.service.last_practice[0]
     assert practicing.said == ["practice: make the kitty sound for 60 s"]
-    practicing.service.practice_counts[batch] = 7  # the worker's tally, tested with the clips
+    practicing.service.practice_counts[batch] = (
+        7  # the worker's tally, tested with the clips
+    )
     practicing.pass_time(62.5)
     assert practicing.said[-1] == "practice: kept 7 kitty clips"
 
