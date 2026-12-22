@@ -438,6 +438,7 @@ class ClipService:
         if not enabled:
             self.enabled = False
             self.ring = None  # RAM released; the kill switch also forgets audio
+            self._teach_until = 0.0  # turning back on must not resume a batch
             self._stop_sender()
             return
         if (

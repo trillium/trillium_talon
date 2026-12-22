@@ -10,6 +10,7 @@ mode: sleep
 and tag: user.parrot_on
 and not tag: user.pondering
 and not tag: user.deep_sleep
+and not tag: user.parrot_practicing
 and tag: user.sleep_cmere_relaunches_pondering
 -
 

@@ -21,7 +21,12 @@ Tests: `.tests/test_parrot_clips.py`, `.tests/test_parrot_clips_send.py`.
   pattern's name as written in `fired` (e.g. `kitty-cmere`; the last command-sound fire when several fired; talking's `suppress_clicks` is ignored). Works while the event is
   still open. The trainer files a confirmed false fire with the negatives.
 - **`parrot teach new`** keeps every sound event in the next `user.parrot_clips_teach_seconds` (60) as one unnamed batch
-  (`kind: "teach"`, `batch`, files under `teach/<batch>/`), to be named on the trainer's review page.
+  (`kind: "teach"`, `batch`, files under `teach/<batch>/`), to be named on the trainer's review page. While the batch is
+  open the sounds run none of their actions (no repeat, no pondering): the tag `user.parrot_practicing` switches off
+  `parrot.talon` and the two `repeater_sleep*.talon` files, and detection goes on, so clips still record what fired. The tag
+  clears 2 s after the minute, when a sound begun inside it can no longer fire, or with clips off. A new file with
+  `parrot(...)` lines needs `and not tag: user.parrot_practicing` too. Talon's built-in pop noise is not a parrot pattern and
+  is not switched off.
 - `parrot clips off` / `parrot clips on`, or `user.parrot_clips_enabled`, is the kill switch. Off frees the ring.
 
 ## Store: `~/.talon/parrot_clips/` (`user.parrot_clips_dir`)

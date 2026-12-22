@@ -78,6 +78,11 @@ mod.setting(
     desc="How long 'parrot teach new' keeps every sound as one batch",
 )
 
+mod.tag(
+    "parrot_practicing",
+    desc="A 'parrot teach new' batch is open: sounds are recorded but run no action",
+)
+
 mod.list(
     "parrot_missed_sound",
     desc="Spoken sound names -> parrot model labels (clip folder names)",
@@ -118,6 +123,7 @@ DEFAULTS = {
 _configured = [False]  # True once every setting was read for real
 _hooked = [False]
 _retries = [0]
+_quiet_job = [None]  # the timer that lets the sounds run their actions again
 
 
 def _get(name: str):
@@ -158,6 +164,30 @@ def apply_settings(*_args) -> None:
     except Exception:
         _configured[0] = False
         logging.exception("[parrot_clips] configure failed")
+    if not service.enabled:
+        _give_sounds_back()
+
+
+def _give_sounds_back() -> None:
+    job, _quiet_job[0] = _quiet_job[0], None
+    if job is not None:
+        cron.cancel(job)
+    ctx.tags = []
+
+
+def _only_record_sounds(seconds: float) -> None:
+    """Sounds made in the next `seconds` run no action. A click would otherwise repeat the
+    phrase that opened the batch, and so open another one."""
+
+    def over() -> None:
+        _quiet_job[0] = None
+        ctx.tags = []
+
+    _give_sounds_back()
+    ctx.tags = ["user.parrot_practicing"]
+    # A sound begun in the last moment belongs to the batch and can fire until its clip is cut off.
+    wait_ms = int((seconds + 2 * service.EVENT_S) * 1000)
+    _quiet_job[0] = cron.after(f"{wait_ms}ms", over)
 
 
 def ensure_configured() -> None:
@@ -239,6 +269,7 @@ class Actions:
             actions.user.notify("parrot clips are off", 1)
             return
         service.start_teach()
+        _only_record_sounds(service.teach_seconds)
         seconds = int(_get("user.parrot_clips_teach_seconds"))
         actions.user.notify(f"teaching: make the new sound for {seconds} s", 1)
 
