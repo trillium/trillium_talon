@@ -22,7 +22,7 @@ LOG = "/usr/bin/log"
 
 EVALUATES = re.compile(
     r"Process (?P<path>.+?) \(PID (?P<pid>\d+)\) evaluates (?P<count>\d+) rights "
-    r"with flags [0-9A-Fa-f]+ \(engine (?P<engine>\d+), token \d+\): \((?P<rights>.*)\)",
+    + r"with flags [0-9A-Fa-f]+ \(engine (?P<engine>\d+), token \d+\): \((?P<rights>.*)\)",
     re.DOTALL,
 )
 MECHANISM = re.compile(
@@ -30,7 +30,7 @@ MECHANISM = re.compile(
 )
 OUTCOME = re.compile(
     r"^(?P<outcome>Succeeded authorizing|Failed to authorize|Sandbox denied authorizing) "
-    r"right '(?P<right>[^']+)' by client '(?P<client>[^']+)' \[(?P<pid>\d+)\]"
+    + r"right '(?P<right>[^']+)' by client '(?P<client>[^']+)' \[(?P<pid>\d+)\]"
 )
 ENGINE_AT_END = re.compile(r"\(engine (?P<engine>\d+)\)\s*$")
 _RIGHT = re.compile(r'"([^"]+)"')

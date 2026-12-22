@@ -59,7 +59,7 @@ def test_every_setting_the_feed_reads_is_declared(declared):
     _, by_name = declared
     assert set(by_name) == set(EXPECTED), (
         "options reads "
-        f"{sorted(options.SETTINGS)}; palette_feed.py declares {sorted(by_name)}"
+        + f"{sorted(options.SETTINGS)}; palette_feed.py declares {sorted(by_name)}"
     )
 
 

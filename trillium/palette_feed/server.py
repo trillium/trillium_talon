@@ -116,8 +116,8 @@ def start(
     """
     if not allow_non_loopback and not is_loopback(host):
         raise ValueError(
-            f"palette feed binds loopback only, pass allow_non_loopback=True for "
-            f"{host!r}"
+            "palette feed binds loopback only, pass allow_non_loopback=True for "
+            + f"{host!r}"
         )
     server = PaletteHTTPServer((host, port), make_handler(api))
     thread = threading.Thread(

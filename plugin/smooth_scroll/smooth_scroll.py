@@ -163,7 +163,7 @@ def stats() -> dict:
 def _summary() -> str:
     return (
         f"distance {_get('pixels')}px x {_get('frames')} frames, "
-        f"glide decay {float(_get('decay')):.2f}, event every {_get('frame_ms')}ms"
+        + f"glide decay {float(_get('decay')):.2f}, event every {_get('frame_ms')}ms"
     )
 
 

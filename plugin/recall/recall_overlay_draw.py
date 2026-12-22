@@ -80,11 +80,11 @@ def _draw_pill(
     # SVG path instead.
     path = skia.Path.from_svg(
         f"M {pill_x} {pill_y + rad} "
-        f"A {rad} {rad} 0 0 1 {pill_x + rad} {pill_y} "
-        f"L {pill_x + pill_w - rad} {pill_y} "
-        f"A {rad} {rad} 0 0 1 {pill_x + pill_w} {pill_y + rad} "
-        f"L {pill_x + pill_w} {pill_y + pill_h} "
-        f"L {pill_x} {pill_y + pill_h} Z"
+        + f"A {rad} {rad} 0 0 1 {pill_x + rad} {pill_y} "
+        + f"L {pill_x + pill_w - rad} {pill_y} "
+        + f"A {rad} {rad} 0 0 1 {pill_x + pill_w} {pill_y + rad} "
+        + f"L {pill_x + pill_w} {pill_y + pill_h} "
+        + f"L {pill_x} {pill_y + pill_h} Z"
     )
     c.draw_path(path)
 

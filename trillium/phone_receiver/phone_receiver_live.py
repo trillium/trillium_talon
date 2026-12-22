@@ -65,31 +65,31 @@ mod.setting(
     type=bool,
     default=False,
     desc="If true, user.phone_receiver_handle feeds a phone-computed acoustic emission "
-    "to the live speech engine in place of its encoder. Off by default; refused while "
-    "speech.record_all is on.",
+    + "to the live speech engine in place of its encoder. Off by default; refused while "
+    + "speech.record_all is on.",
 )
 mod.setting(
     "phone_receiver_mode",
     type=str,
     default=listener.MODE_EMISSION,
     desc="Body the phone listener accepts on POST /emission: 'emission' (a TPE1 packed "
-    "acoustic emission, the engine's encoder is replaced) or 'pcm' (16 kHz mono PCM16, "
-    "the engine runs its own frontend and acoustic model). Takes effect on the next request.",
+    + "acoustic emission, the engine's encoder is replaced) or 'pcm' (16 kHz mono PCM16, "
+    + "the engine runs its own frontend and acoustic model). Takes effect on the next request.",
 )
 mod.setting(
     "phone_receiver_allowed_logins",
     type=str,
     default="",
     desc="Comma or space separated Tailscale logins (the Tailscale-User-Login header) "
-    "allowed to POST to the phone listener. Empty denies everyone; there is no wildcard.",
+    + "allowed to POST to the phone listener. Empty denies everyone; there is no wildcard.",
 )
 mod.setting(
     "phone_receiver_bind",
     type=str,
     default=DEFAULT_BIND,
     desc="Address the phone listener binds: 127.0.0.1 (default, identity-header auth) or this "
-    "Mac's tailnet address from `tailscale ip -4` (shared-secret auth, plain HTTP over the "
-    "tailnet). Anything else is refused and the listener stays off. Read at start or reload.",
+    + "Mac's tailnet address from `tailscale ip -4` (shared-secret auth, plain HTTP over the "
+    + "tailnet). Anything else is refused and the listener stays off. Read at start or reload.",
 )
 
 mod.setting(
@@ -97,8 +97,8 @@ mod.setting(
     type=bool,
     default=False,
     desc="If true (and the listener is on), POST /snippet saves an uploaded 16 kHz mono "
-    "FLAC/WAV as a new phone-snippet-<8>.flac in Talon's recordings folder. Off by default. "
-    "Read per request.",
+    + "FLAC/WAV as a new phone-snippet-<8>.flac in Talon's recordings folder. Off by default. "
+    + "Read per request.",
 )
 
 MODE_SETTING = "user.phone_receiver_mode"
@@ -254,14 +254,14 @@ def start_listener():
     except (OSError, netbind.BindError) as exc:
         print(
             f"phone_listener: cannot bind {plan.host}:{listener.DEFAULT_PORT}: "
-            f"{getattr(exc, 'strerror', None) or exc}"
+            + f"{getattr(exc, 'strerror', None) or exc}"
         )
         return
     _holder.metrics_job = cron.interval(METRICS_LOG_INTERVAL, _log_metrics)
     print(
         f"phone_listener: listening on {plan.host}:{listener.DEFAULT_PORT} "
-        f"({'tailnet, key auth' if plan.tailnet else 'loopback, identity auth'}; "
-        f"mode {settings.get(MODE_SETTING)})"
+        + f"({'tailnet, key auth' if plan.tailnet else 'loopback, identity auth'}; "
+        + f"mode {settings.get(MODE_SETTING)})"
     )
 
 

@@ -46,7 +46,7 @@ mod.setting(
     type=bool,
     default=False,
     desc="If true, Talon offers to type your saved password into each sudo or keychain prompt, after your consent "
-    "(turned on in sudo_grantor_on.talon)",
+    + "(turned on in sudo_grantor_on.talon)",
 )
 mod.setting(
     "sudo_grantor_post_to_app",
@@ -256,7 +256,7 @@ class Actions:
             return
         first = password_dialog.ask(
             "Type your Mac password. Talon keeps it encrypted by this Mac's Secure Enclave; "
-            "each grant asks for your Touch ID."
+            + "each grant asks for your Touch ID."
         )
         if not first:
             actions.user.notify("Grantor: password not saved", 5, 4)

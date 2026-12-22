@@ -37,22 +37,22 @@ mod.setting(
     type=str,
     default=options.DEFAULT_BIND,
     desc="Address the palette feed HTTP server binds. 127.0.0.1 is loopback only; "
-    "0.0.0.0 or this host's tailnet address publishes it to the network.",
+    + "0.0.0.0 or this host's tailnet address publishes it to the network.",
 )
 mod.setting(
     "palette_feed_open_reads",
     type=bool,
     default=options.DEFAULT_OPEN_READS,
     desc="If true, GET /, /state, /commands and /lists/<name> answer without a bearer "
-    "token. POST /execute is unaffected.",
+    + "token. POST /execute is unaffected.",
 )
 mod.setting(
     "palette_feed_open_execute",
     type=bool,
     default=options.DEFAULT_OPEN_EXECUTE,
     desc="If true, POST /execute runs a phrase without a bearer token: with the feed "
-    "published on the tailnet, any device on the network that can reach the bind can "
-    "run Talon commands. Off by default.",
+    + "published on the tailnet, any device on the network that can reach the bind can "
+    + "run Talon commands. Off by default.",
 )
 
 PORT = server.DEFAULT_PORT
@@ -154,7 +154,7 @@ def start_server():
         # thing between a network peer and voice control of this machine.
         print(
             "palette_feed: WARNING /execute is open: any device that can reach "
-            f"{opts.bind}:{PORT} can run Talon commands"
+            + f"{opts.bind}:{PORT} can run Talon commands"
         )
     api = PaletteApi(
         plan.token,
@@ -175,7 +175,7 @@ def start_server():
         return
     print(
         f"palette_feed: listening on {opts.bind}:{PORT} "
-        f"({opts.describe()}, {_execution_note(opts.open_execute, plan)})"
+        + f"({opts.describe()}, {_execution_note(opts.open_execute, plan)})"
     )
 
 

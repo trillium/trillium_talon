@@ -380,7 +380,7 @@ def test_runner_real_child_process_does_not_block_tick(tmp_path):
     script = tmp_path / "fake-quota"
     script.write_text(
         f"#!{sys.executable}\nimport time\ntime.sleep(0.3)\n"
-        "print('{\"providers\": []}')\n"
+        + "print('{\"providers\": []}')\n"
     )
     script.chmod(script.stat().st_mode | stat.S_IEXEC)
     r = qr.QuotaRunner(tool=str(script), tmp_dir=str(tmp_path))

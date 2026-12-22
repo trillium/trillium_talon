@@ -240,6 +240,6 @@ class Metrics:
             )
             parts.append(
                 f"{kind} {st['n']} req ({statuses}) {lat}, "
-                f"in {st['bytes_in']} B out {st['bytes_out']} B"
+                + f"in {st['bytes_in']} B out {st['bytes_out']} B"
             )
         return "metrics: " + " | ".join(parts) if parts else None

@@ -20,8 +20,8 @@ MAX_PHRASE_LEN = 200
 MAX_ID_LEN = 64
 ENGINE_INACTIVE_HINT = (
     "Talon's speech engine is not running on this machine, so it cannot run commands "
-    "from here. Start or attach the speech engine in Talon (check the Talon menu, "
-    "Speech Recognition), then tap again. Searching the command list still works."
+    + "from here. Start or attach the speech engine in Talon (check the Talon menu, "
+    + "Speech Recognition), then tap again. Searching the command list still works."
 )
 _LIST_NAME = re.compile(r"^[A-Za-z0-9_.]{1,100}$")
 

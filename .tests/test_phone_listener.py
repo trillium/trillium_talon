@@ -520,7 +520,7 @@ class TestNoEngine:
         assert (r.status, r.body["error"]) == (503, "no_engine")
         assert r.body["detail"] == (
             "DragonEngine(dragon) cannot take injected audio: "
-            "it has no lock, encoder, _on_audio_frame"
+            + "it has no lock, encoder, _on_audio_frame"
         )
 
     def test_a_usable_engine_has_no_detail_and_serves(self):
@@ -1650,7 +1650,7 @@ class TestFailureLog:
         text = "\n".join(lines)
         assert lines[0].startswith(
             "phone_listener: scheduler failed: "
-            "trillium.phone_receiver.hop.SchedulerUnavailable (mode emission, "
+            + "trillium.phone_receiver.hop.SchedulerUnavailable (mode emission, "
         )
         assert "from RuntimeError" in text
         assert self.SECRET not in text and self.LOGKEY not in text

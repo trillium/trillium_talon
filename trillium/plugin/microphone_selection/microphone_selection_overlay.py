@@ -18,8 +18,8 @@ mod.setting(
     default="",
     desc=(
         "Comma-separated list of microphone names to hide from the "
-        "mic selection overlay. Substring matching is used, so "
-        "'BlackHole' will exclude 'BlackHole 2ch' and 'BlackHole 16ch'."
+        + "mic selection overlay. Substring matching is used, so "
+        + "'BlackHole' will exclude 'BlackHole 2ch' and 'BlackHole 16ch'."
     ),
 )
 

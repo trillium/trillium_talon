@@ -48,7 +48,7 @@ def keychain_set(service: str, value: str):
     lines = [
         f"delete-generic-password -s {_security_quote(service)} -a {account}",
         f"add-generic-password -a {account} -s {_security_quote(service)}"
-        f" -w {_security_quote(value)}",
+        + f" -w {_security_quote(value)}",
     ]
     if any(len(line) > _SECURITY_MAX_LINE for line in lines):
         raise ValueError("keychain value too long for security -i")

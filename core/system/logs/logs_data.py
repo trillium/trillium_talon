@@ -15,8 +15,8 @@ from dataclasses import dataclass, field
 
 _TIMESTAMP_RE = re.compile(
     r"^(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d{3})\s+"
-    r"(DEBUG|IO|WARNING|ERROR)\s+"
-    r"(.*)"
+    + r"(DEBUG|IO|WARNING|ERROR)\s+"
+    + r"(.*)"
 )
 
 _CATEGORY_RE = re.compile(r"^\[([^\]]+)\]\s*(.*)")

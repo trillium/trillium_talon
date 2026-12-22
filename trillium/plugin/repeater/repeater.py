@@ -63,7 +63,7 @@ class Actions:
         actions.user.boolean_print(
             "repeater",
             f"Set next repeat action: {namespace}.{action_name}({args}) "
-            f"debounce_s={override_repeat_debounce_s}",
+            + f"debounce_s={override_repeat_debounce_s}",
         )
 
     def set_next_opposite_action(
@@ -94,7 +94,7 @@ class Actions:
         actions.user.boolean_print(
             "repeater",
             f"Set next opposite action: {namespace}.{action_name}({args}) "
-            f"debounce_s={override_opposite_debounce_s}",
+            + f"debounce_s={override_opposite_debounce_s}",
         )
 
     def clear_repeat_overrides():

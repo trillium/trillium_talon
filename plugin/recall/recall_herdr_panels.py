@@ -127,7 +127,7 @@ def resolve_for_window(info, name=""):
         # under ~/code): render nothing rather than the wrong tab.
         print(
             f"[recall_herdr_panels] ambiguous match for {name or 'window'}: "
-            f"{len(winners)} panes across {len(tabs)} tabs, declining"
+            + f"{len(winners)} panes across {len(tabs)} tabs, declining"
         )
         return None
     match = winners[0]

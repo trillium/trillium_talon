@@ -54,8 +54,8 @@ KEYS_PY_MAIN = (
 )
 CSV = (
     b"Command trigger,Description\r\n"
-    b"<user.raw_prose>,Raw dictation from engine\r\n"
-    b"{user.prose_formatter} <user.prose>,Formatted prose commands\r\n"
+    + b"<user.raw_prose>,Raw dictation from engine\r\n"
+    + b"{user.prose_formatter} <user.prose>,Formatted prose commands\r\n"
 )
 CSV_ROW = b"<user.special_key>,Special key must not become the repeat/reverse target so click arms dictation\r\n"
 CSV_MAIN = (

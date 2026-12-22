@@ -114,12 +114,12 @@ def on_ready():
         fs.watch(str(RECORDINGS_DIR), _on_recordings_change)
         print(
             f"[superwhisper_undo] Ready - watching {RECORDINGS_DIR} "
-            f"(baseline recording {_last_consumed_epoch})"
+            + f"(baseline recording {_last_consumed_epoch})"
         )
     else:
         print(
             f"[superwhisper_undo] recordings dir not found ({RECORDINGS_DIR}); "
-            "SuperWhisper undo inactive"
+            + "SuperWhisper undo inactive"
         )
 
 

@@ -274,16 +274,16 @@ class TestRunScheduled:
 
 SIM_SIMPLE = (
     '[1] "playback now"\n'
-    "   path: user/most_recent_command_playback/most_recent_command_playback.talon\n"
-    '   rule: "playback now"'
+    + "   path: user/most_recent_command_playback/most_recent_command_playback.talon\n"
+    + '   rule: "playback now"'
 )
 SIM_CAPTURE = (
     '[1] "word hello"\n'
-    "   path: user/trillium_talon/core/text/text.talon\n"
-    '   rule: "{user.word_formatter} <user.word>"\n'
-    "   [1] {user.word_formatter} word\n"
-    "   [2] <user.word> hello\n"
-    "     [1] <word> hello"
+    + "   path: user/trillium_talon/core/text/text.talon\n"
+    + '   rule: "{user.word_formatter} <user.word>"\n'
+    + "   [1] {user.word_formatter} word\n"
+    + "   [2] <user.word> hello\n"
+    + "     [1] <word> hello"
 )
 
 
