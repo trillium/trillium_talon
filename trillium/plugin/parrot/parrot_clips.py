@@ -34,7 +34,11 @@ SOURCE_DIR = "_source"  # untouched source windows, mirrors the sound folders
 META_DIR = "_meta"  # sidecar JSON, one per clip
 UNLABELED = "unlabeled"
 TEACH_DIR = "teach"  # sounds made during "parrot teach new", one folder per batch
+PRACTICE_DIR = "practice"  # "parrot practice <sound>", one folder per batch, so a batch can be discarded
+OUTBOX_DIR = "_outbox"  # records sent without audio, kept apart so the clip caps cannot drop them unsent
 NEAR_MISS_PROBABILITY = 0.2
+SUPPRESS_PATTERN = "suppress_clicks"  # the one pattern that is not a command: it fires on talking
+FIRED_AUDIO_PER_DAY = 30  # per pattern; later fires reach the trainer as a sidecar alone, so its count stays exact
 EVENT_PAD_MS = 30  # room each side of a sound event in a clip
 
 
@@ -239,6 +243,8 @@ class ClipStore:
             folder = AUTO_DIR
         elif kind == "teach":
             folder = f"{TEACH_DIR}/{job['batch']}"
+        elif kind == "practice":
+            folder = f"{PRACTICE_DIR}/{job['batch']}"
         else:
             folder = sound
         source_rel = f"{SOURCE_DIR}/{folder}/{ident}.wav"
@@ -265,10 +271,17 @@ class ClipStore:
         fired = sorted(job.get("fired", ()))
         suppressed = job.get("suppressed", {})
         near_miss = kind == "auto" and is_near_miss(probs, fired, suppressed)
-        upload = {"missed": "missed", "teach": "teach"}.get(kind)
+        upload = {"missed": "missed", "teach": "teach", "practice": "practice"}.get(
+            kind
+        )
+        sidecar_only = False
+        commands = [name for name in fired if name != SUPPRESS_PATTERN]
         if kind == "auto":
             if near_miss:
                 upload = "near_miss"
+            elif commands:
+                upload = "fired"
+                sidecar_only = not self._take_fired_audio(commands, job["wall_time"])
             elif not fired and in_sample(ident, job.get("auto_sample", 0.0)):
                 upload = (
                     "sample"  # the everyday negative pool: talking, typing, room noise
@@ -299,8 +312,72 @@ class ClipStore:
             "batch": job.get("batch"),
             "upload": upload,  # why the sender sends it; None = stays on this Mac
         }
+        if sidecar_only:
+            meta["sidecar_only"] = True
+        if job.get("discarded"):
+            meta.update(discarded=True, upload=None)
         _write_json(self.root / META_DIR / f"{ident}.json", meta)
+        if sidecar_only:
+            self._hold(meta)
         return meta
+
+    def _take_fired_audio(self, patterns: list, wall: float) -> bool:
+        """Count this clip against today's audio allowance; False when a pattern has used its share.
+
+        The tally is its own file because pruning deletes clips long before the day is over.
+        """
+        path = self.root / "_fired_audio.json"
+        day = datetime.fromtimestamp(wall).strftime("%Y-%m-%d")
+        try:
+            tally = json.loads(path.read_text())
+        except (OSError, ValueError):
+            tally = {}
+        if tally.get("day") != day:
+            tally = {"day": day, "counts": {}}
+            self._prune_outbox(wall)
+        counts = tally["counts"]
+        if any(counts.get(name, 0) >= FIRED_AUDIO_PER_DAY for name in patterns):
+            return False
+        for name in patterns:
+            counts[name] = counts.get(name, 0) + 1
+        _write_json(path, tally)
+        return True
+
+    def _hold(self, record: dict) -> None:
+        """Queue a record that goes without audio, until the trainer says it takes those."""
+        _write_json(self.root / OUTBOX_DIR / f"{record['id']}.json", record)
+
+    def _prune_outbox(self, now: float) -> None:
+        for p in (self.root / OUTBOX_DIR).glob("*.json"):
+            try:
+                if now - p.stat().st_mtime > self.max_age_s:
+                    p.unlink()
+            except OSError:
+                pass
+
+    def discard_batch(self, batch: str, sound: str, wall: float) -> None:
+        """Mark a practice batch as not to be used, here and in a record for the trainer."""
+        meta_dir = self.root / META_DIR
+        for mp in meta_dir.glob("*.json") if meta_dir.is_dir() else []:
+            try:
+                meta = json.loads(mp.read_text())
+            except (OSError, ValueError):
+                continue
+            if meta.get("batch") == batch:
+                self.update_meta(meta["id"], discarded=True)
+        self._hold(
+            {
+                "id": f"{batch}-discard",
+                "kind": "discard",
+                "batch": batch,
+                "intended": sound,
+                "timestamp": wall,
+                # the fields the trainer requires of every sidecar
+                "power": 0,
+                "probabilities": [],
+                "fired": [],
+            }
+        )
 
     def _update_meta(self, ident: str, **fields) -> None:
         p = self.root / META_DIR / f"{ident}.json"
@@ -398,6 +475,7 @@ class ClipService:
         self._ev_first_sample = 0  # start of the chunk the event opened in
         self._ev_last_loud_sample = 0
         self._ev_batch: Optional[str] = None
+        self._ev_sound: Optional[str] = None  # set only in a practice batch
         self.last_fired: Optional[dict] = (
             None  # {"seq", "pattern"}; replaced whole, read by "parrot wrong"
         )
@@ -405,6 +483,10 @@ class ClipService:
         self.teach_seconds = 60.0
         self._teach_until = 0.0
         self._teach_batch: Optional[str] = None
+        self._teach_sound: Optional[str] = None
+        self.last_practice: Optional[tuple] = None  # (batch, sound)
+        self.practice_counts: dict = {}  # batch -> clips saved, written by the worker
+        self._discarded: set = set()
         self.sender = None
         self.sender_factory = None  # tests swap in a fake; default is ClipSender
         self._clip_by_seq: dict = {}  # fired event -> saved clip id; outlives _recent
@@ -509,9 +591,9 @@ class ClipService:
                     self._ev_suppressed = {}
                     self._ev_seq += 1
                     self._ev_first_sample = ring.total - ring.last_n
-                    self._ev_batch = (
-                        self._teach_batch if now < self._teach_until else None
-                    )
+                    teaching = now < self._teach_until
+                    self._ev_batch = self._teach_batch if teaching else None
+                    self._ev_sound = self._teach_sound if teaching else None
                 self._ev_last_loud_t = now
                 self._ev_last_loud_sample = ring.total
             if self._ev_open:
@@ -558,9 +640,14 @@ class ClipService:
         end = self._ev_start_sample + int(
             (self.EVENT_S - self.PRE_S) * ring.sample_rate
         )
+        batch, sound = self._ev_batch, self._ev_sound
+        if sound and SUPPRESS_PATTERN in self._ev_fired:
+            batch = sound = None  # talking: an ordinary clip, not a labeled one
+        kind = "auto" if not batch else "practice" if sound else "teach"
         job = {
-            "kind": "teach" if self._ev_batch else "auto",
-            "batch": self._ev_batch,
+            "kind": kind,
+            "batch": batch,
+            "intended": sound,
             "seq": self._ev_seq,
             "ev_start": self._ev_first_sample,
             "ev_end": self._ev_last_loud_sample,
@@ -612,12 +699,45 @@ class ClipService:
         """'parrot teach new': every sound in the next teach_seconds is one unnamed batch."""
         if not self.enabled:
             return False
-        now = self._clock()
-        self._teach_batch = "batch-" + datetime.fromtimestamp(self._wall()).strftime(
-            "%Y%m%d-%H%M%S"
-        )
-        self._teach_until = now + self.teach_seconds
+        self._start_batch("batch", None)
         return True
+
+    def _start_batch(self, prefix: str, sound: Optional[str]) -> str:
+        stamp = datetime.fromtimestamp(self._wall()).strftime("%Y%m%d-%H%M%S")
+        self._teach_batch = f"{prefix}-{stamp}"
+        self._teach_sound = sound
+        self._teach_until = self._clock() + self.teach_seconds
+        return self._teach_batch
+
+    def start_practice(self, sound: str) -> Optional[str]:
+        """'parrot practice <sound>': a teach batch whose label is already known. Returns its id."""
+        if not self.enabled:
+            return None
+        batch = self._start_batch("practice", sound)
+        self.last_practice = (batch, sound)
+        return batch
+
+    def stop_practice(self) -> Optional[tuple]:
+        """End the running practice batch. Returns (batch, sound), None when none is running."""
+        if not self._teach_sound or self._clock() >= self._teach_until:
+            return None
+        self._teach_until = 0.0
+        self._ev_batch = self._ev_sound = None  # an open event is the command itself
+        return self.last_practice
+
+    def discard_practice(self) -> Optional[tuple]:
+        """Mark the last practice batch as not to be used. Returns (batch, sound)."""
+        last = self.last_practice
+        if not self.enabled or last is None:
+            return None
+        self.stop_practice()
+        batch, sound = last
+        job = {"kind": "discard", "batch": batch, "intended": sound}
+        if not self._submit({**job, "wall_time": self._wall()}):
+            return None
+        self._discarded.add(batch)
+        self.last_practice = None
+        return last
 
     # ---- worker thread ----
     def _run(self) -> None:
@@ -649,12 +769,18 @@ class ClipService:
         if job["kind"] == "wrong":
             self._apply_wrong(job["seq"], job["pattern"])
             return None
+        if job["kind"] == "discard":
+            store.discard_batch(job["batch"], job["intended"], job["wall_time"])
+            if self.sender is not None:
+                self.sender.wake()
+            return None
         pcm, start = ring.snapshot(job["end_sample"], job["length"])
         if pcm.shape[0] == 0:
             return None
         ident = self._ident(job["wall_time"])
         job = dict(job)
         job["auto_sample"] = self.auto_sample
+        job["discarded"] = job.get("batch") in self._discarded
         end = start + pcm.shape[0]
         sr = ring.sample_rate
         if job["kind"] == "missed":
@@ -694,7 +820,10 @@ class ClipService:
                     linked_clip=ident,
                 )
         meta = store.save(job, pcm, sr, ident)
-        if job["kind"] in ("auto", "teach"):
+        if job["kind"] == "practice":
+            batch = job["batch"]
+            self.practice_counts[batch] = self.practice_counts.get(batch, 0) + 1
+        if job["kind"] in ("auto", "teach", "practice"):
             self._recent.append(
                 {
                     "id": ident,

@@ -82,6 +82,7 @@ class Trainer:
 
     def __init__(self, status=202):
         self.status = status
+        self.health = {"ok": True}  # today's trainer says nothing about sidecar_only
         self.got = []
         outer = self
 
@@ -104,6 +105,13 @@ class Trainer:
                 self.send_response(st)
                 self.send_header("Content-Length", "0")
                 self.end_headers()
+
+            def do_GET(self):
+                raw = json.dumps(outer.health).encode()
+                self.send_response(200 if self.path == "/health" else 404)
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
 
             def log_message(self, *a):
                 pass
@@ -277,10 +285,7 @@ def test_server_error_keeps_the_clip_for_a_later_pass(clips, send, svc, trainer)
     assert sender.run_once() and metas(svc)[ident]["sent_at"]
 
 
-def test_ordinary_clips_that_fired_or_are_unsampled_are_never_sent(
-    clips, send, svc, trainer
-):
-    event(svc, {"lip_pop": 0.99}, fired={"lip-pop"})
+def test_unsampled_ordinary_clips_are_never_sent(clips, send, svc, trainer):
     event(svc, {"background_noise_talking": 0.9})  # sampling is off
     sender = send.ClipSender(svc.store, trainer.url)
     assert sender.run_once() and trainer.got == []
@@ -308,3 +313,68 @@ def test_service_starts_a_sender_only_with_a_trainer_url(clips, svc):
     assert svc.sender is first and first.store is svc.store  # same uploader, new store
     svc.configure(enabled=False, root=root)
     assert svc.sender is None
+
+
+def thirty_one_fires(svc):
+    for _ in range(31):
+        event(svc, {"lip_pop": 0.99}, fired={"lip-pop"})
+    return sorted(metas(svc))
+
+
+def test_a_sidecar_alone_waits_until_health_says_the_trainer_takes_it(
+    clips, send, svc, trainer
+):
+    """Intent: today's trainer would refuse a sidecar alone for good, so it is held."""
+    idents = thirty_one_fires(svc)
+    now = [0.0]
+    sender = send.ClipSender(svc.store, trainer.url, clock=lambda: now[0])
+    assert sender.run_once()
+    assert [g["json"]["sidecar"]["id"] for g in trainer.got] == idents[:30]
+    assert all("window_wav" in g["json"] for g in trainer.got)
+    assert "rejected_plain" not in metas(svc)[idents[30]]
+
+    trainer.health = {"ok": True, "sidecar_only": True}
+    now[0] = 601.0  # past the ten minutes before the trainer is asked again
+    assert sender.run_once()
+    last = trainer.got[30]["json"]
+    assert set(last) == {"sidecar"}
+    assert last["sidecar"]["id"] == idents[30] and last["sidecar"]["sidecar_only"]
+    assert metas(svc)[idents[30]]["sent_at"]
+    assert sender.run_once() and len(trainer.got) == 31
+
+
+def test_a_held_sidecar_outlives_the_clip_count_cap(clips, send, svc, trainer):
+    """Intent: the trainer's count stays exact although the store rolls over."""
+    idents = thirty_one_fires(svc)
+    svc.store.max_clips = 0
+    svc.store.prune()
+    assert metas(svc) == {}
+    trainer.health = {"sidecar_only": True}
+    assert send.ClipSender(svc.store, trainer.url).run_once()
+    assert [g["json"]["sidecar"]["id"] for g in trainer.got] == [idents[30]]
+
+
+def test_discard_keeps_unsent_practice_clips_home_and_tells_the_trainer(
+    clips, send, svc, trainer
+):
+    """Intent: "parrot practice discard" marks the batch unused and tells the trainer."""
+    _play(svc, np.zeros(SR, dtype=np.float32), 0.0)
+    batch = svc.start_practice("lip_pop")
+    event(svc, {"lip_pop": 0.99})
+    svc.discard_practice()
+    svc.drain()
+    sender = send.ClipSender(svc.store, trainer.url)
+    assert sender.run_once() and trainer.got == []
+
+    trainer.health = {"sidecar_only": True}
+    sender = send.ClipSender(svc.store, trainer.url)
+    assert sender.run_once()
+    (got,) = trainer.got
+    record = got["json"]["sidecar"]
+    assert set(got["json"]) == {"sidecar"}
+    assert (record["id"], record["kind"], record["batch"], record["intended"]) == (
+        f"{batch}-discard",
+        "discard",
+        batch,
+        "lip_pop",
+    )

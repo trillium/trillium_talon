@@ -480,12 +480,89 @@ def test_teach_new_keeps_each_sound_in_the_window_as_one_batch(clips, tmp_path):
     assert ms[0]["segment_wav"].startswith(f"teach/{ms[0]['batch']}/")
 
 
-def test_ordinary_auto_clips_are_sampled_but_fired_ones_are_not(clips, tmp_path):
+def test_fired_clips_upload_as_fired_and_ordinary_ones_as_samples(clips, tmp_path):
+    """Intent: fired clips must reach the trainer; talking alone is not a fired sound."""
     svc = make_service(clips, tmp_path, auto_sample=1.0)
     sound_event(svc, {"background_noise_talking": 0.9})
     sound_event(svc, {"lip_pop": 0.99}, fired={"lip-pop"})
+    sound_event(svc, {"background_noise_talking": 0.999}, fired={"suppress_clicks"})
     by_fired = {tuple(m["fired"]): m["upload"] for m in metas(tmp_path)}
-    assert by_fired == {(): "sample", ("lip-pop",): None}
+    assert by_fired == {
+        (): "sample",
+        ("lip-pop",): "fired",
+        ("suppress_clicks",): None,
+    }
+
+
+def test_each_pattern_sends_audio_for_30_fired_clips_a_day(clips, tmp_path):
+    """Intent: up to 30 clips per sound per day carry audio, later ones the sidecar alone."""
+    svc = make_service(clips, tmp_path)
+    for _ in range(31):
+        sound_event(svc, {"lip_pop": 0.99}, fired={"lip-pop"})
+    sound_event(svc, {"alviolar_tongue_click": 0.99}, fired={"tongue-click"})
+    ms = sorted(metas(tmp_path), key=lambda m: m["id"])
+    assert {m["upload"] for m in ms} == {"fired"}
+    assert [bool(m.get("sidecar_only")) for m in ms] == [False] * 30 + [True, False]
+    held = [p.stem for p in (tmp_path / "pc" / "_outbox").glob("*.json")]
+    assert held == [ms[30]["id"]]
+
+    svc.t[0] += 86400
+    sound_event(svc, {"lip_pop": 0.99}, fired={"lip-pop"})
+    newest = max(metas(tmp_path), key=lambda m: m["id"])
+    assert not newest.get("sidecar_only")
+
+
+def test_practice_labels_each_sound_and_leaves_talking_out(clips, tmp_path):
+    """Intent: "parrot practice <sound>" keeps labeled clips, without suppress_clicks events."""
+    svc = make_service(clips, tmp_path, teach_seconds=20.0)
+    play(svc, np.zeros(SR, dtype=np.float32))
+    batch = svc.start_practice("lip_pop")
+    sound_event(svc, {"lip_pop": 0.99}, fired={"lip-pop"})
+    sound_event(svc, {"background_noise_talking": 0.999}, fired={"suppress_clicks"})
+    sound_event(svc, {"silence": 0.9})
+    play(svc, np.zeros(SR * 20, dtype=np.float32))  # the time limit
+    sound_event(svc, {"lip_pop": 0.99})
+    ms = sorted(metas(tmp_path), key=lambda m: m["id"])
+    assert [m["kind"] for m in ms] == ["practice", "auto", "practice", "auto"]
+    first = ms[0]
+    assert (first["intended"], first["label"], first["batch"]) == (
+        "lip_pop",
+        "lip_pop",
+        batch,
+    )
+    assert first["upload"] == "practice" and "sidecar_only" not in first
+    assert first["segment_wav"].startswith(f"practice/{batch}/")
+    assert ms[1]["batch"] is None and ms[1]["intended"] is None
+    assert svc.practice_counts == {batch: 2}
+
+
+def test_practice_stop_ends_the_batch_and_discard_marks_it(clips, tmp_path):
+    """Intent: "parrot practice stop" ends early; "discard" marks the last batch unused."""
+    svc = make_service(clips, tmp_path)
+    play(svc, np.zeros(SR, dtype=np.float32))
+    batch = svc.start_practice("hiss_sound")
+    sound_event(svc, {"hiss_sound": 0.99})
+    assert svc.stop_practice() == (batch, "hiss_sound")
+    assert svc.stop_practice() is None
+    sound_event(svc, {"hiss_sound": 0.99})
+    assert svc.discard_practice() == (batch, "hiss_sound")
+    assert svc.discard_practice() is None
+    svc.drain()
+    ms = sorted(metas(tmp_path), key=lambda m: m["id"])
+    assert [(m["kind"], m.get("discarded", False)) for m in ms] == [
+        ("practice", True),
+        ("auto", False),
+    ]
+
+
+def test_stop_leaves_a_teach_batch_running(clips, tmp_path):
+    """Intent: "parrot practice stop" ends a practice batch, not "parrot teach new"."""
+    svc = make_service(clips, tmp_path)
+    play(svc, np.zeros(SR, dtype=np.float32))
+    svc.start_teach()
+    assert svc.stop_practice() is None
+    sound_event(svc, {"silence": 0.9})
+    assert metas(tmp_path)[0]["kind"] == "teach"
 
 
 def test_a_sample_share_of_zero_sends_nothing_ordinary(clips, tmp_path):

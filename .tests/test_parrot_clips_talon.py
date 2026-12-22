@@ -96,3 +96,35 @@ def test_register_failure_never_raises(pct, monkeypatch):
 
     monkeypatch.setattr(talon.app, "register", staticmethod(lambda e, cb: 1 / 0))
     pct.start(16000)  # logged, not raised
+
+
+def test_practice_shows_the_batch_count_when_it_ends(
+    pct, talon_actions, monkeypatch, tmp_path
+):
+    """Intent: "parrot practice <sound>" shows the count at the end, also after "stop"."""
+    import talon
+
+    said, timers = [], []
+    talon_actions.register_test_action("user", "notify", lambda text, *_: said.append(text))
+    monkeypatch.setattr(
+        talon.cron, "after", lambda spec, cb: timers.append((spec, cb)) or len(timers)
+    )
+    cancelled = []
+    monkeypatch.setattr(talon.cron, "cancel", cancelled.append)
+    pct._configured[0] = True
+    pct.service.configure(enabled=True, root=str(tmp_path / "pc"), teach_seconds=60.0)
+
+    pct.Actions.parrot_practice("kitty_cmere_tongue_click")
+    batch = pct.service.last_practice[0]
+    assert said == ["practice: make the kitty sound for 60 s"]
+    assert timers[0][0] == "62500ms"
+    pct.service.practice_counts[batch] = 7  # the worker's tally, tested with the clips
+    timers[0][1]()
+    assert said[-1] == "practice: kept 7 kitty clips"
+
+    pct.Actions.parrot_practice_stop()
+    assert cancelled == [1] and timers[1][0] == "500ms"
+    timers[1][1]()
+    assert said[-1] == "practice: kept 7 kitty clips"
+    pct.Actions.parrot_practice_stop()
+    assert said[-1] == "no practice running"
