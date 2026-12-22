@@ -14,6 +14,8 @@ behavior. A stray second pop within 1s of the first becomes a no-op instead
 of firing on the next disambiguation round.
 """
 
+import contextlib
+
 from talon import Module, actions, cron, registry, scope, speech_system
 
 mod = Module()
@@ -43,10 +45,8 @@ def _arm():
 
 
 def _clear():
-    try:
+    with contextlib.suppress(Exception):
         actions.user.clear_repeat_overrides()
-    except Exception:
-        pass
 
 
 def _on_update_contexts():

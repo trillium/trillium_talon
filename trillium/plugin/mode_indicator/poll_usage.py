@@ -64,7 +64,7 @@ def format_remaining(resets_at):
     if not resets_at:
         return ""
     try:
-        reset_dt = datetime.fromisoformat(resets_at.replace("Z", "+00:00"))
+        reset_dt = datetime.fromisoformat(resets_at)
         secs = int((reset_dt - datetime.now(UTC)).total_seconds())
         if secs <= 0:
             return "0h"
@@ -81,7 +81,7 @@ def cycles_remaining(resets_at):
     if not resets_at:
         return ""
     try:
-        reset_dt = datetime.fromisoformat(resets_at.replace("Z", "+00:00"))
+        reset_dt = datetime.fromisoformat(resets_at)
         secs = (reset_dt - datetime.now(UTC)).total_seconds()
         if secs <= 0:
             return "0c"
@@ -148,10 +148,8 @@ def log_usage(usage):
 
 
 def update_state(usage):
-    five_h = round(usage["five_hour"]["utilization"])
     seven_d = round(usage["seven_day"]["utilization"])
     cycles = cycles_remaining(usage["seven_day"].get("resets_at"))
-    runway = estimate_runway(seven_d)
 
     parts = [f"{seven_d}%"]
     if cycles:

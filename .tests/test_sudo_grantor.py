@@ -413,16 +413,16 @@ WEZTERM_CHAIN = focus_rules.chain_pids(
 )  # a sudo run from the shell on ttys049
 # WezTerm exposes no terminal view: with a tab focused the focused element read on this Mac
 # (2026-12-06) was AXRole AXWindow, subrole AXStandardWindow.
-IN_WEZTERM = dict(
-    sudo_waiting=True,
-    sudo_tty="ttys049",
-    chain=WEZTERM_CHAIN,
-    front_pid=737,
-    front_name="WezTerm",
-    front_pid_after=737,
-    view_role=focus_rules.TERMINAL_VIEW_ROLE["com.github.wez.wezterm"],
-    focus_role="AXWindow",
-)
+IN_WEZTERM = {
+    "sudo_waiting": True,
+    "sudo_tty": "ttys049",
+    "chain": WEZTERM_CHAIN,
+    "front_pid": 737,
+    "front_name": "WezTerm",
+    "front_pid_after": 737,
+    "view_role": focus_rules.TERMINAL_VIEW_ROLE["com.github.wez.wezterm"],
+    "focus_role": "AXWindow",
+}
 
 
 def test_a_sudo_in_wezterm_reaches_the_wezterm_app():

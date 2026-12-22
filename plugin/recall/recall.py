@@ -249,7 +249,7 @@ def _on_title_change(window: ui.Window):
     from .recall_state import save_to_disk
 
     wid = window.id
-    for name, info in saved_windows.items():
+    for _name, info in saved_windows.items():
         if info["id"] == wid:
             path = _parse_title_path(window.title)
             if path and path != info.get("path"):

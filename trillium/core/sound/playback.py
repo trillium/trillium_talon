@@ -7,6 +7,7 @@
 Requires speech.record_all = 1 in settings and ffplay on PATH.
 """
 
+import contextlib
 import os
 import shutil
 import subprocess
@@ -157,10 +158,8 @@ def _kill_process():
         try:
             os.killpg(os.getpgid(_playback_process.pid), 9)
         except Exception:
-            try:
+            with contextlib.suppress(Exception):
                 _playback_process.kill()
-            except Exception:
-                pass
         _playback_process = None
 
 
@@ -168,10 +167,8 @@ def _cleanup_progress():
     """Remove the progress temp file."""
     global _progress_file
     if _progress_file and _progress_file.exists():
-        try:
+        with contextlib.suppress(Exception):
             _progress_file.unlink()
-        except Exception:
-            pass
     _progress_file = None
 
 

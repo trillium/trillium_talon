@@ -38,7 +38,7 @@ _phrase_index = {}
 
 def _find_module(suffix):
     """Find a loaded Talon module by path suffix."""
-    for name, module in sys.modules.items():
+    for _name, module in sys.modules.items():
         if (
             hasattr(module, "__file__")
             and module.__file__
@@ -187,7 +187,7 @@ def pre_phrase(phrase: Phrase):
         return
     new_words = _replace_words(words)
     if len(new_words) != len(words) or any(
-        str(a).lower() != str(b).lower() for a, b in zip(new_words, words)
+        str(a).lower() != str(b).lower() for a, b in zip(new_words, words, strict=False)
     ):
         phrase["phrase"] = new_words
 

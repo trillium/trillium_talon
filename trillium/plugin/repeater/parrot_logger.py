@@ -168,9 +168,8 @@ def format_command_for_display(command_trigger, capture=None):
                     count_str = str(item.count) if item.count > 1 else ""
                     parts.append(f"{item.modifier} {count_str}".strip())
             return " ".join(parts)
-    elif command_trigger == "<user.special_key>":
-        if capture:
-            return f"special key: {capture}"
+    elif command_trigger == "<user.special_key>" and capture:
+        return f"special key: {capture}"
 
     return command_trigger
 

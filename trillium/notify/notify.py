@@ -1,3 +1,4 @@
+import contextlib
 import time
 
 from talon import Module, cron, imgui
@@ -41,10 +42,8 @@ def auto_hide_level(level):
             guis[level].hide()
 
             if level in auto_hide_jobs:
-                try:
+                with contextlib.suppress(BaseException):
                     cron.cancel(auto_hide_jobs[level])
-                except:
-                    pass
                 del auto_hide_jobs[level]
 
 
@@ -72,10 +71,8 @@ class Actions:
 
         # Cancel any existing auto-hide job for this level
         if level in auto_hide_jobs:
-            try:
+            with contextlib.suppress(BaseException):
                 cron.cancel(auto_hide_jobs[level])
-            except:
-                pass
 
         # Set up auto-hide if duration > 0
         if duration > 0:
@@ -104,10 +101,8 @@ class Actions:
                 del notifications[lvl]
 
             if lvl in auto_hide_jobs:
-                try:
+                with contextlib.suppress(BaseException):
                     cron.cancel(auto_hide_jobs[lvl])
-                except:
-                    pass
                 del auto_hide_jobs[lvl]
 
             guis[lvl].hide()

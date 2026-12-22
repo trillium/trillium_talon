@@ -15,6 +15,7 @@ field, then confirms the focused element is that field.
 Never types and never reads a password field's value.
 """
 
+import contextlib
 import json
 import os
 import subprocess
@@ -210,10 +211,8 @@ def _fields(root, max_nodes=400):
             title = el.get("AXTitle") or ""
             if isinstance(title, str) and title.startswith("Use Password"):
                 use_password = el
-        try:
+        with contextlib.suppress(Exception):
             stack.extend(reversed(list(el.children)))
-        except Exception:
-            pass
     return secure, name, use_password
 
 
@@ -240,10 +239,8 @@ def _window(rep):
         return FocusResult(False, "the prompt window is gone")
     secure, name, use_password = _fields(w.element)
     if secure is None and use_password is not None:
-        try:
+        with contextlib.suppress(Exception):
             use_password.perform("AXPress")
-        except Exception:
-            pass
         time.sleep(0.6)
         secure, name, use_password = _fields(w.element)
     if secure is None:
@@ -262,16 +259,12 @@ def _window(rep):
                 "the prompt's name field is empty; type your name there, then grant again",
             )
     if not focused_on(secure, w.id):
-        try:
+        with contextlib.suppress(Exception):
             w.focus()
-        except Exception:
-            pass
         time.sleep(0.2)
     if not focused_on(secure, w.id):
-        try:
+        with contextlib.suppress(Exception):
             secure.AXFocused = True
-        except Exception:
-            pass
         time.sleep(0.15)
     if not focused_on(secure, w.id):
         return FocusResult(

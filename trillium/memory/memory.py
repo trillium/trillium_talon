@@ -47,7 +47,7 @@ def _save(entries: list[dict]):
 
 def _update_page_list(entries: list[dict]):
     """Rebuild the dynamic page list from entries."""
-    pages = sorted(set(e.get("page", "") for e in entries if e.get("page", "")))
+    pages = sorted({e.get("page", "") for e in entries if e.get("page", "")})
     _ctx.lists["user.memory_page"] = {p: p for p in pages}
 
 
@@ -57,7 +57,7 @@ def _show_filtered(entries: list[dict], page: str):
         filtered = [e for e in entries if e.get("page", "") == page]
     else:
         filtered = [e for e in entries if not e.get("page")]
-    pages = sorted(set(e.get("page", "") for e in entries if e.get("page", "")))
+    pages = sorted({e.get("page", "") for e in entries if e.get("page", "")})
     # Extract context tag from the first entry that has one
     context_tag = ""
     for e in filtered:

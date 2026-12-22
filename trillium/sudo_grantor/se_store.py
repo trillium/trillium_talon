@@ -13,6 +13,7 @@ se_helper.swift with swiftc on first use, into
 ~/.config/talon-sudo-grantor/bin/<source digest>/. No Talon import.
 """
 
+import contextlib
 import hashlib
 import os
 import subprocess
@@ -150,10 +151,8 @@ def gated(path=SEALED_PATH, exe=None):
 
 def delete(path=SEALED_PATH):
     """Delete the sealed password. True when one was there."""
-    try:
+    with contextlib.suppress(FileNotFoundError):
         os.remove(path + ".new")
-    except FileNotFoundError:
-        pass
     try:
         os.remove(path)
     except FileNotFoundError:

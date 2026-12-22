@@ -11,6 +11,7 @@ The "evaluates" line is info level: `log show` keeps it for minutes, not days.
 Pure parsing plus a non-blocking `log show` runner; no Talon import.
 """
 
+import contextlib
 import json
 import os
 import re
@@ -188,7 +189,5 @@ class LogReader:
 
 
 def _unlink(path):
-    try:
+    with contextlib.suppress(OSError):
         os.unlink(path)
-    except OSError:
-        pass

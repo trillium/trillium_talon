@@ -505,16 +505,16 @@ class TestSerialize:
         assert serialize.referenced_lists(out["commands"]) == {"user.tab_action"}
 
     def test_serialize_state(self):
-        kwargs = dict(
-            host="h",
-            ts="2026-10-17T00:00:00Z",
-            app={"name": "WezTerm", "bundle": "b", "exe": "dropped"},
-            window={"title": "t", "doc": "dropped"},
-            modes={"command", "all"},
-            tags={"user.b", "user.a"},
-            language="",
-            commands_rev="rev1",
-        )
+        kwargs = {
+            "host": "h",
+            "ts": "2026-10-17T00:00:00Z",
+            "app": {"name": "WezTerm", "bundle": "b", "exe": "dropped"},
+            "window": {"title": "t", "doc": "dropped"},
+            "modes": {"command", "all"},
+            "tags": {"user.b", "user.a"},
+            "language": "",
+            "commands_rev": "rev1",
+        }
         state = serialize.serialize_state(**kwargs)
         assert state["app"] == {"name": "WezTerm", "bundle": "b"}
         assert state["window"] == {"title": "t", "filename": "", "file_ext": ""}

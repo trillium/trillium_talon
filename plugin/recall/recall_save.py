@@ -33,7 +33,7 @@ def cleanup_closed_windows(closed_window: ui.Window):
     """When a saved window closes, clear its ID but keep the entry.
     The name, path, app, and aliases are preserved so 'recall restore'
     can relaunch it later."""
-    for name, info in saved_windows.items():
+    for _name, info in saved_windows.items():
         if info["id"] == closed_window.id:
             info["id"] = None
             save_to_disk()

@@ -63,7 +63,7 @@ POLL_INTERVAL = "3s"
 def _relative_time(iso_str: str) -> str:
     """Format an ISO timestamp as a relative time string."""
     try:
-        dt = datetime.fromisoformat(iso_str.replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(iso_str)
         now = datetime.now(UTC)
         delta = now - dt
         seconds = int(delta.total_seconds())

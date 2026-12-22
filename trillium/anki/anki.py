@@ -4,6 +4,8 @@ Rendering is fully delegated to whatever renderer is registered in
 anki_renderer. anki_ui_elements.py self-registers at load time.
 """
 
+import contextlib
+
 from talon import Context, Module, actions
 
 from trillium.anki import anki_renderer as _renderer
@@ -122,10 +124,8 @@ class Actions:
 
     def anki_undo():
         """Undo the last card rating in Anki."""
-        try:
+        with contextlib.suppress(RuntimeError):
             undo_last()
-        except RuntimeError:
-            pass
 
     def anki_close():
         """Close the Anki overlay and clear session state."""

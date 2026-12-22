@@ -4,6 +4,7 @@ Two-step capture: say "brain <thought>" to start, keep talking to append,
 auto-ends after timeout or say "brain end". Like friction but for ideas.
 """
 
+import contextlib
 import os
 import subprocess
 
@@ -66,7 +67,7 @@ def _create_issue(title: str) -> str | None:
 
 def _append_to_issue(issue_id: str, text: str):
     """Append text to an idea issue's notes."""
-    try:
+    with contextlib.suppress(Exception):
         subprocess.run(
             ["idea", "update", issue_id, "--append-notes", text],
             capture_output=True,
@@ -74,8 +75,6 @@ def _append_to_issue(issue_id: str, text: str):
             timeout=10,
             env=_env,
         )
-    except Exception:
-        pass
 
 
 def _on_timeout():

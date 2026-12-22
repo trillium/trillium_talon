@@ -8,6 +8,7 @@ Two events, both POST /v1/events, fire-and-forget on a daemon thread:
 Never delays or breaks a switch: every error is swallowed. The token is read from disk per call, never printed.
 """
 
+import contextlib
 import json
 import threading
 import urllib.request
@@ -36,10 +37,8 @@ def _post(body):
 
 def emit(body):
     """Send one event without blocking the caller."""
-    try:
+    with contextlib.suppress(Exception):
         threading.Thread(target=_post, args=(body,), daemon=True).start()
-    except Exception:
-        pass
 
 
 def on_switch(key, tab_id=None):

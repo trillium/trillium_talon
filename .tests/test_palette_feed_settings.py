@@ -52,7 +52,7 @@ def declared(monkeypatch):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert calls, "palette_feed.py declared no settings at all"
-    return module, {name: kwargs for name, kwargs in calls}
+    return module, dict(calls)
 
 
 def test_every_setting_the_feed_reads_is_declared(declared):

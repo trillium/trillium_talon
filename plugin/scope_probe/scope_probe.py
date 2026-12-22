@@ -452,7 +452,7 @@ def _on_phrase(phrase: dict) -> None:
             }
         post_tag_set = _active_tags()
         try:
-            phrase_keys = sorted(list(phrase.keys()))
+            phrase_keys = sorted(phrase.keys())
         except Exception:
             phrase_keys = []
         try:

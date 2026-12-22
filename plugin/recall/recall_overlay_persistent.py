@@ -9,6 +9,7 @@ when a pill click explicitly focuses a window, subsequent focus events are
 suppressed for a short window so the highlight doesn't bounce.
 """
 
+import contextlib
 import time
 
 from talon import cron, ui
@@ -30,7 +31,7 @@ def _pill_rects_equal(a, b) -> bool:
         return a is b
     if len(a) != len(b):
         return False
-    for (n1, r1), (n2, r2) in zip(a, b):
+    for (n1, r1), (n2, r2) in zip(a, b, strict=False):
         if n1 != n2:
             return False
         if (r1.x, r1.y, r1.width, r1.height) != (r2.x, r2.y, r2.width, r2.height):
@@ -102,10 +103,8 @@ def _close_click_canvases():
     """Close and discard all per-pill click canvases."""
     global _click_canvases
     for cc in _click_canvases:
-        try:
+        with contextlib.suppress(Exception):
             cc.close()
-        except Exception:
-            pass
     _click_canvases = []
 
 

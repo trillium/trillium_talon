@@ -11,6 +11,7 @@ Audio path rules (Talon must not degrade):
 - Failures are logged, never raised into Talon.
 """
 
+import contextlib
 import json
 import logging
 import os
@@ -333,10 +334,8 @@ class ClipStore:
             ]
             size = 0
             for f in files:
-                try:
+                with contextlib.suppress(OSError):
                     size += f.stat().st_size
-                except OSError:
-                    pass
             # Over a cap the oldest go first within a rank: plain auto clips (including unsent
             # samples, which are replaceable), then near-misses, then everything the captain
             # named or flagged (missed, teach, intended, false fire).
@@ -358,10 +357,8 @@ class ClipStore:
             if not (too_old or total > self.max_bytes or count > self.max_clips):
                 continue
             for f in files:
-                try:
+                with contextlib.suppress(OSError):
                     f.unlink()
-                except OSError:
-                    pass
             total -= size
             count -= 1
             removed += 1

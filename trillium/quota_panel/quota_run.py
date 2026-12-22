@@ -9,6 +9,7 @@ must never hold the panel). Same shape as herdr_links.links_scan.ScanRunner.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import subprocess
@@ -140,7 +141,5 @@ class QuotaRunner:
 
 
 def _unlink(path):
-    try:
+    with contextlib.suppress(OSError):
         os.unlink(path)
-    except OSError:
-        pass

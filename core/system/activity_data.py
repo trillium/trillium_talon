@@ -126,11 +126,15 @@ def _get_processes(sort_by: str = "cpu") -> list[ProcessRow]:
 
     # Sort key based on mode
     if sort_by == "mem":
-        sort_key = lambda r: r.mem_rss
+
+        def sort_key(r):
+            return r.mem_rss
     elif sort_by == "combined":
         sort_key = _combined_score
     else:
-        sort_key = lambda r: r.cpu
+
+        def sort_key(r):
+            return r.cpu
 
     if sort_by in ("mem", "combined"):
         # Pure resource sort — no dev-port priority

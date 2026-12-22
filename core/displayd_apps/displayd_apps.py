@@ -34,6 +34,7 @@ Payload is bounded on purpose: at most MAX_APPS names, each sanitized
 (control characters stripped, truncated), no window titles, no paths.
 """
 
+import contextlib
 import json
 import os
 import tempfile
@@ -53,10 +54,8 @@ def comm_dir():
     """Tmp comm dir for this protocol (bridge + Talon agree here)."""
     suffix = f"-{os.getuid()}" if hasattr(os, "getuid") else ""
     path = os.path.join(tempfile.gettempdir(), f"displayd-apps{suffix}")
-    try:
+    with contextlib.suppress(Exception):
         os.makedirs(path, exist_ok=True)
-    except Exception:
-        pass
     return path
 
 
@@ -204,10 +203,8 @@ try:
             doc = read_json(path)
         except Exception:
             doc = None
-        try:
+        with contextlib.suppress(Exception):
             os.unlink(path)
-        except Exception:
-            pass
         return doc
 
     def _tick():

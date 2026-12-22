@@ -83,7 +83,7 @@ def _resolve_command(stored: str) -> str | None:
     if stored in commands:
         return commands[stored]
     # Try reverse lookup (maybe stored as the old resolved value)
-    for spoken, shell_cmd in commands.items():
+    for _spoken, shell_cmd in commands.items():
         if shell_cmd == stored:
             return shell_cmd
     # Not in the list — treat as a literal shell command

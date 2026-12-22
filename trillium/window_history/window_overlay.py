@@ -96,7 +96,7 @@ def _on_draw(c: SkiaCanvas):
     max_bar_w = rect.width * 0.6
 
     # Truncate if too wide, show overflow count
-    display = list(zip(items, measurements))
+    display = list(zip(items, measurements, strict=False))
     overflow = 0
     while total_w > max_bar_w and len(display) > 2:
         _, (_, pw, _) = display.pop()

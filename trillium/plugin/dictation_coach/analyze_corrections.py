@@ -46,9 +46,7 @@ def is_dictation(trigger):
     }:
         return True
     # Recall directed dictation
-    if "<user.raw_prose>" in t or "<user.prose>" in t:
-        return True
-    return False
+    return "<user.raw_prose>" in t or "<user.prose>" in t
 
 
 def extract_dictated_text(record):
@@ -120,10 +118,7 @@ def similar_enough(heard, meant):
         return True
 
     # Short phrases of similar length
-    if abs(wc_h - wc_m) <= 1 and wc_h <= 3:
-        return True
-
-    return False
+    return abs(wc_h - wc_m) <= 1 and wc_h <= 3
 
 
 def get_trigger(record):

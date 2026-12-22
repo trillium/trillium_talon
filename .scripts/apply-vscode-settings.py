@@ -27,8 +27,7 @@ def strip_jsonc(text: str) -> str:
     # Remove single-line comments
     text = re.sub(r"//[^\n]*", "", text)
     # Remove trailing commas before } or ]
-    text = re.sub(r",\s*([}\]])", r"\1", text)
-    return text
+    return re.sub(r",\s*([}\]])", r"\1", text)
 
 
 def find_vscode_settings() -> Path | None:

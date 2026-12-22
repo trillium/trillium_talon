@@ -85,7 +85,6 @@ def on_draw(c: SkiaCanvas):
     c.draw_rect(c.rect)
 
     c.paint.color = BLACK
-    y_center = c.rect.center.y
 
     # Draw a a small circle at the mouse position
     c.paint.style = c.paint.Style.FILL
@@ -118,7 +117,6 @@ def on_draw(c: SkiaCanvas):
     # ROW_LETTERS = "0123456789"
     # COL_LETTERS = "0123456789"
     row_chooser = 0
-    col_chooser = 0
 
     # for row in range(0):
 
@@ -331,8 +329,6 @@ def hex_grid_show():
     global cron_num_job
     # actions.user.hud_add_log("success", "hex_grid_show" + " " + str(len(_new_vals)))
     screen: Screen = ui.main_screen()
-    x = screen.rect.center.x
-    y = screen.rect.center.y
     top_left, top_right, bottom_right, bottom_left = screen.rect
     canvas = Canvas.from_rect(Rect(top_left, top_right, bottom_right, bottom_left))
     # canvas = Canvas.from_rect(Rect(x - WIDTH / 2, y - HEIGHT / 2, WIDTH, HEIGHT))

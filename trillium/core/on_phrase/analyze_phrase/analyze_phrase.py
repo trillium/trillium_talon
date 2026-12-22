@@ -61,7 +61,8 @@ def get_commands(phrase: Phrase, phrase_text: str) -> list[AnalyzedCommand]:
     captures = phrase["parsed"]
     commands = get_commands_impl(captures, phrase_text)
     return [
-        get_command(command, capture) for command, capture in zip(commands, captures)
+        get_command(command, capture)
+        for command, capture in zip(commands, captures, strict=False)
     ]
 
 
@@ -99,7 +100,7 @@ def try_get_last_commands(captures: list[Capture]) -> Optional[list[CommandImpl]
     last_commands = recent_commands[-1]
     if len(captures) != len(last_commands):
         return None
-    for c1, (_, c2) in zip(captures, last_commands):
+    for c1, (_, c2) in zip(captures, last_commands, strict=False):
         if c1 != c2:
             return None
     return [cmd for cmd, _ in last_commands]
@@ -141,7 +142,7 @@ def get_captures(capture: Capture) -> list[AnalyzedCapture]:
     for i, value in enumerate(capture):
         c = capture._capture[i]
 
-        if isinstance(c, DecodeWord) or isinstance(c, WordMeta):
+        if isinstance(c, (DecodeWord, WordMeta)):
             phrase = c.word
             name = None
         elif isinstance(c, VMCapture):

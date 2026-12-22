@@ -10,6 +10,7 @@ run on one daemon worker thread and post results back to Talon's main
 thread with cron.after, so they never block the cron thread.
 """
 
+import contextlib
 import json
 import os
 import shutil
@@ -124,10 +125,8 @@ def snapshot() -> dict:
 def _notify():
     data = snapshot()
     for fn in list(_listeners):
-        try:
+        with contextlib.suppress(Exception):
             fn(data)
-        except Exception:
-            pass
 
 
 def update(**kwargs):
@@ -193,7 +192,7 @@ def _save_mode_state(modes, tags):
     """Save current mode and tags to disk, but only when they change."""
     global _last_saved_modes, _last_saved_tags
     modes_key = tuple(sorted(modes)) if modes else ()
-    tags_to_save = tuple(t for t in (tags or []) if t in ("user.parrot_on",))
+    tags_to_save = tuple(t for t in (tags or []) if t == "user.parrot_on")
 
     if modes_key == _last_saved_modes and tags_to_save == _last_saved_tags:
         return

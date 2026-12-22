@@ -68,10 +68,7 @@ def _is_excluded(mic: str, substrings: list[str]) -> bool:
         return True
     if mic in _dynamic_exclusions:
         return True
-    for sub in substrings:
-        if sub in mic:
-            return True
-    return False
+    return any(sub in mic for sub in substrings)
 
 
 def _get_all_mics() -> list[str]:

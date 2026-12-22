@@ -102,7 +102,7 @@ def _resolve_command_shell(stored: str) -> str | None:
     commands = ctx.lists.get("user.recall_commands", {})
     if stored in commands:
         return commands[stored]
-    for spoken, shell_cmd in commands.items():
+    for _spoken, shell_cmd in commands.items():
         if shell_cmd == stored:
             return shell_cmd
     return stored

@@ -844,10 +844,8 @@ class TestRealSocket:
             s = socket.create_connection(("127.0.0.1", srv.server_address[1]), 2)
             s.sendall(junk)
             s.settimeout(2)
-            try:
+            with contextlib.suppress(OSError):
                 s.recv(4096)
-            except OSError:
-                pass
             s.close()
         h = {"Tailscale-User-Login": LOGIN, "Content-Type": TPE1}
         assert self.call(srv, "POST", "/emission", emission_body(), h)[0] == 200
@@ -1317,7 +1315,7 @@ class TestGlue:
         )
         glue = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(glue)
-        return glue, {n: kw for n, kw in calls}
+        return glue, dict(calls)
 
     def test_declares_mode_and_allowlist_settings_with_closed_defaults(
         self, monkeypatch

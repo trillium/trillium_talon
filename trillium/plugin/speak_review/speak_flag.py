@@ -11,6 +11,7 @@ Line format below ---:
   # comment         → ignored
 """
 
+import contextlib
 import json
 import os
 import subprocess
@@ -94,10 +95,8 @@ def _open_and_wait(path: Path):
     """Open VS Code --wait in a background thread, process on tab close."""
 
     def _worker():
-        try:
+        with contextlib.suppress(Exception):
             subprocess.run(["code", "--wait", str(path)], env=_env)
-        except Exception:
-            pass
         _process()
 
     thread = threading.Thread(target=_worker, daemon=True)
@@ -134,7 +133,7 @@ def _open_collisions(collisions: list[tuple[str, str, str]]):
         entry_lines.append((f"# {key}: {new_val}", None))
     max_len = max((len(t) for t, _ in entry_lines), default=0)
 
-    for i, (text, tag) in enumerate(entry_lines):
+    for _i, (text, tag) in enumerate(entry_lines):
         if tag:
             padding = max_len - len(text) + 4
             lines.append(f"{text}{' ' * padding}# {tag}")
@@ -150,10 +149,8 @@ def _open_collisions(collisions: list[tuple[str, str, str]]):
     collision_path.write_text("\n".join(lines) + "\n")
 
     def _worker():
-        try:
+        with contextlib.suppress(Exception):
             subprocess.run(["code", "--wait", str(path)], env=_env)
-        except Exception:
-            pass
         _process_collisions(collision_path)
 
     thread = threading.Thread(target=_worker, daemon=True)

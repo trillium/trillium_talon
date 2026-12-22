@@ -4,6 +4,7 @@ Connects to Twitch IRC on app ready, maintains a buffer of recent messages,
 and exposes callbacks for consumers (e.g. HUD bridge) to receive messages.
 """
 
+import contextlib
 import re
 import socket
 import ssl
@@ -212,10 +213,8 @@ class TwitchChatClient:
 
             self.connected = False
             if self._sock:
-                try:
+                with contextlib.suppress(Exception):
                     self._sock.close()
-                except Exception:
-                    pass
                 self._sock = None
 
             if not self._stop_event.is_set():

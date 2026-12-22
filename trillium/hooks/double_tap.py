@@ -20,7 +20,6 @@ state["count"] = 1
 class Actions:
     def short_repeat():
         """Utility function to change actions based on repeated pressing of a key/noise"""
-        name = "last_press_time"
         now = time.perf_counter()
         prev = state["last_press_time"]
         state["last_press_time"] = now

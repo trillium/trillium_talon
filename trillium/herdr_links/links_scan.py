@@ -7,6 +7,7 @@ A scan still running after `timeout` seconds is killed (herdr-links' own
 herdr calls are bounded too, but a dead ssh leg must not hold the queue).
 """
 
+import contextlib
 import json
 import os
 import shutil
@@ -184,7 +185,5 @@ class ScanRunner:
 
 
 def _unlink(path):
-    try:
+    with contextlib.suppress(OSError):
         os.unlink(path)
-    except OSError:
-        pass
