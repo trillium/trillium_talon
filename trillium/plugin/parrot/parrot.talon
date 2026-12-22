@@ -1,4 +1,6 @@
 tag: user.parrot_on
+# the sounds are only being recorded
+and not tag: user.parrot_practicing
 mode: all
 -
 

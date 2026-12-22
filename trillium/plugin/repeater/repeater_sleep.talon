@@ -20,6 +20,7 @@ mode: sleep
 and tag: user.parrot_on
 and not tag: user.pondering
 and not tag: user.deep_sleep
+and not tag: user.parrot_practicing
 -
 
 parrot(tongue-click): user.sleep_tongue_click()
