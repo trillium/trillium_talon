@@ -47,7 +47,9 @@ class BrowserActions:
                     ]
                     if len(addresses) == 1:
                         return addresses[0]
-        except ui.UIErr, AttributeError:
+        # The public Talon release runs Python 3.11, which rejects the bare
+        # `except A, B:` that ruff's py314 style would format this into.
+        except (ui.UIErr, AttributeError):  # fmt: skip
             pass
         try:
             # for Chromium-based browsers (if scripting available)

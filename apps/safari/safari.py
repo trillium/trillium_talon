@@ -37,7 +37,9 @@ class BrowserActions:
                 AXIdentifier="WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD",
             )
             address = address_field.AXValue
-        except ui.UIErr, AttributeError:
+        # The public Talon release runs Python 3.11, which rejects the bare
+        # `except A, B:` that ruff's py314 style would format this into.
+        except (ui.UIErr, AttributeError):  # fmt: skip
             from talon.mac import applescript
 
             address = applescript.run(f"""
