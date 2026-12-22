@@ -1,26 +1,19 @@
 tag: user.parrot_on
 mode: all
 -
-parrot(lip-pop):
-        user.noise_lip_pop()
 
-parrot(kitty-cmere):
-        user.noise_cmere()
+parrot(lip-pop): user.noise_lip_pop()
 
-parrot(tongue-click):
-        user.noise_tongue_click()
+parrot(kitty-cmere): user.noise_cmere()
 
-parrot(suppress_clicks):
-        user.noise_suppress_clicks()
+parrot(tongue-click): user.noise_tongue_click()
 
-parrot(hiss):
-        user.noise_hiss()
+parrot(suppress_clicks): user.noise_suppress_clicks()
 
-parrot(piggy-oink):
-        user.noise_piggy_oink()
+parrot(hiss): user.noise_hiss()
 
-parrot(shh):
-        user.noise_shh()
+parrot(piggy-oink): user.noise_piggy_oink()
 
-parrot(clap):
-        user.noise_clap()
+parrot(shh): user.noise_shh()
+
+parrot(clap): user.noise_clap()

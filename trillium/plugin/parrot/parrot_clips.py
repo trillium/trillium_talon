@@ -411,9 +411,7 @@ class ClipService:
         self.sender = None
         self.sender_factory = None  # tests swap in a fake; default is ClipSender
         self._clip_by_seq: dict = {}  # fired event -> saved clip id; outlives _recent
-        self._pending_wrong: dict = (
-            {}
-        )  # seq -> pattern, for "parrot wrong" said before the clip was saved
+        self._pending_wrong: dict = {}  # seq -> pattern, for "parrot wrong" said before the clip was saved
         # worker-side memory of recent auto clips, for linking
         self._recent = deque(maxlen=16)
         self._last_ident_ms = 0

@@ -5,8 +5,7 @@ app: vscode
 win.title: /focus:\[Chat\]/
 -
 
-^(continue | go)$:
-    key(cmd-enter)
+^(continue | go)$: key(cmd-enter)
 
 ^yes$:
     user.vscode("workbench.panel.chat.view.copilot.focus")

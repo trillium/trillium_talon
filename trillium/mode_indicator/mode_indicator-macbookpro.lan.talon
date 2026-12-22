@@ -1,5 +1,6 @@
 hostname: /macbookpro/
 -
+
 settings():
     # Circle diameter in pixels
     user.mode_indicator_size = 25

@@ -177,9 +177,7 @@ def inspect(container: str, body: bytes) -> AudioInfo:
         return parse_flac(body) if container == FLAC else parse_wav(body)
     except AudioError:
         raise
-    except (
-        Exception
-    ) as exc:  # noqa: BLE001 - a header that defeats the parser is the caller's
+    except Exception as exc:  # noqa: BLE001 - a header that defeats the parser is the caller's
         raise AudioError("bad_audio") from exc
 
 

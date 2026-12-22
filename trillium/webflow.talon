@@ -4,8 +4,8 @@ browser.host: **.webflow.com
 
 mode: command
 -
-web flow:
-    insert("Web flow!!!!")
+
+web flow: insert("Web flow!!!!")
 
 # site wide shortcuts
 # focus search: key(s)

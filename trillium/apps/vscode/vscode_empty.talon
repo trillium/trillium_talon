@@ -4,6 +4,7 @@ app: vscode
 # See [our vscode docs](./README.md#terminal)
 win.title: /focus:\[\]/
 -
+
 ^(cancel | oops | nope)$: key(esc)
 
 ^(save | yes | okay)$: key(enter)

@@ -10,6 +10,7 @@ mode: sleep
 and not tag: user.pondering
 and not tag: user.deep_sleep
 -
+
 # Fully anchored, like the sleep-mode "destroy", so background speech during
 # sleep cannot fire it. "pondering <text>" stays awake-only for the same reason.
 ^pondering$: user.pondering_enable()

@@ -1,6 +1,7 @@
 list: user.system_paths
 hostname: trilliums-MacBook-Pro
 -
+
 user: /Users/trilliumsmith
 desktop: /Users/trilliumsmith/Desktop
 desk: /Users/trilliumsmith/Desktop

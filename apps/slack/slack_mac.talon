@@ -1,6 +1,7 @@
 os: mac
 app: slack
 -
+
 tag(): user.messaging
 tag(): user.emoji
 # Workspace
@@ -28,18 +29,18 @@ grab right: key(shift-down)
 add line: key(shift-enter)
 (slack | lack) (slap | slaw | slapper): key(cmd-right shift-enter)
 (slack | lack) (react | reaction): key(cmd-shift-\)
-(insert command | commandify): key(cmd-shift-c)
+insert command | commandify: key(cmd-shift-c)
 insert link: key(cmd-shift-u)
 insert code: key(cmd-shift-alt-c)
 (slack | lack) (bull | bullet | bulleted) [list]: key(cmd-shift-8)
 (slack | lack) (number | numbered) [list]: key(cmd-shift-7)
 (slack | lack) (quotes | quotation): key(cmd-shift->)
 bold: key(cmd-b)
-(italic | italicize): key(cmd-i)
-(strike | strikethrough): key(cmd-shift-x)
+italic | italicize: key(cmd-i)
+strike | strikethrough: key(cmd-shift-x)
 (slack | lack) snippet: key(cmd-shift-enter)
 # Calls
-([toggle] mute | unmute): key(m)
+[toggle] mute | unmute: key(m)
 (slack | lack) huddle: key(cmd-shift-h)
 (slack | lack) ([toggle] video): key(v)
 (slack | lack) invite: key(a)
@@ -51,7 +52,6 @@ toggle right sidebar: key(cmd-.)
 
 bar up: key(alt-up)
 bar down: key(alt-down)
-
 
 # DEPRECATED
 (move | next) focus:

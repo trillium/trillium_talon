@@ -1,4 +1,3 @@
--
 sidecar next: user.sidecar_verb("next")
 sidecar previous: user.sidecar_verb("previous")
 sidecar up: user.sidecar_verb("up")

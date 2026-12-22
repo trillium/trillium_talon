@@ -12,26 +12,22 @@ and tag: user.parrot_on
 and not tag: user.pondering
 and not tag: user.deep_sleep
 -
+
 # Each command arms the sleep tongue-click to repeat it (see
 # sleep_passthrough_commands.py) so a cluck after any of them replays the action
 # without waking Talon.
-^destroy$:
-    user.sleep_cmd_destroy()
+^destroy$: user.sleep_cmd_destroy()
 
 # Fully anchored (^…$) like "destroy" so stray background speech during sleep
 # won't fire it — press escape without waking Talon. "scrape" is the common
 # misrecognition of "escape".
-^(escape | scrape)$:
-    user.sleep_cmd_escape()
+^(escape | scrape)$: user.sleep_cmd_escape()
 
-(nuke left | new cleft | nu cleft | new left):
-    user.sleep_cmd_nuke_left()
+nuke left | new cleft | nu cleft | new left: user.sleep_cmd_nuke_left()
 
 # Slide navigation without waking Talon. Anchored like "escape" so background
 # speech can't fire it. Each arms tongue-click to repeat and kitty-cmere to
 # reverse (see sleep_passthrough_commands.py).
-^slide next$:
-    user.sleep_cmd_slide_next()
+^slide next$: user.sleep_cmd_slide_next()
 
-^slide previous$:
-    user.sleep_cmd_slide_previous()
+^slide previous$: user.sleep_cmd_slide_previous()

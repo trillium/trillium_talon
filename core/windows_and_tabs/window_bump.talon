@@ -1,5 +1,6 @@
 tag: user.window_bumping
 -
+
 bump left: user.window_bump("left")
 bump right: user.window_bump("right")
 bump left <number_small>: user.window_bump("left", number_small)

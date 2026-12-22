@@ -55,14 +55,16 @@ for i, item in enumerate(b):
 steps = b[1]
 print("\nsteps =", steps)
 print("type(steps) =", type(steps))
-print("hasattr __iter__ =", hasattr(steps, '__iter__'))
+print("hasattr __iter__ =", hasattr(steps, "__iter__"))
 try:
     for i, step in enumerate(steps):
         print(f"  step[{i}] = {step}, type = {type(step)}")
         print(f"    has modifier attr = {hasattr(step, 'modifier')}")
 except:
     print("  steps not iterable, single item")
-    print(f"  steps.modifier = {steps.modifier if hasattr(steps, 'modifier') else 'N/A'}")
+    print(
+        f"  steps.modifier = {steps.modifier if hasattr(steps, 'modifier') else 'N/A'}"
+    )
     print(f"  steps.count = {steps.count if hasattr(steps, 'count') else 'N/A'}")
 ```
 

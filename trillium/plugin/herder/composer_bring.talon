@@ -33,8 +33,8 @@ tag: user.cursorless
 not tag: user.mouse_clock_showing
 not tag: user.clock_ring_showing
 -
-bring <user.cursorless_target>:
-    user.composer_bring_target(cursorless_target)
+
+bring <user.cursorless_target>: user.composer_bring_target(cursorless_target)
 
 # "copy token/block/pair <hat>" - real cursorless-talon's own personal vocab
 # (~/.talon/user/trillium_talon/cursorless-settings/modifier_scope_types.csv,
@@ -44,5 +44,4 @@ bring <user.cursorless_target>:
 # own `<cursorless_action_or_ide_command> <cursorless_target>` rule (spoken
 # "copy" -> copyToClipboard, same NotImplementedError as "bring" without this
 # override) so it needs the same superset-context win as above.
-copy <user.cursorless_target>:
-    user.composer_copy_target(cursorless_target)
+copy <user.cursorless_target>: user.composer_copy_target(cursorless_target)

@@ -67,9 +67,7 @@ def summarize_phrase(j: Any, awake: Callable[[], Any] | None = None) -> Heard | 
         text = " ".join(str(w) for w in j["phrase"])
         reject = bool((j.get("_metadata") or {}).get("reject", False))
         kind, commands = _classify(j)
-    except (
-        Exception
-    ):  # noqa: BLE001 - an odd event must not break the engine's dispatch
+    except Exception:  # noqa: BLE001 - an odd event must not break the engine's dispatch
         return None
     state = None
     if awake is not None:

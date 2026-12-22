@@ -3,5 +3,6 @@
 # Other apps keep the generic keystroke tab commands.
 app: WezTerm
 -
+
 tab (last | previous): user.herdr_tab_previous()
 tab next: user.herdr_tab_next()

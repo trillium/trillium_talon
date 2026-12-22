@@ -1,14 +1,11 @@
 mode: all
 app: chrome
 -
-slide next [<phrase>]$:
-    key("down")
 
-slide previous [<phrase>]$:
-    key("up")
+slide next [<phrase>]$: key("down")
 
-^[<phrase>] slide next$:
-    key("down")
+slide previous [<phrase>]$: key("up")
 
-[<phrase>] slide previous$:
-    key("up")
+^[<phrase>] slide next$: key("down")
+
+[<phrase>] slide previous$: key("up")

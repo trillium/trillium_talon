@@ -4,8 +4,8 @@
 
 tag: user.herder_panel
 -
-<user.herder_targets>$:
-    user.herder_focus(herder_targets)
+
+<user.herder_targets>$: user.herder_focus(herder_targets)
 
 # Trigger herdr's prefix key (ctrl-b), optionally followed by a letter.
 # "prefix"     -> ctrl-b        "prefix bat" -> ctrl-b then b

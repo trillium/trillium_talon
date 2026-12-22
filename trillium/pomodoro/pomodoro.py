@@ -264,7 +264,14 @@ class Actions:
         seconds_: Optional[int] = 0,
     ):
         """Start a pomodoro of `type` of length `time`."""
-        global start_time, pomodoro_type, pause_time, finished, cancel_job, current_duration, _redraw_job
+        global \
+            start_time, \
+            pomodoro_type, \
+            pause_time, \
+            finished, \
+            cancel_job, \
+            current_duration, \
+            _redraw_job
 
         print("pomodoro", minutes_, seconds_)
         with lock:

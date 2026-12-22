@@ -21,5 +21,5 @@ and tag: user.parrot_on
 and not tag: user.pondering
 and not tag: user.deep_sleep
 -
-parrot(tongue-click):
-    user.sleep_tongue_click()
+
+parrot(tongue-click): user.sleep_tongue_click()

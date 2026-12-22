@@ -60,13 +60,7 @@
             "Use Password…",
             "Username:"
         ],
-        "ConfirmAccess": [
-            "Allow",
-            "Always Allow",
-            "Deny",
-            "Password:",
-            "Username:"
-        ],
+        "ConfirmAccess": ["Allow", "Always Allow", "Deny", "Password:", "Username:"],
         "KeychainPassphraseUnlock": ["Cancel", "OK", "Password:"]
     },
     "coreautha": {

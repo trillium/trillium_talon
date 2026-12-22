@@ -296,7 +296,12 @@ def show_persistent_highlight(window, name: str):
 
 def hide_persistent_highlight():
     """Destroy the persistent canvas and all click canvases."""
-    global _persistent_canvas, _persistent_window, _persistent_name, _pill_hit_rects, _previous_pill_rects
+    global \
+        _persistent_canvas, \
+        _persistent_window, \
+        _persistent_name, \
+        _pill_hit_rects, \
+        _previous_pill_rects
     _close_click_canvases()
     if _persistent_canvas:
         _persistent_canvas.unregister("draw", on_draw_persistent)

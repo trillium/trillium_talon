@@ -636,8 +636,8 @@ def test_terminal_and_iterm2_are_asked_only_for_the_focused_tabs_tty(
 
     stand_in = _stand_in(
         tmp_path / "osascript",
-        f"printf '%s\\n' \"$*\" >> \"{tmp_path / 'argv.log'}\"\n"
-        f"cat >> \"{tmp_path / 'stdin.log'}\"\n"
+        f'printf \'%s\\n\' "$*" >> "{tmp_path / "argv.log"}"\n'
+        f'cat >> "{tmp_path / "stdin.log"}"\n'
         "printf '/dev/ttys046\\n'\n",
     )
     monkeypatch.setattr(focus_live, "OSASCRIPT", str(stand_in))

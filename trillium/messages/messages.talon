@@ -1,34 +1,25 @@
 app: messages
 -
-[go] (convo | tab) next:
-    key(ctrl-tab)
 
-[go] (convo | tab) previous:
-    key(ctrl-shift-tab)
+[go] (convo | tab) next: key(ctrl-tab)
 
-edit last [message]:
-    key(cmd-e)
+[go] (convo | tab) previous: key(ctrl-shift-tab)
 
-reply last [message]:
-    key(cmd-r)
+edit last [message]: key(cmd-e)
 
-mark [as] unread:
-    key(cmd-shift-u)
+reply last [message]: key(cmd-r)
 
-view unread [messages]:
-    key(cmd-shift-i)
+mark [as] unread: key(cmd-shift-u)
 
-view all [messages]:
-    key(ctrl-cmd-1)
+view unread [messages]: key(cmd-shift-i)
 
-view known [messages]:
-    key(ctrl-cmd-2)
+view all [messages]: key(ctrl-cmd-1)
 
-view unknown [messages]:
-    key(ctrl-cmd-3)
+view known [messages]: key(ctrl-cmd-2)
+
+view unknown [messages]: key(ctrl-cmd-3)
 
 # view unread [messages]:
 #     key(ctrl-cmd-4)
 
-view deleted [messages]:
-    key(ctrl-cmd-5)
+view deleted [messages]: key(ctrl-cmd-5)

@@ -249,15 +249,15 @@ class PatternBuilder:
 
         if ">probability" in thresholds:
             detection_calls.append(
-                lambda self, frame, threshold=thresholds[
-                    ">probability"
-                ], sounds=sounds: sum(frame.classes[sound] for sound in sounds)
-                >= threshold
+                lambda self, frame, threshold=thresholds[">probability"], sounds=sounds: (
+                    sum(frame.classes[sound] for sound in sounds) >= threshold
+                )
             )
         if ">power" in thresholds:
             detection_calls.append(
-                lambda self, frame, threshold=thresholds[">power"]: frame.power
-                >= threshold
+                lambda self, frame, threshold=thresholds[">power"]: (
+                    frame.power >= threshold
+                )
             )
         if ">ratio" in thresholds and len(sounds) > 1:
             detection_calls.append(
@@ -281,15 +281,15 @@ class PatternBuilder:
         # Lower than matches
         if "<probability" in thresholds:
             detection_calls.append(
-                lambda self, frame, threshold=thresholds[
-                    "<probability"
-                ], sounds=sounds: sum(frame.classes[sound] for sound in sounds)
-                < threshold
+                lambda self, frame, threshold=thresholds["<probability"], sounds=sounds: (
+                    sum(frame.classes[sound] for sound in sounds) < threshold
+                )
             )
         if "<power" in thresholds:
             detection_calls.append(
-                lambda self, frame, threshold=thresholds["<power"]: frame.power
-                < threshold
+                lambda self, frame, threshold=thresholds["<power"]: (
+                    frame.power < threshold
+                )
             )
         if "<ratio" in thresholds and len(sounds) > 1:
             detection_calls.append(
@@ -482,9 +482,7 @@ def _create_system() -> None:
         parrot_clips.install_audio_tap(system, clips)
         from . import parrot_clips_talon
 
-        if (
-            not _clips_started
-        ):  # start() registers an app hook and a timer: once per load, not per model swap
+        if not _clips_started:  # start() registers an app hook and a timer: once per load, not per model swap
             _clips_started = True
             parrot_clips_talon.start(getattr(system, "sample_rate", 16000))
     except Exception:

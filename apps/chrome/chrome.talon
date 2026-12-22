@@ -6,11 +6,9 @@ tag(): user.tabs
 
 profile switch: user.chrome_mod("shift-m")
 
-full screen [switch]:
-    key(fn-f)
+full screen [switch]: key(fn-f)
 
-(hide bookmarks | toggle bookmarks | bookmarks switch):
-    key(cmd-shift-f)
+hide bookmarks | toggle bookmarks | bookmarks switch: key(cmd-shift-f)
 
 tab search: user.chrome_mod("shift-a")
 
@@ -23,11 +21,8 @@ tab search <user.text>$:
     sleep(200ms)
     insert("{text}")
 
-toggle dark [mode]:
-    key(alt-shift-d)
+toggle dark [mode]: key(alt-shift-d)
 
-move tab (up | left):
-    key(ctrl-shift-pageup)
+move tab (up | left): key(ctrl-shift-pageup)
 
-move tab (down | right):
-    key(ctrl-shift-pagedown)
+move tab (down | right): key(ctrl-shift-pagedown)

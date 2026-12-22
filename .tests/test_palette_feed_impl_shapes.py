@@ -184,6 +184,6 @@ def test_the_etag_is_a_validator_for_the_0_4_0_shape(serve, stable_scope):
     first = api.handle("GET", "/commands", AUTH)
     assert first.headers["ETag"] == f'"{first.body["commands_rev"]}"'
     assert (
-        api.handle("GET", f'/commands?rev={first.body["commands_rev"]}', AUTH).status
+        api.handle("GET", f"/commands?rev={first.body['commands_rev']}", AUTH).status
         == 304
     )
