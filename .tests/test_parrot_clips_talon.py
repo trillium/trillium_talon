@@ -98,40 +98,6 @@ def test_register_failure_never_raises(pct, monkeypatch):
     pct.start(16000)  # logged, not raised
 
 
-def test_practice_shows_the_batch_count_when_it_ends(
-    pct, talon_actions, monkeypatch, tmp_path
-):
-    """Intent: "parrot practice <sound>" shows the count at the end, also after "stop"."""
-    import talon
-
-    said, timers = [], []
-    talon_actions.register_test_action(
-        "user", "notify", lambda text, *_: said.append(text)
-    )
-    monkeypatch.setattr(
-        talon.cron, "after", lambda spec, cb: timers.append((spec, cb)) or len(timers)
-    )
-    cancelled = []
-    monkeypatch.setattr(talon.cron, "cancel", cancelled.append)
-    pct._configured[0] = True
-    pct.service.configure(enabled=True, root=str(tmp_path / "pc"), teach_seconds=60.0)
-
-    pct.Actions.parrot_practice("kitty_cmere_tongue_click")
-    batch = pct.service.last_practice[0]
-    assert said == ["practice: make the kitty sound for 60 s"]
-    assert timers[0][0] == "62500ms"
-    pct.service.practice_counts[batch] = 7  # the worker's tally, tested with the clips
-    timers[0][1]()
-    assert said[-1] == "practice: kept 7 kitty clips"
-
-    pct.Actions.parrot_practice_stop()
-    assert cancelled == [1] and timers[1][0] == "500ms"
-    timers[1][1]()
-    assert said[-1] == "practice: kept 7 kitty clips"
-    pct.Actions.parrot_practice_stop()
-    assert said[-1] == "no practice running"
-
-
 @pytest.fixture
 def practicing(pct, talon_actions, monkeypatch, tmp_path):
     """The actions on a configured service, with their notices and Talon's timers on a hand-run clock."""
@@ -161,6 +127,23 @@ def practicing(pct, talon_actions, monkeypatch, tmp_path):
     pct.service.configure(enabled=True, root=str(tmp_path / "pc"), teach_seconds=60.0)
     pct.said, pct.pass_time = said, pass_time
     return pct
+
+
+def test_practice_shows_the_batch_count_when_it_ends(practicing):
+    """Intent: "parrot practice <sound>" shows the count at the end, also after "stop"."""
+    practicing.Actions.parrot_practice("kitty_cmere_tongue_click")
+    batch = practicing.service.last_practice[0]
+    assert practicing.said == ["practice: make the kitty sound for 60 s"]
+    practicing.service.practice_counts[batch] = 7  # the worker's tally, tested with the clips
+    practicing.pass_time(62.5)
+    assert practicing.said[-1] == "practice: kept 7 kitty clips"
+
+    practicing.said.clear()
+    practicing.Actions.parrot_practice_stop()  # the service's own minute is still running
+    practicing.pass_time(0.5)
+    assert practicing.said == ["practice: kept 7 kitty clips"]
+    practicing.Actions.parrot_practice_stop()
+    assert practicing.said[-1] == "no practice running"
 
 
 def test_stop_gives_the_sounds_back(practicing):
