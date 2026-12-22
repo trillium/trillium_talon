@@ -5,8 +5,6 @@ throwaway python child process. The fixture is a trimmed real `quota-axi --json`
 output captured 2026-10-26 (codex token expired, OpenCode Go monthly at 0)."""
 
 import json
-import stat
-import sys
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -376,14 +374,12 @@ def test_runner_never_starts_a_second_run_while_busy(tmp_path):
     assert len(popen.args) == 1
 
 
-def test_runner_real_child_process_does_not_block_tick(tmp_path):
-    script = tmp_path / "fake-quota"
-    script.write_text(
-        f"#!{sys.executable}\nimport time\ntime.sleep(0.3)\n"
-        + "print('{\"providers\": []}')\n"
+def test_runner_real_child_process_does_not_block_tick(tmp_path, python_tool):
+    tool = python_tool(
+        tmp_path / "fake-quota",
+        "import time\ntime.sleep(0.3)\nprint('{\"providers\": []}')\n",
     )
-    script.chmod(script.stat().st_mode | stat.S_IEXEC)
-    r = qr.QuotaRunner(tool=str(script), tmp_dir=str(tmp_path))
+    r = qr.QuotaRunner(tool=tool, tmp_dir=str(tmp_path))
     r.start(["claude"])
     t0 = time.monotonic()
     assert r.tick() is None  # still sleeping; tick returned at once

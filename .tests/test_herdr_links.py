@@ -6,7 +6,6 @@ or a throwaway python child process."""
 import json
 import os
 import stat
-import sys
 import time
 from pathlib import Path
 
@@ -267,15 +266,10 @@ def test_runner_start_failure_is_a_result_not_an_exception(tmp_path):
     assert list(tmp_path.iterdir()) == []
 
 
-def _script(tmp_path, body):
-    p = tmp_path / "fake-herdr-links"
-    p.write_text(f"#!{sys.executable}\n{body}\n")
-    p.chmod(0o755)
-    return str(p)
-
-
-def test_runner_real_child_never_blocks_tick(tmp_path):
-    tool = _script(tmp_path, "import time, json; time.sleep(30)")
+def test_runner_real_child_never_blocks_tick(tmp_path, python_tool):
+    tool = python_tool(
+        tmp_path / "fake-herdr-links", "import time, json; time.sleep(30)"
+    )
     r = ls.ScanRunner(tool=tool, timeout=0.5, tmp_dir=str(tmp_path / "out"))
     (tmp_path / "out").mkdir()
     r.enqueue(ls.Job("", "t1"))
@@ -288,9 +282,9 @@ def test_runner_real_child_never_blocks_tick(tmp_path):
     assert list((tmp_path / "out").iterdir()) == []
 
 
-def test_runner_real_child_passes_tab_and_machine(tmp_path):
-    tool = _script(
-        tmp_path,
+def test_runner_real_child_passes_tab_and_machine(tmp_path, python_tool):
+    tool = python_tool(
+        tmp_path / "fake-herdr-links",
         "import sys, json; print(json.dumps({'panes': [], 'argv': sys.argv[1:]}))",
     )
     r = ls.ScanRunner(tool=tool, tmp_dir=str(tmp_path))

@@ -977,14 +977,13 @@ NOT_GATED = (1, "not gated: the saved key worked without the captain")
 NOT_APPROVED = (2, "not approved: Touch ID was cancelled, failed or timed out")
 
 
-def helper_stand_in(tmp_path, gated=GATED, load=(0, ""), load_seconds=0):
+def helper_stand_in(python_tool, tmp_path, gated=GATED, load=(0, ""), load_seconds=0):
     """A stand-in for the built se_helper: it logs each call's arguments and stdin, keeps
     the password as plain text where the real one seals it, and answers as told."""
     log = tmp_path / "helper_calls.jsonl"
-    exe = tmp_path / "helper"
-    exe.write_text(
-        f"#!{sys.executable}\n"
-        + "import json, sys, time\n"
+    exe = python_tool(
+        tmp_path / "helper",
+        "import json, sys, time\n"
         + "mode, path = sys.argv[1], sys.argv[2]\n"
         + "data = sys.stdin.read() if mode == 'save' else None\n"
         + f"with open({str(log)!r}, 'a') as f:\n"
@@ -997,10 +996,9 @@ def helper_stand_in(tmp_path, gated=GATED, load=(0, ""), load_seconds=0):
         + "if code == 0:\n"
         + "    sys.stdout.write(open(path).read())\n"
         + "sys.stderr.write(err)\n"
-        + "sys.exit(code)\n"
+        + "sys.exit(code)\n",
     )
-    exe.chmod(0o755)
-    return str(exe), log
+    return exe, log
 
 
 def helper_calls(log):
@@ -1012,9 +1010,9 @@ def helper_calls(log):
 
 
 def test_the_password_reaches_the_helper_only_on_stdin_and_comes_back_only_on_stdout(
-    tmp_path,
+    tmp_path, python_tool
 ):
-    exe, log = helper_stand_in(tmp_path)
+    exe, log = helper_stand_in(python_tool, tmp_path)
     sealed = str(tmp_path / "talon-sudo-grantor" / "password.sealed")
     se_store.save(SECRET, sealed, exe)
     assert se_store.load(GRANT_REASON, sealed, exe) == SECRET
@@ -1034,8 +1032,10 @@ def test_the_password_reaches_the_helper_only_on_stdin_and_comes_back_only_on_st
     [NOT_GATED, (1, "the gate check failed: the Secure Enclave is busy")],
     ids=["not gated", "gate check failed"],
 )
-def test_a_password_the_secure_enclave_does_not_guard_is_not_kept(tmp_path, gate):
-    exe, _ = helper_stand_in(tmp_path, gated=gate)
+def test_a_password_the_secure_enclave_does_not_guard_is_not_kept(
+    tmp_path, python_tool, gate
+):
+    exe, _ = helper_stand_in(python_tool, tmp_path, gated=gate)
     sealed = tmp_path / "password.sealed"
     with pytest.raises(se_store.StoreError) as raised:
         se_store.save(SECRET, str(sealed), exe)
@@ -1048,8 +1048,10 @@ def test_a_password_the_secure_enclave_does_not_guard_is_not_kept(tmp_path, gate
     [(NOT_APPROVED, 0, 30), ((0, ""), 3, 0.5)],
     ids=["Touch ID cancelled", "Touch ID not answered"],
 )
-def test_touch_id_refused_or_unanswered_opens_nothing(tmp_path, load, seconds, timeout):
-    exe, _ = helper_stand_in(tmp_path, load=load, load_seconds=seconds)
+def test_touch_id_refused_or_unanswered_opens_nothing(
+    tmp_path, python_tool, load, seconds, timeout
+):
+    exe, _ = helper_stand_in(python_tool, tmp_path, load=load, load_seconds=seconds)
     sealed = tmp_path / "password.sealed"
     sealed.write_text(SECRET)
     with pytest.raises(se_store.NotApproved) as raised:
@@ -1057,8 +1059,8 @@ def test_touch_id_refused_or_unanswered_opens_nothing(tmp_path, load, seconds, t
     assert SECRET not in str(raised.value)
 
 
-def test_no_saved_password_starts_no_helper(tmp_path):
-    exe, log = helper_stand_in(tmp_path)
+def test_no_saved_password_starts_no_helper(tmp_path, python_tool):
+    exe, log = helper_stand_in(python_tool, tmp_path)
     assert se_store.load(GRANT_REASON, str(tmp_path / "password.sealed"), exe) is None
     assert helper_calls(log) == []
 
