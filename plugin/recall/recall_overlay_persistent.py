@@ -11,6 +11,7 @@ suppressed for a short window so the highlight doesn't bounce.
 
 import contextlib
 import time
+from pathlib import Path as _Path
 
 from talon import cron, ui
 from talon.canvas import Canvas
@@ -264,8 +265,6 @@ def refresh_click_canvases():
 # Kill switch (captain 2026-10-29): borders render partially / off-window, so they
 # default to OFF. Voice: "recall border switch" / "recall borders switch" flips it;
 # the marker file survives Talon reloads (present = borders allowed).
-from pathlib import Path as _Path
-
 _BORDERS_ALLOWED_FLAG = _Path(__file__).parent / ".borders_allowed"
 DISABLE_PERSISTENT_BORDERS = not _BORDERS_ALLOWED_FLAG.exists()
 

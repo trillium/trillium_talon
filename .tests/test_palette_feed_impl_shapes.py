@@ -94,7 +94,7 @@ def serve(monkeypatch):
             palette_feed,
             "registry",
             types.SimpleNamespace(
-                commands={"g%d" % i: g for i, g in enumerate(groups)},
+                commands={f"g{i}": g for i, g in enumerate(groups)},
                 lists={"user.tab_action": [{"open": "open", "close": "close"}]},
                 tags=frozenset({"user.parrot_on"}),
             ),
@@ -134,9 +134,9 @@ def test_the_unpatched_expression_would_fail_on_the_0_4_0_shape():
     (group,) = _groups(Impl040)[:1]
     (impl,) = group
     with pytest.raises(AttributeError, match="trigger"):
-        impl.trigger
+        _ = impl.trigger
     with pytest.raises(AttributeError, match="lineno"):
-        impl.lineno
+        _ = impl.lineno
 
 
 def test_commands_and_state_answer_for_the_0_4_0_shape(serve, stable_scope):

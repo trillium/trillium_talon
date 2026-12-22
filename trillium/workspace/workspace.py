@@ -1,6 +1,3 @@
-_V = "0.0.3"
-print(f"[v{_V}] {__name__}")
-
 """
 Workspace Registry - Register, alias, and open VSCode workspaces by voice.
 
@@ -16,6 +13,9 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 from talon import Context, Module, actions, app, fs, ui
+
+_V = "0.0.3"
+print(f"[v{_V}] {__name__}")
 
 mod = Module()
 ctx = Context()

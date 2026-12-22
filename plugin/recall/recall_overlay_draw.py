@@ -226,7 +226,7 @@ def draw_persistent(
 
     hit_rects = [(name, pill_rect) for _, name, _, pill_rect, _, _, _ in entries]
 
-    for window, name, wid, pill_rect, text_w, text_h, r in entries:
+    for _window, name, wid, pill_rect, _text_w, text_h, r in entries:
         is_active = active_window_id is not None and wid == active_window_id
         tab_color = (
             PERSISTENT_COLOR_ACTIVE + PERSISTENT_ALPHA_ACTIVE

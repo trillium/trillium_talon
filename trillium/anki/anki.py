@@ -83,10 +83,9 @@ class Actions:
         if not _session.active or not _session.answer_shown:
             return
         card = _session.current_card
-        try:
+        # Advance anyway; Anki will sync on next open.
+        with contextlib.suppress(RuntimeError):
             answer_card(card["cardId"], ease)
-        except RuntimeError:
-            pass  # advance anyway; Anki will sync on next open
         _session.advance()
         _selected_ease = 0
         actions.user.ui_elements_set_state("anki_selected", 0)

@@ -8,6 +8,7 @@ audio, and the phrase only ever as a length. Lines are prefixed `phone_listener:
 `print`, which is Talon's normal log path.
 """
 
+import contextlib
 import os
 import traceback
 from collections.abc import Callable
@@ -70,10 +71,8 @@ def _emit(log: Log, line: str) -> None:
     # Talon's `print` raises SystemExit in a thread whose resource context was freed (a listener
     # started from a REPL statement). Left alone it would end the worker, so the phone would see a
     # dropped connection instead of the status code, and the lines after it would be lost.
-    try:
+    with contextlib.suppress(Exception, SystemExit):
         log(f"{PREFIX} {line}")
-    except (Exception, SystemExit):  # noqa: BLE001
-        pass
 
 
 def report(log: Log, where: str, exc: BaseException, **ctx: Any) -> None:
@@ -88,7 +87,6 @@ def report(log: Log, where: str, exc: BaseException, **ctx: Any) -> None:
 
 def note(log: Log, what: str, **ctx: Any) -> None:
     """One line for a refusal that has no exception to show (a timeout, a service code)."""
-    try:
+    # Only building the line can fail here; `_emit` already contains the log call.
+    with contextlib.suppress(Exception):
         _emit(log, f"{what}{_context(ctx)}")
-    except Exception:  # noqa: BLE001
-        pass  # building the line failed; `_emit` already contains the log call

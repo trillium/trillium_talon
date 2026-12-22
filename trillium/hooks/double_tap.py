@@ -41,7 +41,7 @@ class Actions:
         if state["count"] == 2:
             # actions.speech.toggle()
             # actions.user.hud_add_log("event", f"toggle sleep" + " " + str(state["count"]))
-            None
+            pass
 
         if state["count"] == 3:
             actions.speech.enable()

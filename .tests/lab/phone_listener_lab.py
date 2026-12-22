@@ -94,10 +94,13 @@ LOGIN = "lab@example.com"
 
 
 def load_pcm(path):
-    w = wave.open(path)
-    raw = w.readframes(w.getnframes())
-    assert w.getframerate() == 16000 and w.getnchannels() == 1 and w.getsampwidth() == 2
-    w.close()
+    with wave.open(path) as w:
+        raw = w.readframes(w.getnframes())
+        assert (
+            w.getframerate() == 16000
+            and w.getnchannels() == 1
+            and w.getsampwidth() == 2
+        )
     return np.frombuffer(raw, "<i2").astype(np.float32) / 32768.0
 
 

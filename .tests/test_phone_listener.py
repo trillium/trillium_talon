@@ -1704,10 +1704,9 @@ class TestFailureLog:
             conn.request(
                 "POST", "/emission", body=b"x", headers=self.body_headers(b"x", key)
             )
-            try:
+            # The worker may drop the connection; the log is what is under test.
+            with contextlib.suppress(http.client.HTTPException, OSError):
                 conn.getresponse().read()
-            except (http.client.HTTPException, OSError):
-                pass  # the worker may drop the connection; the log is what is under test
             conn.close()
         finally:
             listener.stop(srv)

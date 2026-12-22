@@ -373,16 +373,15 @@ speech_system.register("post:phrase", on_post_phrase)
 
 def format_command_for_display(command_name, capture=None):
     """Format a command name for display, handling navigation steps"""
-    if command_name == "go <user.navigation_step>+":
-        if capture and len(capture) > 1:
-            # Build a readable string from navigation steps
-            parts = ["go"]
-            for i in range(1, len(capture)):
-                item = capture[i]
-                if hasattr(item, "modifier") and hasattr(item, "count"):
-                    count_str = str(item.count) if item.count > 1 else ""
-                    parts.append(f"{item.modifier} {count_str}".strip())
-            return " ".join(parts)
+    if command_name == "go <user.navigation_step>+" and capture and len(capture) > 1:
+        # Build a readable string from navigation steps
+        parts = ["go"]
+        for i in range(1, len(capture)):
+            item = capture[i]
+            if hasattr(item, "modifier") and hasattr(item, "count"):
+                count_str = str(item.count) if item.count > 1 else ""
+                parts.append(f"{item.modifier} {count_str}".strip())
+        return " ".join(parts)
     return command_name
 
 

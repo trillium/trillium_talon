@@ -34,6 +34,9 @@ def uid(name="n-1"):
     return hashlib.sha256(name.encode()).hexdigest()[:32]
 
 
+REQUEST_ID = uid()
+
+
 def event(**over):
     base = {
         "v": 1, "name": "lip-pop", "edge": "start", "power": 42.5, "prob": 0.93, "ts": 12.345,
@@ -106,7 +109,7 @@ def make_api(svc=None, *, key=KEY, runner=None, **kw):
     )
 
 
-def post(api, body, ctype="application/json", key=uid(), auth=None, extra=None,length=None, path="/noise", method="POST"):  # fmt: skip
+def post(api, body, ctype="application/json", key=REQUEST_ID, auth=None, extra=None,length=None, path="/noise", method="POST"):  # fmt: skip
     h = {"Content-Length": str(len(body) if length is None else length)}
     if ctype:
         h["Content-Type"] = ctype

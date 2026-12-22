@@ -27,8 +27,7 @@ except ImportError:
 class _WavSource:
     def __init__(self, path):
         self.path = path
-        try:
-            wav_file = wave.open(path)
+        with wave.open(path) as wav_file:
             self.params = wav_file.getparams()
             if self.params.sampwidth != 2:
                 raise Exception("only 16-bit signed PCM supported")
@@ -40,8 +39,6 @@ class _WavSource:
             if self.channels == 2:
                 self.samples = self.samples[::2]
                 self.channels = 1
-        finally:
-            wav_file.close()
 
 
 class _Player:

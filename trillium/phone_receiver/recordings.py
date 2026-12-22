@@ -24,6 +24,7 @@ phrase `phone-snippet`. A real phrase is words separated by spaces and never con
 so `phone-snippet` cannot be a spoken command and the files are told apart by name alone.
 """
 
+import contextlib
 import errno
 import os
 import re
@@ -151,12 +152,9 @@ class RecordingsWriter:
         except OSError as exc:
             raise SaveError("save_failed") from exc
         finally:
-            try:
-                os.unlink(
-                    tmp
-                )  # our own temp name, present only if it was not renamed away
-            except OSError:
-                pass
+            # our own temp name, present only if it was not renamed away
+            with contextlib.suppress(OSError):
+                os.unlink(tmp)
         if size != len(data):
             raise SaveError("save_failed")
         return Saved(name, size)

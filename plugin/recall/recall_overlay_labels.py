@@ -99,7 +99,7 @@ def on_draw(c: SkiaCanvas):
         pills.append((name, pill_rect, text_x, text_y, bg_color, text_color))
 
     # Second pass: draw
-    for name, pill_rect, text_x, text_y, bg_color, text_color in pills:
+    for name, pill_rect, _text_x, text_y, bg_color, text_color in pills:
         c.paint.style = c.paint.Style.FILL
         c.paint.color = bg_color
         _draw_rounded_rect(c, pill_rect, PILL_CORNER_RADIUS)

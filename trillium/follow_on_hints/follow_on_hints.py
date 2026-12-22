@@ -164,7 +164,7 @@ def _on_draw(c: SkiaCanvas):
     x = label_x + label_w + 6
 
     # Draw each pill
-    for label, pill_w, text_w in measurements:
+    for label, pill_w, _text_w in measurements:
         # Pill background (SVG: Path.add_rounded_rect is gone on new builds)
         c.paint.color = PILL_BG
         pr = Rect(x, pill_y, pill_w, FONT_SIZE + PILL_V_PAD * 2)

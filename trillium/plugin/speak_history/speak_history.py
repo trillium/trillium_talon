@@ -20,7 +20,7 @@ from . import speak_history_overlay as overlay
 _SPEAK_LIB = os.path.expanduser("~/code/speak/lib")
 if _SPEAK_LIB not in _sys.path:
     _sys.path.insert(0, _SPEAK_LIB)
-from speakd.text import split_clauses
+from speakd.text import split_clauses  # noqa: E402 - importable only after the sys.path insert above
 
 mod = Module()
 

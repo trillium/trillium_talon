@@ -33,9 +33,8 @@ class RegisteredActionsAccessor:
     def __getattr__(self, name):
         for category in ("test", "module"):
             cat_actions = self.registered_actions[category]
-            if self.namespace in cat_actions:
-                if name in cat_actions[self.namespace]:
-                    return cat_actions[self.namespace][name]
+            if self.namespace in cat_actions and name in cat_actions[self.namespace]:
+                return cat_actions[self.namespace][name]
 
         raise AttributeError(f"Couldn't find action {self.namespace}.{name}")
 

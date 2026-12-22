@@ -110,7 +110,9 @@ def get_commands_from_sim(phrase_text: str) -> list[CommandImpl]:
     try:
         raw_sim = speech_system._sim(phrase_text)
     except Exception as ex:
-        raise Exception(f"Failed to run sim on phrase '{phrase_text}'. Ex: {ex}")
+        raise Exception(
+            f"Failed to run sim on phrase '{phrase_text}'. Ex: {ex}"
+        ) from ex
 
     matches = SIM_RE.findall(raw_sim)
     if not matches:

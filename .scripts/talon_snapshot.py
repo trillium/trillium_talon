@@ -653,7 +653,7 @@ def generate_reconciliation(snap_a: dict, snap_b: dict) -> str:
     has_plain_diff = False
     has_type_mismatch = False
 
-    for name, entry in diff["directories"].items():
+    for entry in diff["directories"].values():
         if not entry["type_match"]:
             has_type_mismatch = True
         if "git_diff" in entry:

@@ -53,10 +53,9 @@ def _try_auto_assign(window: ui.Window):
             continue
         if not info.get("auto_assign"):
             continue
-        if info.get("id") is not None:
-            # Already has a live window — check if it still exists
-            if find_window_by_id(info["id"]) is not None:
-                continue
+        # Already has a live window — check if it still exists
+        if info.get("id") is not None and find_window_by_id(info["id"]) is not None:
+            continue
         if info.get("app") == app_name:
             from .recall_state import save_to_disk
 

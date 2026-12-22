@@ -37,11 +37,11 @@ def _env():
     env = dict(os.environ)
     if not env.get("HYPRLAND_INSTANCE_SIGNATURE"):
         sigs = sorted(
-            glob.glob("/run/user/%d/hypr/*/" % os.getuid()), key=os.path.getmtime
+            glob.glob(f"/run/user/{os.getuid()}/hypr/*/"), key=os.path.getmtime
         )
         if sigs:
             env["HYPRLAND_INSTANCE_SIGNATURE"] = os.path.basename(sigs[-1].rstrip("/"))
-    env.setdefault("XDG_RUNTIME_DIR", "/run/user/%d" % os.getuid())
+    env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
     return env
 
 

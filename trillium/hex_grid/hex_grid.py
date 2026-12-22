@@ -394,10 +394,10 @@ class Actions:
             # actions.user.hud_add_log("warning", "except")
         if x and y:
             # actions.user.hud_add_log("success", "test_test: " + out + " " + x + " " + y)
-            None
+            pass
         else:
             # actions.user.hud_add_log("success", "test_test: " + out)
-            None
+            pass
 
         # return m.rango_hint_list
 

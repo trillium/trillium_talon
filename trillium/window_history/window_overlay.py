@@ -133,7 +133,7 @@ def _on_draw(c: SkiaCanvas):
     pill_y = bar_y + (BAR_HEIGHT - FONT_SIZE - PILL_V_PAD * 2) / 2
     text_y = pill_y + PILL_V_PAD + FONT_SIZE
 
-    for (label, is_active), (_, pill_w, text_w) in display:
+    for (label, is_active), (_, pill_w, _text_w) in display:
         if is_active:
             c.paint.color = ACTIVE_BG
             pill_rect = Rect(x, pill_y, pill_w, FONT_SIZE + PILL_V_PAD * 2)

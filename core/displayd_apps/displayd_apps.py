@@ -83,7 +83,7 @@ def build_state_doc(names, focused):
 
 
 def _atomic_write(path, doc):
-    tmp = "%s.tmp-%d" % (path, os.getpid())
+    tmp = f"{path}.tmp-{os.getpid()}"
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(doc, fh)
     os.replace(tmp, path)

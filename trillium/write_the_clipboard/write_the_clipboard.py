@@ -23,7 +23,7 @@ class Actions:
 
 
 @ctx.action_class("user")
-class Actions:
+class UserActions:
     def write_the_clipboard():
         """Writes the clipboard to the active window"""
         text = clip.text()

@@ -352,7 +352,7 @@ class ClipStore:
         total = sum(r[2] for r in rows)
         count = len(rows)
         removed = 0
-        for rank, mtime, size, files in rows:
+        for _rank, mtime, size, files in rows:
             too_old = now - mtime > self.max_age_s
             if not (too_old or total > self.max_bytes or count > self.max_clips):
                 continue

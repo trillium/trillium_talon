@@ -10,6 +10,7 @@ This module is the foundation of the recall system. It owns:
 - Two-step pending-input state
 """
 
+import contextlib
 import json
 from pathlib import Path
 
@@ -163,9 +164,8 @@ try:
         )
         archived_windows.update(_init_data.pop("_archive", {}))
         saved_windows.update(_init_data)
-        try:
+        # Actions are not ready yet at initial startup; on_ready() will retry.
+        with contextlib.suppress(Exception):
             update_window_list()
-        except Exception:
-            pass  # actions not ready yet at initial startup; on_ready() will retry
 except Exception:
     pass

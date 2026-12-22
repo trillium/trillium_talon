@@ -92,23 +92,22 @@ class NoisePattern(PatternMatcher):
         """Matches the pattern against the last N raw frames of the model classifier"""
         grace_detected = False
         detected = False
-        if self.is_active(frame.ts):
-            if self.match_pattern(self, frame, self.timestamps.graceperiod_until):
-                self.timestamps.duration_start = (
-                    self.timestamps.duration_start
-                    if self.timestamps.duration_start > 0
-                    else frame.ts
-                )
-                grace_detected = True
+        if self.is_active(frame.ts) and self.match_pattern(
+            self, frame, self.timestamps.graceperiod_until
+        ):
+            self.timestamps.duration_start = (
+                self.timestamps.duration_start
+                if self.timestamps.duration_start > 0
+                else frame.ts
+            )
+            grace_detected = True
 
-                # If there is a duration threshold, wait to activate until the duration has passed before marking the pattern as detected
-                if (self.timestamps.duration_start + self.detection_after) <= frame.ts:
-                    detected = True
-                    self.timestamps.last_detected_at = frame.ts
-                    self.timestamps.graceperiod_until = (
-                        frame.ts + self.graceperiod_length
-                    )
-                    self.duration = frame.ts - self.timestamps.duration_start
+            # If there is a duration threshold, wait to activate until the duration has passed before marking the pattern as detected
+            if (self.timestamps.duration_start + self.detection_after) <= frame.ts:
+                detected = True
+                self.timestamps.last_detected_at = frame.ts
+                self.timestamps.graceperiod_until = frame.ts + self.graceperiod_length
+                self.duration = frame.ts - self.timestamps.duration_start
 
         # Reset graceperiod if the detection did not match
         if not grace_detected:

@@ -1,11 +1,11 @@
-_V = "0.0.1"
-print(f"[v{_V}] {__name__}")
-
 import json
 import subprocess
 from pathlib import Path
 
 from talon import Module, actions, imgui
+
+_V = "0.0.1"
+print(f"[v{_V}] {__name__}")
 
 mod = Module()
 
