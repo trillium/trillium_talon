@@ -276,6 +276,7 @@ class ClipSender:
             if job == "wrong":
                 sidecar["id"] = f"{ident}-wrong"
                 sidecar["false_fire"] = meta["false_fire"]
+                sidecar.pop("sidecar_only", None)  # this upload carries the audio
             else:
                 sidecar.pop("false_fire", None)
             status = self._deliver(

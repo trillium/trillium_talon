@@ -29,7 +29,11 @@ Tests: `.tests/test_parrot_clips.py`, `.tests/test_parrot_clips_send.py`.
   is not switched off.
 - **`parrot practice <sound>`** (the same names as `parrot missed`) is a teach batch with the label known: every sound event
   in the next `user.parrot_clips_teach_seconds` is kept with `kind: "practice"`, `intended` set to the sound and a `batch`
-  id, under `practice/<batch>/`. An event where `suppress_clicks` fired (talking) stays an ordinary clip. The count is shown
+  id, under `practice/<batch>/`. While the batch is open the sounds run none of their actions (no repeat, no pondering): the tag
+  `user.parrot_practicing` switches off `parrot.talon` and the two `repeater_sleep*.talon` files, and detection goes on, so
+  clips still record what fired. The tag clears on stop, discard or clips off, and otherwise 2 s after the time limit,
+  just before the count. Whichever of "parrot teach new" and "parrot practice" was said last decides when it clears.
+  An event where `suppress_clicks` fired (talking) stays an ordinary clip. The count is shown
   when the time is up. **`parrot practice stop`** ends it early; the sound events of the spoken "stop" itself are kept in the
   batch if they were already saved and `suppress_clicks` did not fire on them. **`parrot practice discard`** marks every clip
   of the last batch `discarded: true`, stops unsent ones from going, and tells the trainer. It only knows batches started

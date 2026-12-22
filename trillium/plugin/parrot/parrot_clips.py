@@ -37,7 +37,9 @@ TEACH_DIR = "teach"  # sounds made during "parrot teach new", one folder per bat
 PRACTICE_DIR = "practice"  # "parrot practice <sound>", one folder per batch, so a batch can be discarded
 OUTBOX_DIR = "_outbox"  # records sent without audio, kept apart so the clip caps cannot drop them unsent
 NEAR_MISS_PROBABILITY = 0.2
-SUPPRESS_PATTERN = "suppress_clicks"  # the one pattern that is not a command: it fires on talking
+SUPPRESS_PATTERN = (
+    "suppress_clicks"  # the one pattern that is not a command: it fires on talking
+)
 FIRED_AUDIO_PER_DAY = 30  # per pattern; later fires reach the trainer as a sidecar alone, so its count stays exact
 EVENT_PAD_MS = 30  # room each side of a sound event in a clip
 
@@ -349,11 +351,9 @@ class ClipStore:
 
     def _prune_outbox(self, now: float) -> None:
         for p in (self.root / OUTBOX_DIR).glob("*.json"):
-            try:
+            with contextlib.suppress(OSError):
                 if now - p.stat().st_mtime > self.max_age_s:
                     p.unlink()
-            except OSError:
-                pass
 
     def discard_batch(self, batch: str, sound: str, wall: float) -> None:
         """Mark a practice batch as not to be used, here and in a record for the trainer."""

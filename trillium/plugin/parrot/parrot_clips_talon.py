@@ -80,7 +80,7 @@ mod.setting(
 
 mod.tag(
     "parrot_practicing",
-    desc="A 'parrot teach new' batch is open: sounds are recorded but run no action",
+    desc="A 'parrot teach new' or 'parrot practice' batch is open: sounds are recorded but run no action",
 )
 
 mod.list(
@@ -239,9 +239,7 @@ def _report_practice(batch: str, sound: str) -> None:
 
 
 def _schedule_report(batch: str, sound: str, seconds: float) -> None:
-    job = cron.after(
-        f"{int(seconds * 1000)}ms", lambda: _report_practice(batch, sound)
-    )
+    job = cron.after(f"{int(seconds * 1000)}ms", lambda: _report_practice(batch, sound))
     _practice_report[0] = (batch, job)
 
 
@@ -304,6 +302,7 @@ class Actions:
             actions.user.notify("parrot clips are off", 1)
             return
         seconds = service.teach_seconds
+        _only_record_sounds(seconds)
         _schedule_report(batch, sound, seconds + REPORT_GRACE_S)
         actions.user.notify(
             f"practice: make the {SPOKEN.get(sound, sound)} sound for {int(seconds)} s",
@@ -316,14 +315,26 @@ class Actions:
         if stopped is None:
             actions.user.notify("no practice running", 1)
             return
+        _give_sounds_back()
         _cancel_report(stopped[0])
         _schedule_report(*stopped, 0.5)  # after the worker saves what is queued
 
     def parrot_practice_discard():
         """Mark the last practice batch as not to be used for training"""
+        ensure_configured()
+        if not service.enabled:
+            actions.user.notify("parrot clips are off", 1)
+            return
+        if service.last_practice is None:
+            actions.user.notify("no practice batch to discard", 1)
+            return
+        # Only a practice batch still running gives the sounds back, even if the discard then
+        # fails; a later "parrot teach new" batch keeps them.
+        if service.stop_practice() is not None:
+            _give_sounds_back()
         discarded = service.discard_practice()
         if discarded is None:
-            actions.user.notify("no practice batch to discard", 1)
+            actions.user.notify("discard did not go through, say it again", 1)
             return
         batch, sound = discarded
         _cancel_report(batch)

@@ -378,3 +378,18 @@ def test_discard_keeps_unsent_practice_clips_home_and_tells_the_trainer(
         batch,
         "lip_pop",
     )
+
+
+def test_a_false_fire_past_the_daily_cap_is_not_marked_as_without_audio(
+    clips, send, svc, trainer
+):
+    """Intent: "parrot wrong" sends the audio, so its sidecar must not say it has none."""
+    ident = thirty_one_fires(svc)[30]
+    svc.store.update_meta(ident, false_fire="lip-pop")
+    sender = send.ClipSender(svc.store, trainer.url)
+    sender.enqueue(ident)
+    assert sender.run_once()
+    (wrong,) = [
+        g["json"] for g in trainer.got if g["json"]["sidecar"]["id"] == f"{ident}-wrong"
+    ]
+    assert "window_wav" in wrong and "sidecar_only" not in wrong["sidecar"]
