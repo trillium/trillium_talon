@@ -1,32 +1,33 @@
+# The values live in the git-ignored trillium/info_private.json (see trillium/private_info.py).
 info first name:
-    insert("Trillium")
+    user.insert_private_info("first_name")
 
 info last name:
-    insert("Smith")
+    user.insert_private_info("last_name")
 
 info (full name | name full):
-    insert("Trillium Smith")
+    user.insert_private_info("full_name")
 
 info (email hats | hats email):
-    insert("trillium@hatsfabulous.com")
+    user.insert_private_info("email_hats")
 
 info (email massage | massage email):
-    insert("trilliummassagela@gmail.com")
+    user.insert_private_info("email_massage")
 
 info website:
-    insert("www.trilliummassage.la")
+    user.insert_private_info("website")
 
 info (address haze | haze address | billing address | address billing):
-    insert("1177 Hayes Rd")
+    user.insert_private_info("address_haze")
 
 info (address home address | home address address):
-    insert("6083 W 79th St")
+    user.insert_private_info("address_home_address")
 
 info (address billing zip | billing address zip):
-    insert("95519")
+    user.insert_private_info("address_billing_zip")
 
 info zip:
-    insert("95519")
+    user.insert_private_info("zip")
 
 info (address home zip | home address zip):
-    insert("90045")
+    user.insert_private_info("address_home_zip")
