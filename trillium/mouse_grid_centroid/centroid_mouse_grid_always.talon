@@ -1,5 +1,6 @@
 tag: user.use_centroid_mouse_grid
 -
+
 mouse grid:
     user.centroid_grid_select_screen(1)
     user.centroid_grid_activate()

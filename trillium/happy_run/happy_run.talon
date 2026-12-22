@@ -1,2 +1,1 @@
-happy run <user.text>:
-    user.happy_run(text)
+happy run <user.text>: user.happy_run(text)

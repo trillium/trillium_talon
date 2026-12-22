@@ -23,7 +23,7 @@ def main():
     name = sys.argv[1]
     path = sys.argv[2] if len(sys.argv) > 2 else os.getcwd()
 
-    with open(SAVED_WINDOWS, "r") as f:
+    with open(SAVED_WINDOWS) as f:
         data = json.load(f)
 
     if name not in data:

@@ -3,8 +3,9 @@
 import hashlib
 import json
 import re
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any, Callable, Iterable, Mapping
+from typing import Any
 
 # Captures that take free text or numbers: the app must supply a value.
 OPEN_CAPTURES = frozenset(
@@ -50,7 +51,7 @@ def impl_to_raw(impl: Any) -> RawImpl:
 
 def command_id(context: str, lineno: int, trigger: str) -> str:
     """Stable id for a command definition."""
-    digest = hashlib.sha1(f"{context}:{lineno}:{trigger}".encode("utf-8")).hexdigest()
+    digest = hashlib.sha1(f"{context}:{lineno}:{trigger}".encode()).hexdigest()
     return digest[:10]
 
 

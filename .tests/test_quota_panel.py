@@ -5,11 +5,10 @@ throwaway python child process. The fixture is a trimmed real `quota-axi --json`
 output captured 2026-10-26 (codex token expired, OpenCode Go monthly at 0)."""
 
 import json
-import os
 import stat
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -20,7 +19,7 @@ from trillium.quota_panel import quota_run as qr
 ROOT = Path(__file__).resolve().parent.parent
 PKG = ROOT / "trillium" / "quota_panel"
 FIXTURE = Path(__file__).parent / "fixtures" / "quota_axi_2026-10-26.json"
-NOW = datetime(2026, 10, 26, 19, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 26, 19, 0, tzinfo=UTC)
 
 
 def fixture():
@@ -381,7 +380,7 @@ def test_runner_real_child_process_does_not_block_tick(tmp_path):
     script = tmp_path / "fake-quota"
     script.write_text(
         f"#!{sys.executable}\nimport time\ntime.sleep(0.3)\n"
-        "print('{\"providers\": []}')\n"
+        + "print('{\"providers\": []}')\n"
     )
     script.chmod(script.stat().st_mode | stat.S_IEXEC)
     r = qr.QuotaRunner(tool=str(script), tmp_dir=str(tmp_path))
@@ -420,7 +419,6 @@ def test_quota_refresh_phrase():
 
 @pytest.fixture
 def panel(monkeypatch, talon_settings):
-    from talon import ui
 
     from trillium.quota_panel import quota_panel as qp
 

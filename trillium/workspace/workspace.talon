@@ -2,17 +2,13 @@
 mode: command
 -
 
-workspace <user.workspace_alias>:
-    user.workspace_open(workspace_alias)
+workspace <user.workspace_alias>: user.workspace_open(workspace_alias)
 
-workspace list:
-    user.workspace_list()
+workspace list: user.workspace_list()
 
-workspace alias:
-    user.workspace_edit_aliases()
+workspace alias: user.workspace_edit_aliases()
 
-workspace remove <user.workspace_alias>:
-    user.workspace_remove_by_alias(workspace_alias)
+workspace remove <user.workspace_alias>: user.workspace_remove_by_alias(workspace_alias)
 
 workspace next: app.window_next()
 workspace (last | previous): app.window_previous()

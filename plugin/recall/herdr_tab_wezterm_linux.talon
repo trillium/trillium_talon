@@ -3,5 +3,6 @@
 os: linux
 app.name: /wezterm/i
 -
+
 tab (last | previous): user.herdr_tab_previous()
 tab next: user.herdr_tab_next()

@@ -1,7 +1,5 @@
 """Talon Screen API stubs."""
 
-from talon.types.point import Point2d
-
 
 class Screen:
     """Mock screen object representing a display."""

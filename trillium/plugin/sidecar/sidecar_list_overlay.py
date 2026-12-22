@@ -45,7 +45,7 @@ def _on_draw(c: SkiaCanvas, overlay: DismissibleOverlay):
     if not _rows:
         c.paint.color = DIM_COLOR
         c.draw_text("Nothing to show.", x, y + 18)
-    for label, row in zip(overlay_labels(len(_rows), "letter"), _rows):
+    for label, row in zip(overlay_labels(len(_rows), "letter"), _rows, strict=False):
         c.paint.color = ACCENT
         if row.get("header"):
             c.draw_text(row["name"].upper(), x, y + 18)

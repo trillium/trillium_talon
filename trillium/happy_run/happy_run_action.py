@@ -10,7 +10,7 @@
 
 import os
 
-from talon import Module, actions, clip, cron, ui
+from talon import Module, actions, clip, cron
 
 from .readiness_poller import (
     HAPPY_MARKER,

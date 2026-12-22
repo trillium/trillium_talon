@@ -4,9 +4,12 @@ The trainer is a real HTTP server on localhost serving the contract parrot_model
 """
 
 import hashlib
+import importlib
 import importlib.util
 import json
+import sys
 import threading
+import types
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -239,10 +242,6 @@ def test_describe_names_the_model_and_when():
 
 
 # --- the Talon glue: poll, swap on the cron thread, one reload, one notification ---
-
-import importlib
-import sys
-import types
 
 _DIR = _PATH.parent
 

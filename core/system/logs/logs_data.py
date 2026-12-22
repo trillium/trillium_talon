@@ -15,8 +15,8 @@ from dataclasses import dataclass, field
 
 _TIMESTAMP_RE = re.compile(
     r"^(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d{3})\s+"
-    r"(DEBUG|IO|WARNING|ERROR)\s+"
-    r"(.*)"
+    + r"(DEBUG|IO|WARNING|ERROR)\s+"
+    + r"(.*)"
 )
 
 _CATEGORY_RE = re.compile(r"^\[([^\]]+)\]\s*(.*)")
@@ -52,7 +52,7 @@ def _read_tail(path: str, max_lines: int) -> list[str]:
     lines: list[str] = []
 
     try:
-        with open(path, "r", encoding="utf-8", errors="replace") as f:
+        with open(path, encoding="utf-8", errors="replace") as f:
             if chunk_size < file_size:
                 f.seek(file_size - chunk_size)
                 f.readline()  # discard partial first line
@@ -63,7 +63,7 @@ def _read_tail(path: str, max_lines: int) -> list[str]:
     # If we didn't get enough lines, read more
     if len(lines) < max_lines and chunk_size < file_size:
         try:
-            with open(path, "r", encoding="utf-8", errors="replace") as f:
+            with open(path, encoding="utf-8", errors="replace") as f:
                 lines = f.readlines()
         except OSError:
             return []

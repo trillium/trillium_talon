@@ -13,8 +13,7 @@ import math
 import time
 from pathlib import Path
 
-from talon import Module, app, cron, registry, settings, skia, ui
-from talon.ui import Rect
+from talon import Module, app, cron, settings, ui
 
 from . import mode_indicator as mi
 

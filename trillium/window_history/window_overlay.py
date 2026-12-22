@@ -96,7 +96,7 @@ def _on_draw(c: SkiaCanvas):
     max_bar_w = rect.width * 0.6
 
     # Truncate if too wide, show overflow count
-    display = list(zip(items, measurements))
+    display = list(zip(items, measurements, strict=False))
     overflow = 0
     while total_w > max_bar_w and len(display) > 2:
         _, (_, pw, _) = display.pop()
@@ -117,14 +117,14 @@ def _on_draw(c: SkiaCanvas):
     bx, by, bw, bh = bar_rect.x, bar_rect.y, bar_rect.width, bar_rect.height
     path = skia.Path.from_svg(
         f"M {bx + br} {by} "
-        f"L {bx + bw - br} {by} "
-        f"A {br} {br} 0 0 1 {bx + bw} {by + br} "
-        f"L {bx + bw} {by + bh - br} "
-        f"A {br} {br} 0 0 1 {bx + bw - br} {by + bh} "
-        f"L {bx + br} {by + bh} "
-        f"A {br} {br} 0 0 1 {bx} {by + bh - br} "
-        f"L {bx} {by + br} "
-        f"A {br} {br} 0 0 1 {bx + br} {by} Z"
+        + f"L {bx + bw - br} {by} "
+        + f"A {br} {br} 0 0 1 {bx + bw} {by + br} "
+        + f"L {bx + bw} {by + bh - br} "
+        + f"A {br} {br} 0 0 1 {bx + bw - br} {by + bh} "
+        + f"L {bx + br} {by + bh} "
+        + f"A {br} {br} 0 0 1 {bx} {by + bh - br} "
+        + f"L {bx} {by + br} "
+        + f"A {br} {br} 0 0 1 {bx + br} {by} Z"
     )
     c.draw_path(path)
 
@@ -133,7 +133,7 @@ def _on_draw(c: SkiaCanvas):
     pill_y = bar_y + (BAR_HEIGHT - FONT_SIZE - PILL_V_PAD * 2) / 2
     text_y = pill_y + PILL_V_PAD + FONT_SIZE
 
-    for (label, is_active), (_, pill_w, text_w) in display:
+    for (label, is_active), (_, pill_w, _text_w) in display:
         if is_active:
             c.paint.color = ACTIVE_BG
             pill_rect = Rect(x, pill_y, pill_w, FONT_SIZE + PILL_V_PAD * 2)
@@ -141,14 +141,14 @@ def _on_draw(c: SkiaCanvas):
             px, py, pw, ph = pill_rect.x, pill_rect.y, pill_rect.width, pill_rect.height
             pill_path = skia.Path.from_svg(
                 f"M {px + pr_} {py} "
-                f"L {px + pw - pr_} {py} "
-                f"A {pr_} {pr_} 0 0 1 {px + pw} {py + pr_} "
-                f"L {px + pw} {py + ph - pr_} "
-                f"A {pr_} {pr_} 0 0 1 {px + pw - pr_} {py + ph} "
-                f"L {px + pr_} {py + ph} "
-                f"A {pr_} {pr_} 0 0 1 {px} {py + ph - pr_} "
-                f"L {px} {py + pr_} "
-                f"A {pr_} {pr_} 0 0 1 {px + pr_} {py} Z"
+                + f"L {px + pw - pr_} {py} "
+                + f"A {pr_} {pr_} 0 0 1 {px + pw} {py + pr_} "
+                + f"L {px + pw} {py + ph - pr_} "
+                + f"A {pr_} {pr_} 0 0 1 {px + pw - pr_} {py + ph} "
+                + f"L {px + pr_} {py + ph} "
+                + f"A {pr_} {pr_} 0 0 1 {px} {py + ph - pr_} "
+                + f"L {px} {py + pr_} "
+                + f"A {pr_} {pr_} 0 0 1 {px + pr_} {py} Z"
             )
             c.draw_path(pill_path)
             c.paint.color = ACTIVE_TEXT

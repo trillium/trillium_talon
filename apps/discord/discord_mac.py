@@ -4,7 +4,7 @@ if app.platform != "mac":
     # Skip silently on non-mac platforms
     pass
 else:
-    from talon import Context, actions, ctrl, mac
+    from talon import Context, actions, ctrl
     from talon.mac import ui
 
     ctx = Context()

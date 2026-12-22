@@ -26,7 +26,8 @@ sent, `stored_*` for the file.
 import hashlib
 import re
 import threading
-from typing import Any, Callable, NamedTuple
+from collections.abc import Callable
+from typing import Any, NamedTuple
 
 from . import audio, faillog
 from .metrics import Trace

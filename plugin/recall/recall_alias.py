@@ -92,7 +92,7 @@ class Actions:
             return
 
         if name not in saved_windows:
-            print(f"[recall] alias_start: ABORT — name not found")
+            print("[recall] alias_start: ABORT — name not found")
             return
 
         recall_state._pending_mode = "alias"
@@ -126,7 +126,7 @@ class Actions:
         recall_overlay.hide_prompt()
 
         if not mode or not name or not spoken:
-            print(f"[recall] pending_finish: ABORT — empty mode/name/spoken")
+            print("[recall] pending_finish: ABORT — empty mode/name/spoken")
             return
 
         print(
@@ -202,12 +202,12 @@ class Actions:
         """Add an alias spoken form for a saved window"""
         print(f"[recall] add_alias: name={name!r}, alias={alias!r}")
         if is_forbidden(alias):
-            print(f"[recall] add_alias: ABORT — forbidden")
+            print("[recall] add_alias: ABORT — forbidden")
             recall_overlay.flash(f'"{alias}" is a reserved word')
             return
 
         if name not in saved_windows:
-            print(f"[recall] add_alias: ABORT — name not in saved_windows")
+            print("[recall] add_alias: ABORT — name not in saved_windows")
             return
 
         aliases = saved_windows[name].get("aliases", [])

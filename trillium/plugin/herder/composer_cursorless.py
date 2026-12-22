@@ -133,7 +133,7 @@ def _type_target_ref(target, copy):
     text on the system clipboard instead of inserting it into its buffer."""
     _log(
         f"fired copy={copy} mark={getattr(target, 'mark', None)!r} "
-        f"modifiers={getattr(target, 'modifiers', None)!r} elements={getattr(target, 'elements', None)!r}"
+        + f"modifiers={getattr(target, 'modifiers', None)!r} elements={getattr(target, 'elements', None)!r}"
     )
     pane_id = _pane_current().get("pane_id")
     if not pane_id:
@@ -219,9 +219,12 @@ class Actions:
         if not pane_id:
             return
         actions.user.system_command_nb(
-            _ENV + f"{_HERDR} plugin pane open --plugin trillium.hello-panel "
-            f"--entrypoint composer --placement overlay "
-            f'--env "HERDR_SOURCE_PANE={pane_id}" --focus'
+            _ENV
+            + (
+                f"{_HERDR} plugin pane open --plugin trillium.hello-panel "
+                + "--entrypoint composer --placement overlay "
+                + f'--env "HERDR_SOURCE_PANE={pane_id}" --focus'
+            )
         )
 
     def composer_bring_target(target: object):

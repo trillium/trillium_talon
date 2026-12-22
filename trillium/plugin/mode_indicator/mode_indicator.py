@@ -1,10 +1,9 @@
-import json
-from pathlib import Path
-
 try:
     import skia as _skia_raw  # PathBuilder is not re-exported by talon.skia
 except ImportError:  # test stubs / older Talon: fall back to talon.skia.Path
     _skia_raw = None
+import contextlib
+
 from talon import Module, app, registry, settings, skia, ui
 from talon.canvas import Canvas
 from talon.screen import Screen
@@ -19,10 +18,8 @@ from .sysmon_graph import draw_graph, measure_graph_width
 
 def _compat_clear(paint, attr):
     """Older Talon builds (this laptop's Linux build) raise when a skia paint attribute is set to None."""
-    try:
+    with contextlib.suppress(AttributeError, TypeError):
         setattr(paint, attr, None)
-    except (AttributeError, TypeError):
-        pass
 
 
 canvas: Canvas = None
@@ -192,14 +189,13 @@ def get_mode_color() -> str:
     mode = _state["mode"]
     if mode == "sleep":
         return settings.get("user.mode_indicator_color_sleep")
-    elif mode == "dictation":
+    if mode == "dictation":
         return settings.get("user.mode_indicator_color_dictation")
-    elif mode == "mixed":
+    if mode == "mixed":
         return settings.get("user.mode_indicator_color_mixed")
-    elif mode == "command":
+    if mode == "command":
         return settings.get("user.mode_indicator_color_command")
-    else:
-        return settings.get("user.mode_indicator_color_other")
+    return settings.get("user.mode_indicator_color_other")
 
 
 def get_bar_color() -> str:

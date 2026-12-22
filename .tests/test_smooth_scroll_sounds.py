@@ -126,7 +126,7 @@ def test_smooth_scroll_talon_files_only_call_declared_actions():
 
     folder = _FILE.parent
     py_text = "\n".join(p.read_text() for p in folder.glob("*.py"))
-    declared = set(re.findall(r"^\s{4}def (\w+)\(", py_text, re.M))
+    declared = set(re.findall(r"^\s{4}def (\w+)\(", py_text, re.MULTILINE))
     for talon_file in folder.glob("*.talon"):
         for name in re.findall(r"user\.(\w+)\(", talon_file.read_text()):
             assert name in declared, f"{talon_file.name} calls undeclared user.{name}"

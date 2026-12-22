@@ -31,6 +31,6 @@ class Actions:
         payload = f'{{"channel":"{name}"}}'
         actions.user.system_command_nb(
             f"curl -s -m 2 -X POST {_PARLAY}/api/chat/select-tab "
-            f"-H 'Content-Type: application/json' -d {shlex.quote(payload)} "
-            f">/dev/null 2>&1 || true"
+            + f"-H 'Content-Type: application/json' -d {shlex.quote(payload)} "
+            + ">/dev/null 2>&1 || true"
         )

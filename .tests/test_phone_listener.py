@@ -30,13 +30,11 @@ from trillium.phone_receiver import (
     parity,
     wire,
 )
-from trillium.phone_receiver.encoder import PhoneEncoder
 from trillium.phone_receiver.live import LiveInstall, NoEngine, active_engine
 from trillium.phone_receiver.service import (
     UNREADABLE,
     PhoneService,
     PhraseTap,
-    Reply,
 )
 
 LOGIN = "trillium@example.com"
@@ -522,7 +520,7 @@ class TestNoEngine:
         assert (r.status, r.body["error"]) == (503, "no_engine")
         assert r.body["detail"] == (
             "DragonEngine(dragon) cannot take injected audio: "
-            "it has no lock, encoder, _on_audio_frame"
+            + "it has no lock, encoder, _on_audio_frame"
         )
 
     def test_a_usable_engine_has_no_detail_and_serves(self):
@@ -846,10 +844,8 @@ class TestRealSocket:
             s = socket.create_connection(("127.0.0.1", srv.server_address[1]), 2)
             s.sendall(junk)
             s.settimeout(2)
-            try:
+            with contextlib.suppress(OSError):
                 s.recv(4096)
-            except OSError:
-                pass
             s.close()
         h = {"Tailscale-User-Login": LOGIN, "Content-Type": TPE1}
         assert self.call(srv, "POST", "/emission", emission_body(), h)[0] == 200
@@ -1319,7 +1315,7 @@ class TestGlue:
         )
         glue = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(glue)
-        return glue, {n: kw for n, kw in calls}
+        return glue, dict(calls)
 
     def test_declares_mode_and_allowlist_settings_with_closed_defaults(
         self, monkeypatch
@@ -1652,7 +1648,7 @@ class TestFailureLog:
         text = "\n".join(lines)
         assert lines[0].startswith(
             "phone_listener: scheduler failed: "
-            "trillium.phone_receiver.hop.SchedulerUnavailable (mode emission, "
+            + "trillium.phone_receiver.hop.SchedulerUnavailable (mode emission, "
         )
         assert "from RuntimeError" in text
         assert self.SECRET not in text and self.LOGKEY not in text
@@ -1708,10 +1704,9 @@ class TestFailureLog:
             conn.request(
                 "POST", "/emission", body=b"x", headers=self.body_headers(b"x", key)
             )
-            try:
+            # The worker may drop the connection; the log is what is under test.
+            with contextlib.suppress(http.client.HTTPException, OSError):
                 conn.getresponse().read()
-            except (http.client.HTTPException, OSError):
-                pass  # the worker may drop the connection; the log is what is under test
             conn.close()
         finally:
             listener.stop(srv)

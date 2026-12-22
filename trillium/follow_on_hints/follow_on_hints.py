@@ -11,7 +11,7 @@ Usage from other modules:
     actions.user.show_follow_on_hints("destroy", "the deleted text here")
 """
 
-from talon import Module, actions, cron, skia, ui
+from talon import Module, cron, skia, ui
 from talon.canvas import Canvas
 from talon.screen import Screen
 from talon.skia.canvas import Canvas as SkiaCanvas
@@ -141,14 +141,14 @@ def _on_draw(c: SkiaCanvas):
     sx, sy, sw, sh = strip_rect.x, strip_rect.y, strip_rect.width, strip_rect.height
     path = skia.Path.from_svg(
         f"M {sx + sr_} {sy} "
-        f"L {sx + sw - sr_} {sy} "
-        f"A {sr_} {sr_} 0 0 1 {sx + sw} {sy + sr_} "
-        f"L {sx + sw} {sy + sh - sr_} "
-        f"A {sr_} {sr_} 0 0 1 {sx + sw - sr_} {sy + sh} "
-        f"L {sx + sr_} {sy + sh} "
-        f"A {sr_} {sr_} 0 0 1 {sx} {sy + sh - sr_} "
-        f"L {sx} {sy + sr_} "
-        f"A {sr_} {sr_} 0 0 1 {sx + sr_} {sy} Z"
+        + f"L {sx + sw - sr_} {sy} "
+        + f"A {sr_} {sr_} 0 0 1 {sx + sw} {sy + sr_} "
+        + f"L {sx + sw} {sy + sh - sr_} "
+        + f"A {sr_} {sr_} 0 0 1 {sx + sw - sr_} {sy + sh} "
+        + f"L {sx + sr_} {sy + sh} "
+        + f"A {sr_} {sr_} 0 0 1 {sx} {sy + sh - sr_} "
+        + f"L {sx} {sy + sr_} "
+        + f"A {sr_} {sr_} 0 0 1 {sx + sr_} {sy} Z"
     )
     c.draw_path(path)
 
@@ -164,7 +164,7 @@ def _on_draw(c: SkiaCanvas):
     x = label_x + label_w + 6
 
     # Draw each pill
-    for label, pill_w, text_w in measurements:
+    for label, pill_w, _text_w in measurements:
         # Pill background (SVG: Path.add_rounded_rect is gone on new builds)
         c.paint.color = PILL_BG
         pr = Rect(x, pill_y, pill_w, FONT_SIZE + PILL_V_PAD * 2)
@@ -172,14 +172,14 @@ def _on_draw(c: SkiaCanvas):
         qx, qy, qw, qh = pr.x, pr.y, pr.width, pr.height
         pp = skia.Path.from_svg(
             f"M {qx + pr_} {qy} "
-            f"L {qx + qw - pr_} {qy} "
-            f"A {pr_} {pr_} 0 0 1 {qx + qw} {qy + pr_} "
-            f"L {qx + qw} {qy + qh - pr_} "
-            f"A {pr_} {pr_} 0 0 1 {qx + qw - pr_} {qy + qh} "
-            f"L {qx + pr_} {qy + qh} "
-            f"A {pr_} {pr_} 0 0 1 {qx} {qy + qh - pr_} "
-            f"L {qx} {qy + pr_} "
-            f"A {pr_} {pr_} 0 0 1 {qx + pr_} {qy} Z"
+            + f"L {qx + qw - pr_} {qy} "
+            + f"A {pr_} {pr_} 0 0 1 {qx + qw} {qy + pr_} "
+            + f"L {qx + qw} {qy + qh - pr_} "
+            + f"A {pr_} {pr_} 0 0 1 {qx + qw - pr_} {qy + qh} "
+            + f"L {qx + pr_} {qy + qh} "
+            + f"A {pr_} {pr_} 0 0 1 {qx} {qy + qh - pr_} "
+            + f"L {qx} {qy + pr_} "
+            + f"A {pr_} {pr_} 0 0 1 {qx + pr_} {qy} Z"
         )
         c.draw_path(pp)
 

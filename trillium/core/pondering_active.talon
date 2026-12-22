@@ -1,5 +1,6 @@
 tag: user.pondering
 -
+
 ^stop pondering$: user.pondering_disable()
 
 ^follow$: user.pondering_set_submit_method("follow")

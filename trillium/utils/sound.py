@@ -1,3 +1,4 @@
+import contextlib
 import logging
 import os
 
@@ -21,10 +22,8 @@ WOOD_HIT = f"{_sounds}/wood_hit.wav"
 
 # Cache all the sound effects up-front to avoid a pause on first play.
 for path in [BELL, BELL_HIGH, ERROR, FAILURE, GLASS_TAP, TAP, THUNK, WOOD_HIT]:
-    try:
+    with contextlib.suppress(Exception):
         load_wav(path)
-    except Exception:
-        pass
 
 
 def play(path, ignore_missing_file=True):
@@ -42,7 +41,7 @@ def play(path, ignore_missing_file=True):
     elif ignore_missing_file:
         LOGGER.error(f'`safe_play_sound`: file not found: "{path}".')
     else:
-        raise IOError(f'Could not find sound file: "{path}"')
+        raise OSError(f'Could not find sound file: "{path}"')
 
 
 # Some convenience methods to abstract the specific sound choice and make

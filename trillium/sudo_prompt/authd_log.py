@@ -11,6 +11,7 @@ The "evaluates" line is info level: `log show` keeps it for minutes, not days.
 Pure parsing plus a non-blocking `log show` runner; no Talon import.
 """
 
+import contextlib
 import json
 import os
 import re
@@ -22,15 +23,15 @@ LOG = "/usr/bin/log"
 
 EVALUATES = re.compile(
     r"Process (?P<path>.+?) \(PID (?P<pid>\d+)\) evaluates (?P<count>\d+) rights "
-    r"with flags [0-9A-Fa-f]+ \(engine (?P<engine>\d+), token \d+\): \((?P<rights>.*)\)",
-    re.S,
+    + r"with flags [0-9A-Fa-f]+ \(engine (?P<engine>\d+), token \d+\): \((?P<rights>.*)\)",
+    re.DOTALL,
 )
 MECHANISM = re.compile(
     r"^engine (?P<engine>\d+): running mechanism (?P<mechanism>\S+) \((?P<step>\d+) of (?P<steps>\d+)\)"
 )
 OUTCOME = re.compile(
     r"^(?P<outcome>Succeeded authorizing|Failed to authorize|Sandbox denied authorizing) "
-    r"right '(?P<right>[^']+)' by client '(?P<client>[^']+)' \[(?P<pid>\d+)\]"
+    + r"right '(?P<right>[^']+)' by client '(?P<client>[^']+)' \[(?P<pid>\d+)\]"
 )
 ENGINE_AT_END = re.compile(r"\(engine (?P<engine>\d+)\)\s*$")
 _RIGHT = re.compile(r'"([^"]+)"')
@@ -188,7 +189,5 @@ class LogReader:
 
 
 def _unlink(path):
-    try:
+    with contextlib.suppress(OSError):
         os.unlink(path)
-    except OSError:
-        pass

@@ -65,11 +65,11 @@ def test_handy_db_newest_nonempty(tmp_path):
     conn = sqlite3.connect(db)
     conn.execute(
         "CREATE TABLE transcription_history (id INTEGER PRIMARY KEY, file_name TEXT, "
-        "timestamp INTEGER, saved BOOLEAN, title TEXT, transcription_text TEXT)"
+        + "timestamp INTEGER, saved BOOLEAN, title TEXT, transcription_text TEXT)"
     )
     conn.executemany(
         "INSERT INTO transcription_history (file_name,timestamp,saved,title,transcription_text)"
-        " VALUES ('f',?,0,'t',?)",
+        + " VALUES ('f',?,0,'t',?)",
         [(10, "old"), (20, "new"), (30, "")],
     )
     conn.commit()

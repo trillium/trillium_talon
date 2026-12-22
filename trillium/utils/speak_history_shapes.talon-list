@@ -1,5 +1,6 @@
 list: user.speak_history_shape
 -
+
 bolt: bolt
 cross: cross
 curve: curve

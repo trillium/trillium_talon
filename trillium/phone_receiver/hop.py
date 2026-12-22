@@ -10,8 +10,9 @@ and every `cron.after` raises `ResourceClosed` (seen live: every request was `50
 Scheduling inside a context the module owns does not depend on how the worker was started.
 """
 
+from collections.abc import Callable
 from contextlib import AbstractContextManager
-from typing import Callable, Protocol
+from typing import Protocol
 
 Job = Callable[[], None]
 
@@ -37,9 +38,7 @@ def main_thread(
             else:
                 with owner.enter():
                     after(job)
-        except (
-            Exception
-        ) as exc:  # noqa: BLE001 - whatever the scheduler raised, the job did not run
+        except Exception as exc:  # noqa: BLE001 - whatever the scheduler raised, the job did not run
             raise SchedulerUnavailable(type(exc).__name__) from exc
 
     return schedule

@@ -6,8 +6,9 @@ so a host can be repointed without editing this repo. Pure stdlib, no Talon impo
 
 import ipaddress
 import os
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Callable, Mapping
+from typing import Any
 
 DEFAULT_BIND = "127.0.0.1"
 DEFAULT_OPEN_READS = False

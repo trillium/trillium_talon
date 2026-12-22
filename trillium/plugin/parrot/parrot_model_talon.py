@@ -39,9 +39,7 @@ TICK_SECONDS = 5
 _lock = threading.Lock()
 _fetching = False
 _pending = None  # upd.Installed whose verified file is waiting as model.next.pkl
-_refused = (
-    set()
-)  # (id, patterns.json mtime): told once, not downloaded again until patterns.json changes
+_refused = set()  # (id, patterns.json mtime): told once, not downloaded again until patterns.json changes
 _JOB_KEY = "_trillium_parrot_model_job"  # survives a hot reload of this file, so the old timer can be cancelled
 _since_poll = float("inf")  # the first tick after start() polls at once
 _loaded_sha = None  # sha256 of the model.pkl the running parrot system was built from; None while no system runs

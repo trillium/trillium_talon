@@ -1,7 +1,8 @@
 """Run a callable on another thread and wait for its result."""
 
 import threading
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 
 class DispatchTimeout(Exception):

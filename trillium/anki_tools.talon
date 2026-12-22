@@ -1,5 +1,6 @@
 app: vscode
 -
+
 # key(f12:down):
 #     user.hud_add_log("warning", "vscode f12:down")
 # key(f12:up):

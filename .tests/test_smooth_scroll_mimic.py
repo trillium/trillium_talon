@@ -176,8 +176,8 @@ def test_parked_variant_still_replaces_the_playing_gesture(ss):
 
 def test_talon_file_sends_each_direction_to_the_same_action():
     text = (_FOLDER / "smooth_scroll.talon").read_text()
-    down = re.search(r"^demo down: (.*)$", text, re.M).group(1)
-    up = re.search(r"^demo up: (.*)$", text, re.M).group(1)
+    down = re.search(r"^demo down: (.*)$", text, re.MULTILINE).group(1)
+    up = re.search(r"^demo up: (.*)$", text, re.MULTILINE).group(1)
     assert down == 'user.smooth_scroll_mimic("down")'
     assert up == 'user.smooth_scroll_mimic("up")'
 

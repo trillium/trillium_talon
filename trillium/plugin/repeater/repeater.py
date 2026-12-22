@@ -2,7 +2,7 @@ import csv
 import time
 from pathlib import Path
 
-from talon import Context, Module, actions, resource, scope, settings, speech_system
+from talon import Context, Module, actions, resource, scope, speech_system
 
 from ...core.on_phrase.command_logger.command_logger import log_parrot_command
 from . import parrot_logger
@@ -63,7 +63,7 @@ class Actions:
         actions.user.boolean_print(
             "repeater",
             f"Set next repeat action: {namespace}.{action_name}({args}) "
-            f"debounce_s={override_repeat_debounce_s}",
+            + f"debounce_s={override_repeat_debounce_s}",
         )
 
     def set_next_opposite_action(
@@ -94,7 +94,7 @@ class Actions:
         actions.user.boolean_print(
             "repeater",
             f"Set next opposite action: {namespace}.{action_name}({args}) "
-            f"debounce_s={override_opposite_debounce_s}",
+            + f"debounce_s={override_opposite_debounce_s}",
         )
 
     def clear_repeat_overrides():
@@ -205,9 +205,7 @@ class Actions:
                 for _ in range(count):
                     if modifier == "wordLeft":
                         actions.edit.word_left()
-                    elif modifier == "wordRight":
-                        actions.edit.word_right()
-                    elif modifier == "word":
+                    elif modifier == "wordRight" or modifier == "word":
                         actions.edit.word_right()
                     elif modifier == "left":
                         actions.edit.left()
@@ -375,16 +373,15 @@ speech_system.register("post:phrase", on_post_phrase)
 
 def format_command_for_display(command_name, capture=None):
     """Format a command name for display, handling navigation steps"""
-    if command_name == "go <user.navigation_step>+":
-        if capture and len(capture) > 1:
-            # Build a readable string from navigation steps
-            parts = ["go"]
-            for i in range(1, len(capture)):
-                item = capture[i]
-                if hasattr(item, "modifier") and hasattr(item, "count"):
-                    count_str = str(item.count) if item.count > 1 else ""
-                    parts.append(f"{item.modifier} {count_str}".strip())
-            return " ".join(parts)
+    if command_name == "go <user.navigation_step>+" and capture and len(capture) > 1:
+        # Build a readable string from navigation steps
+        parts = ["go"]
+        for i in range(1, len(capture)):
+            item = capture[i]
+            if hasattr(item, "modifier") and hasattr(item, "count"):
+                count_str = str(item.count) if item.count > 1 else ""
+                parts.append(f"{item.modifier} {count_str}".strip())
+        return " ".join(parts)
     return command_name
 
 
@@ -473,11 +470,10 @@ def update_accel_state(command: str) -> int:
             "repeater", f"Accel: {command} count={accel_count} mult={multiplier}x"
         )
         return multiplier
-    else:
-        # Non-accelerating command resets state
-        accel_command = None
-        accel_count = 0
-        return 1
+    # Non-accelerating command resets state
+    accel_command = None
+    accel_count = 0
+    return 1
 
 
 def execute_accelerated_scroll(command: str, multiplier: int):
@@ -532,9 +528,8 @@ def reverse_navigation_steps(capture):
     if steps:
         actions.user.perform_navigation_steps(steps)
         return True
-    else:
-        actions.user.boolean_print("repeater", "No navigation steps to reverse")
-        return False
+    actions.user.boolean_print("repeater", "No navigation steps to reverse")
+    return False
 
 
 def get_parrot_confidence():
@@ -725,11 +720,10 @@ def reverse_special_key():
         )
         actions.key(opposite_key)
         return True
-    else:
-        actions.user.boolean_print(
-            "repeater", f"No reverse mapping for special key: '{special_key}'"
-        )
-        return False
+    actions.user.boolean_print(
+        "repeater", f"No reverse mapping for special key: '{special_key}'"
+    )
+    return False
 
 
 def opposite(cmd_to_log=None, capture_to_log=None, confidence=None, sound="cmere"):
@@ -747,8 +741,8 @@ def opposite(cmd_to_log=None, capture_to_log=None, confidence=None, sound="cmere
         return
 
     # Use passed-in command or fall back to global
-    cmd = cmd_to_log if cmd_to_log else last_repeatable_cmd
-    capture = capture_to_log if capture_to_log else last_repeatable_capture
+    cmd = cmd_to_log or last_repeatable_cmd
+    capture = capture_to_log or last_repeatable_capture
 
     if not cmd:
         actions.user.boolean_print("repeater", "No repeatable command to reverse")

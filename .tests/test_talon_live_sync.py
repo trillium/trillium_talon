@@ -34,22 +34,28 @@ class Actions:
         """Gets the user.punctuation list"""
         return {}
 '''
-KEYS_PY_LOCAL = KEYS_PY + """
+KEYS_PY_LOCAL = (
+    KEYS_PY
+    + """
     def press_special_key(special_key: str):
         '''Press a special key and arm the next tongue-click for dictation'''
         actions.key(special_key)
         actions.user.set_next_repeat_action('user', 'dictation_mode', [])
 """
-KEYS_PY_MAIN = KEYS_PY + '''
+)
+KEYS_PY_MAIN = (
+    KEYS_PY
+    + '''
     def press_special_key(special_key: str):
         """Press a special key and arm the next tongue-click for dictation"""
         actions.key(special_key)
         actions.user.set_next_repeat_action("user", "dictation_mode", [])
 '''
+)
 CSV = (
     b"Command trigger,Description\r\n"
-    b"<user.raw_prose>,Raw dictation from engine\r\n"
-    b"{user.prose_formatter} <user.prose>,Formatted prose commands\r\n"
+    + b"<user.raw_prose>,Raw dictation from engine\r\n"
+    + b"{user.prose_formatter} <user.prose>,Formatted prose commands\r\n"
 )
 CSV_ROW = b"<user.special_key>,Special key must not become the repeat/reverse target so click arms dictation\r\n"
 CSV_MAIN = (

@@ -56,8 +56,8 @@ def get_latest(db_path: Path | None = None) -> tuple[float, str] | None:
         rows = _query(
             conn,
             "SELECT timestamp, {col} FROM transcription_history "
-            "WHERE transcription_text IS NOT NULL AND transcription_text != '' "
-            "ORDER BY timestamp DESC LIMIT 1",
+            + "WHERE transcription_text IS NOT NULL AND transcription_text != '' "
+            + "ORDER BY timestamp DESC LIMIT 1",
         )
         row = rows[0] if rows else None
     except sqlite3.Error:
@@ -81,8 +81,8 @@ def get_since(cursor: float, db_path: Path | None = None) -> list[tuple[float, s
         rows = _query(
             conn,
             "SELECT timestamp, {col} FROM transcription_history "
-            "WHERE transcription_text IS NOT NULL AND transcription_text != '' "
-            "AND timestamp > ? ORDER BY timestamp ASC",
+            + "WHERE transcription_text IS NOT NULL AND transcription_text != '' "
+            + "AND timestamp > ? ORDER BY timestamp ASC",
             (cursor,),
         )
     except sqlite3.Error:

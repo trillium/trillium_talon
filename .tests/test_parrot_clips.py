@@ -397,7 +397,7 @@ def test_near_miss_outlives_plain_clips_past_the_cap(clips, tmp_path):
     svc.store.update_meta(
         near["id"], sent_at=1.0
     )  # already sent: only the near-miss flag keeps it
-    for i in range(5):
+    for _i in range(5):
         sound_event(svc, {"background_noise_talking": 0.9, "silence": 0.1})
     ms = metas(tmp_path)
     assert len(ms) <= 3

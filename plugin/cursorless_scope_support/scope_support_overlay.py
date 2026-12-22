@@ -11,7 +11,7 @@ Voice surface (see scope_support.talon):
     "scope support hide"     -> hide overlay
 """
 
-from talon import Context, Module, actions, app, cron, skia, ui
+from talon import Context, Module, actions, cron, skia, ui
 from talon.canvas import Canvas
 from talon.screen import Screen
 from talon.skia.canvas import Canvas as SkiaCanvas
@@ -128,14 +128,14 @@ def _draw_rounded_rect(c: SkiaCanvas, rect: Rect, radius: float):
         return
     path = skia.Path.from_svg(
         f"M {x + r} {y} "
-        f"L {x + w - r} {y} "
-        f"A {r} {r} 0 0 1 {x + w} {y + r} "
-        f"L {x + w} {y + h - r} "
-        f"A {r} {r} 0 0 1 {x + w - r} {y + h} "
-        f"L {x + r} {y + h} "
-        f"A {r} {r} 0 0 1 {x} {y + h - r} "
-        f"L {x} {y + r} "
-        f"A {r} {r} 0 0 1 {x + r} {y} Z"
+        + f"L {x + w - r} {y} "
+        + f"A {r} {r} 0 0 1 {x + w} {y + r} "
+        + f"L {x + w} {y + h - r} "
+        + f"A {r} {r} 0 0 1 {x + w - r} {y + h} "
+        + f"L {x + r} {y + h} "
+        + f"A {r} {r} 0 0 1 {x} {y + h - r} "
+        + f"L {x} {y + r} "
+        + f"A {r} {r} 0 0 1 {x + r} {y} Z"
     )
     c.draw_path(path)
 

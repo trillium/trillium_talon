@@ -141,7 +141,7 @@ def _anki_ui():
             div(flex_direction="row", gap=6)[*[_ease_btn(*d) for d in _EASE_DEFS]],
             (
                 text(
-                    f'say "pick" to confirm · "rotate" to cycle',
+                    'say "pick" to confirm · "rotate" to cycle',
                     font_size=11,
                     color=_HINT_C,
                     font_style="italic",

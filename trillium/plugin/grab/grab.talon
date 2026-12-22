@@ -10,11 +10,8 @@
 snag from {user.herder_targets} <user.text>$:
     user.snag_type_from(user.text, herder_targets)
 
-snag open <user.text>$:
-    user.snag_open(user.text)
+snag open <user.text>$: user.snag_open(user.text)
 
-snag copy <user.text>$:
-    user.snag_copy(user.text)
+snag copy <user.text>$: user.snag_copy(user.text)
 
-snag <user.text>$:
-    user.snag_type(user.text)
+snag <user.text>$: user.snag_type(user.text)

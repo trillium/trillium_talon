@@ -111,7 +111,7 @@ def _command_name_for_filename(phrase: str) -> str:
     cleaned = re.sub(r"\s+", "_", cleaned).strip("_").lower()
     if len(cleaned) > 50:
         cleaned = cleaned[:50]
-    return cleaned if cleaned else "unknown"
+    return cleaned or "unknown"
 
 
 def _build_commands(analyzed: AnalyzedPhrase) -> list[dict]:
@@ -224,20 +224,16 @@ def log_parrot_command(
 
         # Use last voice entry's phrase/commands, fall back to trigger
         phrase_text = _last_voice_phrase or display or command_trigger
-        commands = (
-            _last_voice_commands
-            if _last_voice_commands
-            else [
-                {
-                    "phrase": display or command_trigger,
-                    "rule": command_trigger,
-                    "code": None,
-                    "path": None,
-                    "line": None,
-                    "captures": [],
-                }
-            ]
-        )
+        commands = _last_voice_commands or [
+            {
+                "phrase": display or command_trigger,
+                "rule": command_trigger,
+                "code": None,
+                "path": None,
+                "line": None,
+                "captures": [],
+            }
+        ]
 
         # source directly answers: voice, repeat, or reverse
         if action == "repeat":

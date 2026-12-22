@@ -8,6 +8,7 @@ A history record is one URL seen in one Herdr tab on one host:
 lives outside ~/.talon (a git repo) because URLs can carry tokens.
 """
 
+import contextlib
 import json
 import os
 import tempfile
@@ -125,7 +126,7 @@ def short_age(seconds):
 def load(path=HISTORY_FILE):
     """History list from disk; [] when missing or unreadable."""
     try:
-        with open(path, "r") as f:
+        with open(path) as f:
             data = json.load(f)
         return [r for r in data if isinstance(r, dict) and r.get("url")]
     except (OSError, ValueError, TypeError):
@@ -144,8 +145,6 @@ def save(history, path=HISTORY_FILE):
             f.write("\n")
         os.replace(tmp, path)
     except BaseException:
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(tmp)
-        except OSError:
-            pass
         raise

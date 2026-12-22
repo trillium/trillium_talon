@@ -10,6 +10,7 @@ This module is the foundation of the recall system. It owns:
 - Two-step pending-input state
 """
 
+import contextlib
 import json
 from pathlib import Path
 
@@ -89,7 +90,7 @@ def load_saved_windows():
     global saved_windows, archived_windows, _persistent_highlight_enabled
     if STORAGE_FILE.exists():
         try:
-            with open(STORAGE_FILE, "r") as f:
+            with open(STORAGE_FILE) as f:
                 data = json.load(f)
             # Archive lives under "_archive" key, everything else is active
             archived_windows.clear()
@@ -155,7 +156,7 @@ def _cancel_pending():
 # call load_saved_windows() again with actions available.
 try:
     if STORAGE_FILE.exists():
-        with open(STORAGE_FILE, "r") as f:
+        with open(STORAGE_FILE) as f:
             _init_data = json.load(f)
         _init_settings = _init_data.pop("_settings", {})
         _persistent_highlight_enabled = _init_settings.get(
@@ -163,9 +164,8 @@ try:
         )
         archived_windows.update(_init_data.pop("_archive", {}))
         saved_windows.update(_init_data)
-        try:
+        # Actions are not ready yet at initial startup; on_ready() will retry.
+        with contextlib.suppress(Exception):
             update_window_list()
-        except Exception:
-            pass  # actions not ready yet at initial startup; on_ready() will retry
 except Exception:
     pass

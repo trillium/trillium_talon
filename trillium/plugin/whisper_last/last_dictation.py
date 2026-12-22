@@ -6,7 +6,7 @@ Pure logic, no Talon imports. Each source is a callable returning
 
 import calendar
 import time
-from typing import Callable
+from collections.abc import Callable
 
 from . import handy_data, whisper_data
 

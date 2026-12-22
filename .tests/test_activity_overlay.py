@@ -10,7 +10,6 @@ folder renamed. The expected orders below are worked out by hand from them.
 """
 
 import importlib
-import subprocess
 import sys
 import types
 from pathlib import Path

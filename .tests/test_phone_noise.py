@@ -34,11 +34,14 @@ def uid(name="n-1"):
     return hashlib.sha256(name.encode()).hexdigest()[:32]
 
 
+REQUEST_ID = uid()
+
+
 def event(**over):
-    base = dict(
-        v=1, name="lip-pop", edge="start", power=42.5, prob=0.93, ts=12.345,
-        session="s1", seq=1,
-    )  # fmt: skip
+    base = {
+        "v": 1, "name": "lip-pop", "edge": "start", "power": 42.5, "prob": 0.93, "ts": 12.345,
+        "session": "s1", "seq": 1,
+    }  # fmt: skip
     base.update(over)
     return {k: v for k, v in base.items() if v is not None}
 
@@ -92,7 +95,7 @@ def make_service(reg=None, enabled=True, record_all=False, clock=None, **kw):
 
 def make_api(svc=None, *, key=KEY, runner=None, **kw):
     kw.setdefault("noise_limiter", RateLimiter(1000, 1.0))
-    api = listener.ListenerApi(
+    return listener.ListenerApi(
         types.SimpleNamespace(),  # the emission backend: never reached
         lambda: "emission",
         lambda: LOGIN,
@@ -104,10 +107,9 @@ def make_api(svc=None, *, key=KEY, runner=None, **kw):
         log=lambda *_: None,
         **kw,
     )
-    return api
 
 
-def post(api, body, ctype="application/json", key=uid(), auth=None, extra=None,length=None, path="/noise", method="POST"):  # fmt: skip
+def post(api, body, ctype="application/json", key=REQUEST_ID, auth=None, extra=None,length=None, path="/noise", method="POST"):  # fmt: skip
     h = {"Content-Length": str(len(body) if length is None else length)}
     if ctype:
         h["Content-Type"] = ctype
@@ -132,29 +134,29 @@ class TestParse:
     @pytest.mark.parametrize(
         "over,code",
         [
-            (dict(v=2), "bad_version"),
-            (dict(v=None), "bad_version"),
-            (dict(v=True), "bad_version"),
-            (dict(name=None), "bad_name"),
-            (dict(name=""), "bad_name"),
-            (dict(name="x" * 33), "bad_name"),
-            (dict(name="lip pop"), "bad_name"),
-            (dict(name="../etc"), "bad_name"),
-            (dict(name="a:repeat"), "bad_name"),
-            (dict(name=7), "bad_name"),
-            (dict(edge="hold"), "bad_edge"),
-            (dict(session=None), "bad_session"),
-            (dict(session="a b"), "bad_session"),
-            (dict(session="s" * 65), "bad_session"),
-            (dict(seq=None), "bad_seq"),
-            (dict(seq=-1), "bad_seq"),
-            (dict(seq=1.5), "bad_seq"),
-            (dict(seq=True), "bad_seq"),
-            (dict(power="9"), "bad_field"),
-            (dict(power=True), "bad_field"),
-            (dict(prob=1.5), "bad_field"),
-            (dict(prob=-0.1), "bad_field"),
-            (dict(ts=None), "bad_field"),
+            ({"v": 2}, "bad_version"),
+            ({"v": None}, "bad_version"),
+            ({"v": True}, "bad_version"),
+            ({"name": None}, "bad_name"),
+            ({"name": ""}, "bad_name"),
+            ({"name": "x" * 33}, "bad_name"),
+            ({"name": "lip pop"}, "bad_name"),
+            ({"name": "../etc"}, "bad_name"),
+            ({"name": "a:repeat"}, "bad_name"),
+            ({"name": 7}, "bad_name"),
+            ({"edge": "hold"}, "bad_edge"),
+            ({"session": None}, "bad_session"),
+            ({"session": "a b"}, "bad_session"),
+            ({"session": "s" * 65}, "bad_session"),
+            ({"seq": None}, "bad_seq"),
+            ({"seq": -1}, "bad_seq"),
+            ({"seq": 1.5}, "bad_seq"),
+            ({"seq": True}, "bad_seq"),
+            ({"power": "9"}, "bad_field"),
+            ({"power": True}, "bad_field"),
+            ({"prob": 1.5}, "bad_field"),
+            ({"prob": -0.1}, "bad_field"),
+            ({"ts": None}, "bad_field"),
         ],
     )
     def test_field_errors_are_422(self, over, code):
@@ -217,8 +219,8 @@ class TestService:
 
     def test_disabled_and_record_all_refuse_and_run_nothing(self):
         for kw, code in [
-            (dict(enabled=False), "disabled"),
-            (dict(record_all=True), "record_all_on"),
+            ({"enabled": False}, "disabled"),
+            ({"record_all": True}, "record_all_on"),
         ]:
             svc, reg = make_service(**kw)
             r = svc.handle(noise.parse_body(body_of()))

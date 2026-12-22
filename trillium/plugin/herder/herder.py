@@ -15,6 +15,7 @@ verbs are the next layer — they need arguments, so they are intentionally left
 out of this first cut.
 """
 
+import contextlib
 import json
 import shlex
 import subprocess
@@ -75,10 +76,8 @@ def _pane_for(target: str) -> str | None:
 def _write_list_file(names: list[str]) -> None:
     """Persist the sayable list so it is inspectable and survives restart."""
     lines = ["list: user.herder_targets", "-"] + [f"{n}: {n}" for n in names]
-    try:
+    with contextlib.suppress(Exception):
         _LIST_FILE.write_text("\n".join(lines) + "\n")
-    except Exception:
-        pass
 
 
 _pending_proc = None

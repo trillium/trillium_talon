@@ -1,6 +1,5 @@
 """Tests for the phone emission receiver against a fake engine (no Talon, no model)."""
 
-import struct
 import threading
 
 import numpy as np

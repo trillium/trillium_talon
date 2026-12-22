@@ -126,14 +126,7 @@ def get_current_state() -> dict:
         current_tags = scope.get("tag")
         if current_tags:
             # Only save user-controlled tags we care about restoring
-            tags_to_save = [
-                t
-                for t in current_tags
-                if t
-                in [
-                    "user.parrot_on",
-                ]
-            ]
+            tags_to_save = [t for t in current_tags if t == "user.parrot_on"]
             state["tags"] = tags_to_save
     except Exception:
         state["tags"] = []

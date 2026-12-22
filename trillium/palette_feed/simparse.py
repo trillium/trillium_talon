@@ -21,7 +21,7 @@ class SimMatch:
 def parse_sim(text: str) -> list[SimMatch]:
     """One SimMatch per top-level command the phrase would run (nested capture lines ignored)."""
     starts = [m.start() for m in _HEADER.finditer(text)]
-    blocks = [text[a:b] for a, b in zip(starts, starts[1:] + [len(text)])]
+    blocks = [text[a:b] for a, b in zip(starts, starts[1:] + [len(text)], strict=False)]
     matches = []
     for block in blocks:
         path = _PATH.search(block)

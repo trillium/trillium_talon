@@ -33,4 +33,4 @@ def ask(message, timeout=300):
         return None
     out = proc.stdout
     proc = None
-    return out[:-1] if out.endswith("\n") else out
+    return out.removesuffix("\n")

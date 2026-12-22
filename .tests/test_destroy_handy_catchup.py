@@ -22,7 +22,7 @@ if hasattr(talon, "test_mode"):
         c = sqlite3.connect(db)
         c.execute(
             "CREATE TABLE transcription_history (timestamp INTEGER, "
-            "transcription_text TEXT, post_processed_text TEXT)"
+            + "transcription_text TEXT, post_processed_text TEXT)"
         )
         c.execute("INSERT INTO transcription_history VALUES (10, 'previous', NULL)")
         c.commit()

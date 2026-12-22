@@ -1,4 +1,4 @@
-from talon import Context, actions, ctrl, ui
+from talon import Context, ctrl, ui
 
 ctx = Context()
 ctx.matches = r"""

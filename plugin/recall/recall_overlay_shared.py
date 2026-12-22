@@ -2,9 +2,7 @@
 Recall Overlay Shared - Imports, constants, and utilities shared by all overlay submodules.
 """
 
-from talon import skia, ui
-from talon.canvas import Canvas
-from talon.screen import Screen
+from talon import skia
 from talon.skia.canvas import Canvas as SkiaCanvas
 from talon.ui import Rect
 
@@ -63,14 +61,14 @@ def _draw_rounded_rect(c: SkiaCanvas, rect: Rect, radius: float):
         return
     path = skia.Path.from_svg(
         f"M {x + r} {y} "
-        f"L {x + w - r} {y} "
-        f"A {r} {r} 0 0 1 {x + w} {y + r} "
-        f"L {x + w} {y + h - r} "
-        f"A {r} {r} 0 0 1 {x + w - r} {y + h} "
-        f"L {x + r} {y + h} "
-        f"A {r} {r} 0 0 1 {x} {y + h - r} "
-        f"L {x} {y + r} "
-        f"A {r} {r} 0 0 1 {x + r} {y} Z"
+        + f"L {x + w - r} {y} "
+        + f"A {r} {r} 0 0 1 {x + w} {y + r} "
+        + f"L {x + w} {y + h - r} "
+        + f"A {r} {r} 0 0 1 {x + w - r} {y + h} "
+        + f"L {x + r} {y + h} "
+        + f"A {r} {r} 0 0 1 {x} {y + h - r} "
+        + f"L {x} {y + r} "
+        + f"A {r} {r} 0 0 1 {x + r} {y} Z"
     )
     c.draw_path(path)
 
@@ -104,7 +102,7 @@ def _resolve_command_shell(stored: str) -> str | None:
     commands = ctx.lists.get("user.recall_commands", {})
     if stored in commands:
         return commands[stored]
-    for spoken, shell_cmd in commands.items():
+    for _spoken, shell_cmd in commands.items():
         if shell_cmd == stored:
             return shell_cmd
     return stored

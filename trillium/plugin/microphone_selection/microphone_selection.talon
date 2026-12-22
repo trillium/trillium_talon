@@ -5,7 +5,8 @@ settings():
 
 ^microphone (show | list)$: user.microphone_selection_toggle()
 ^microphone close$: user.microphone_selection_hide()
-^microphone (pick | choose) <user.overlay_select>$: user.microphone_select(overlay_select)
+^microphone (pick | choose) <user.overlay_select>$:
+    user.microphone_select(overlay_select)
 ^microphone exclude <user.overlay_select>$: user.microphone_exclude(overlay_select)
 ^microphone include <user.overlay_select>$: user.microphone_include(overlay_select)
 ^microphone exclude reset$: user.microphone_exclude_reset()

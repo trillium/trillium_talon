@@ -11,8 +11,8 @@ import ipaddress
 import os
 import shutil
 import subprocess
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from typing import Callable, Iterable
 
 LOOPBACK = ipaddress.IPv4Address("127.0.0.1")
 TAILNET = ipaddress.IPv4Network("100.64.0.0/10")
@@ -100,6 +100,6 @@ def resolve_bind(
     if addr not in set(assigned()):
         raise BindError(
             f"bind host {text!r} is in the tailnet range but is not assigned to this Mac "
-            "(see `tailscale ip -4`)"
+            + "(see `tailscale ip -4`)"
         )
     return BindPlan(str(addr), tailnet=True)

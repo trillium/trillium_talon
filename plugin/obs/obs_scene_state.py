@@ -165,12 +165,15 @@ def stop_recording():
 
 def set_mics_muted(muted: bool):
     """Mute or unmute all coreaudio_input_capture sources in OBS."""
-    script = _OBS_PRELUDE + """
+    script = (
+        _OBS_PRELUDE
+        + """
 muted = sys.argv[1] == "true"
 for inp in cl.get_input_list().inputs:
     if inp.get("inputKind") == "coreaudio_input_capture":
         cl.set_input_mute(name=inp["inputName"], muted=muted)
 """
+    )
     _run_obs_script(script, "true" if muted else "false")
 
 

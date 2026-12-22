@@ -1,4 +1,5 @@
-import datetime
+import contextlib
+import datetime as dt
 import json
 import math
 import threading
@@ -6,7 +7,7 @@ import time
 from pathlib import Path
 from typing import Optional, Union
 
-from talon import Module, actions, app, cron, ui
+from talon import Module, actions, cron, ui
 from talon.canvas import Canvas
 from talon.skia.canvas import Canvas as SkiaCanvas
 from talon.types import Rect
@@ -48,13 +49,11 @@ def _write_state():
         )
         paused = bool(pause_time)
         if active:
-            ref = pause_time if pause_time else time.monotonic()
+            ref = pause_time or time.monotonic()
             remaining = current_duration - (ref - start_time)
             if remaining < 0:
                 remaining = 0
-            end_utc = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
-                seconds=remaining
-            )
+            end_utc = dt.datetime.now(dt.UTC) + dt.timedelta(seconds=remaining)
             end_iso = end_utc.astimezone().replace(microsecond=0).isoformat()
             end_epoch = int(end_utc.timestamp())
         else:
@@ -147,7 +146,7 @@ def _get_progress_fraction() -> float:
     with lock:
         if start_time is None or current_duration is None:
             return 0.0
-        current_time = pause_time if pause_time else time.monotonic()
+        current_time = pause_time or time.monotonic()
         elapsed = current_time - start_time
         if elapsed >= current_duration:
             return 0.0
@@ -158,7 +157,7 @@ def _get_display_text() -> str:
     with lock:
         if pomodoro_type is None:
             return ""
-        current_time = pause_time if pause_time else time.monotonic()
+        current_time = pause_time or time.monotonic()
         remaining_time = math.ceil((current_duration + start_time - current_time) / 60)
         if remaining_time <= 0:
             flashes_per_second = 1.5
@@ -166,8 +165,7 @@ def _get_display_text() -> str:
                 "FINISHED" if int(time.monotonic() * flashes_per_second) % 2 else ""
             )
             return f"{pomodoro_type} -- {suffix}"
-        else:
-            return f"{pomodoro_type} {remaining_time:02d}"
+        return f"{pomodoro_type} {remaining_time:02d}"
 
 
 def _draw(c: SkiaCanvas):
@@ -241,10 +239,8 @@ def _hide_canvas():
 
 def delete_cancel_cron():
     global cancel_job
-    try:
+    with contextlib.suppress(BaseException):
         cron.cancel(cancel_job)
-    except:
-        pass
     cancel_job = None
 
 
@@ -252,7 +248,6 @@ def check_pomodoro():
     with lock:
         if start_time and time.monotonic() > start_time + current_duration:
             delete_cancel_cron()
-            finished = True
             actions.key("f20")
 
 
@@ -264,7 +259,14 @@ class Actions:
         seconds_: Optional[int] = 0,
     ):
         """Start a pomodoro of `type` of length `time`."""
-        global start_time, pomodoro_type, pause_time, finished, cancel_job, current_duration, _redraw_job
+        global \
+            start_time, \
+            pomodoro_type, \
+            pause_time, \
+            finished, \
+            cancel_job, \
+            current_duration, \
+            _redraw_job
 
         print("pomodoro", minutes_, seconds_)
         with lock:
@@ -318,12 +320,10 @@ class Actions:
         """Return the end time of the pomodoro"""
         global current_duration, start_time
         global start_time, pomodoro_type, pause_time, current_duration
-        current_time = pause_time if pause_time else time.monotonic()
+        current_time = pause_time or time.monotonic()
         remaining_time = math.ceil((current_duration + start_time - current_time) / 60)
 
-        timestamp = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
-            minutes=remaining_time
-        )
+        timestamp = dt.datetime.now(dt.UTC) + dt.timedelta(minutes=remaining_time)
         local_timestamp = timestamp.astimezone().replace(microsecond=0)
 
         if fmt is None:
@@ -332,23 +332,23 @@ class Actions:
 
     def get_time_local(fmt: str = None) -> str:
         """Return the current local time with timezone info."""
-        local_timestamp = datetime.datetime.now().astimezone().replace(microsecond=0)
+        local_timestamp = dt.datetime.now().astimezone().replace(microsecond=0)
         if fmt is None:
             return local_timestamp.isoformat()
         return local_timestamp.strftime(fmt)
 
     def get_time_local_ago(minutes: int, fmt: str = None) -> str:
         """Return the local time minus the given number of minutes."""
-        local_timestamp = datetime.datetime.now().astimezone().replace(microsecond=0)
-        ago_timestamp = local_timestamp - datetime.timedelta(minutes=minutes)
+        local_timestamp = dt.datetime.now().astimezone().replace(microsecond=0)
+        ago_timestamp = local_timestamp - dt.timedelta(minutes=minutes)
         if fmt is None:
             return ago_timestamp.isoformat()
         return ago_timestamp.strftime(fmt)
 
     def get_time_local_future(minutes: int, fmt: str = None) -> str:
         """Return the local time plus the given number of minutes."""
-        local_timestamp = datetime.datetime.now().astimezone().replace(microsecond=0)
-        future_timestamp = local_timestamp + datetime.timedelta(minutes=minutes)
+        local_timestamp = dt.datetime.now().astimezone().replace(microsecond=0)
+        future_timestamp = local_timestamp + dt.timedelta(minutes=minutes)
         if fmt is None:
             return future_timestamp.isoformat()
         return future_timestamp.strftime(fmt)

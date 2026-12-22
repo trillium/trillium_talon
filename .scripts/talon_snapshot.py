@@ -15,8 +15,7 @@ import re
 import socket
 import subprocess
 import sys
-from datetime import datetime, timezone
-from pathlib import Path
+from datetime import UTC, datetime
 
 SCHEMA_VERSION = 1
 DEFAULT_TALON_USER = os.path.expanduser("~/.talon/user")
@@ -132,7 +131,7 @@ def snapshot_git_repo(dir_path: str) -> dict:
             modules_path = os.path.join(root, ".gitmodules")
             nested = _parse_gitmodules(modules_path)
             if nested:
-                entry = {"path": rel_root if rel_root else "(root)"}
+                entry = {"path": rel_root or "(root)"}
                 if rel_root:
                     entry["nested_submodules"] = nested
                 else:
@@ -359,7 +358,7 @@ def create_snapshot(talon_user_path: str) -> dict:
     snapshot = {
         "schema_version": SCHEMA_VERSION,
         "hostname": socket.gethostname(),
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "talon_user_path": talon_user_path,
         "directories": {},
     }
@@ -591,7 +590,7 @@ def generate_reconciliation(snap_a: dict, snap_b: dict) -> str:
     w = lines.append
 
     w(f"# Reconciliation: {host_a} <-> {host_b}")
-    w(f"")
+    w("")
     w(f"Snapshots: {host_a} at {ts_a}, {host_b} at {ts_b}")
     w("")
 
@@ -603,7 +602,7 @@ def generate_reconciliation(snap_a: dict, snap_b: dict) -> str:
             detail = diff["only_in_a_detail"][name]
             w(f"### `{name}` — exists on **{host_a}** only")
             if name in REMOVABLE_REPOS:
-                w(f"- **Status: CLEAR TO REMOVE** — no longer in use")
+                w("- **Status: CLEAR TO REMOVE** — no longer in use")
                 w(f"- **Action on {host_a}:** `rm -rf ~/.talon/user/{name}`")
             elif detail["type"] == "git":
                 origin = detail.get("remotes", {}).get("origin", "unknown")
@@ -613,11 +612,11 @@ def generate_reconciliation(snap_a: dict, snap_b: dict) -> str:
                 w(f"- Type: git repo ({repo_type}), branch `{branch}`")
                 w(f"- Origin: `{origin}`")
                 w(f"- **Action on {host_b}:**")
-                w(f"  ```bash")
+                w("  ```bash")
                 w(f"  cd ~/.talon/user && git clone {origin} {name}")
                 if branch and branch != "main" and branch != "master":
                     w(f"  cd ~/.talon/user/{name} && git checkout {branch}")
-                w(f"  ```")
+                w("  ```")
             else:
                 w(f"- Type: plain directory ({detail.get('file_count', '?')} files)")
                 w(f"- **Action:** Copy from {host_a} to {host_b} via scp/rsync")
@@ -627,7 +626,7 @@ def generate_reconciliation(snap_a: dict, snap_b: dict) -> str:
             detail = diff["only_in_b_detail"][name]
             w(f"### `{name}` — exists on **{host_b}** only")
             if name in REMOVABLE_REPOS:
-                w(f"- **Status: CLEAR TO REMOVE** — no longer in use")
+                w("- **Status: CLEAR TO REMOVE** — no longer in use")
                 w(f"- **Action on {host_b}:** `rm -rf ~/.talon/user/{name}`")
             elif detail["type"] == "git":
                 origin = detail.get("remotes", {}).get("origin", "unknown")
@@ -637,11 +636,11 @@ def generate_reconciliation(snap_a: dict, snap_b: dict) -> str:
                 w(f"- Type: git repo ({repo_type}), branch `{branch}`")
                 w(f"- Origin: `{origin}`")
                 w(f"- **Action on {host_a}:**")
-                w(f"  ```bash")
+                w("  ```bash")
                 w(f"  cd ~/.talon/user && git clone {origin} {name}")
                 if branch and branch != "main" and branch != "master":
                     w(f"  cd ~/.talon/user/{name} && git checkout {branch}")
-                w(f"  ```")
+                w("  ```")
             else:
                 w(f"- Type: plain directory ({detail.get('file_count', '?')} files)")
                 w(f"- **Action:** Copy from {host_b} to {host_a} via scp/rsync")
@@ -654,7 +653,7 @@ def generate_reconciliation(snap_a: dict, snap_b: dict) -> str:
     has_plain_diff = False
     has_type_mismatch = False
 
-    for name, entry in diff["directories"].items():
+    for entry in diff["directories"].values():
         if not entry["type_match"]:
             has_type_mismatch = True
         if "git_diff" in entry:
@@ -686,7 +685,7 @@ def generate_reconciliation(snap_a: dict, snap_b: dict) -> str:
                 w(f"- {host_a}: {entry['type_a']}")
                 w(f"- {host_b}: {entry['type_b']}")
                 w(
-                    f"- **Action:** Investigate — one machine has this as a git repo, the other doesn't"
+                    "- **Action:** Investigate — one machine has this as a git repo, the other doesn't"
                 )
                 w("")
 
@@ -712,13 +711,13 @@ def generate_reconciliation(snap_a: dict, snap_b: dict) -> str:
                     is_hostname_branch = True
                     break
             if is_hostname_branch:
-                w(f"- **Expected:** These appear to be hostname-specific branches")
+                w("- **Expected:** These appear to be hostname-specific branches")
                 w(
-                    f"- **Action:** Verify both branches are pushed to origin. Consider merging shared changes into a common branch (e.g. `main`)"
+                    "- **Action:** Verify both branches are pushed to origin. Consider merging shared changes into a common branch (e.g. `main`)"
                 )
             else:
                 w(
-                    f"- **Action:** Determine which branch is correct and switch the other machine"
+                    "- **Action:** Determine which branch is correct and switch the other machine"
                 )
             w("")
 
@@ -759,16 +758,16 @@ def generate_reconciliation(snap_a: dict, snap_b: dict) -> str:
                     w(
                         f"- {host_a}: {ahead_a} ahead, {behind_a} behind remote — **diverged**"
                     )
-                    w(f"- **Action:** Manual resolution needed — rebase or merge")
+                    w("- **Action:** Manual resolution needed — rebase or merge")
                 else:
                     w(
-                        f"- **Action:** One machine needs to push, then the other pulls. Check which is newer."
+                        "- **Action:** One machine needs to push, then the other pulls. Check which is newer."
                     )
             else:
-                w(f"- No tracking info — compare SHAs manually:")
-                w(f"  ```bash")
+                w("- No tracking info — compare SHAs manually:")
+                w("  ```bash")
                 w(f"  cd ~/.talon/user/{name} && git log --oneline -5")
-                w(f"  ```")
+                w("  ```")
             w("")
 
     # Uncommitted changes
@@ -829,38 +828,38 @@ def generate_reconciliation(snap_a: dict, snap_b: dict) -> str:
             w(f"### `{name}`")
             if diff_a and diff_b:
                 if diff_a == diff_b:
-                    w(f"- Diffs are **identical** on both machines — no action needed")
+                    w("- Diffs are **identical** on both machines — no action needed")
                 else:
-                    w(f"- Diffs **differ** between machines — manual review required")
+                    w("- Diffs **differ** between machines — manual review required")
                     w(f"<details><summary>{host_a} diff</summary>")
-                    w(f"")
-                    w(f"```diff")
+                    w("")
+                    w("```diff")
                     w(diff_a)
-                    w(f"```")
-                    w(f"</details>")
-                    w(f"")
+                    w("```")
+                    w("</details>")
+                    w("")
                     w(f"<details><summary>{host_b} diff</summary>")
-                    w(f"")
-                    w(f"```diff")
+                    w("")
+                    w("```diff")
                     w(diff_b)
-                    w(f"```")
-                    w(f"</details>")
+                    w("```")
+                    w("</details>")
             elif diff_a:
                 w(f"- Only **{host_a}** has local changes:")
-                w(f"<details><summary>diff</summary>")
-                w(f"")
-                w(f"```diff")
+                w("<details><summary>diff</summary>")
+                w("")
+                w("```diff")
                 w(diff_a)
-                w(f"```")
-                w(f"</details>")
+                w("```")
+                w("</details>")
             elif diff_b:
                 w(f"- Only **{host_b}** has local changes:")
-                w(f"<details><summary>diff</summary>")
-                w(f"")
-                w(f"```diff")
+                w("<details><summary>diff</summary>")
+                w("")
+                w("```diff")
                 w(diff_b)
-                w(f"```")
-                w(f"</details>")
+                w("```")
+                w("</details>")
             w("")
 
     # Plain directory differences
@@ -886,11 +885,11 @@ def generate_reconciliation(snap_a: dict, snap_b: dict) -> str:
                 for f in pd["files_b_only"]:
                     w(f"  - `{f}`")
             if pd["files_both_different"]:
-                w(f"**Content differs:**")
+                w("**Content differs:**")
                 for f in pd["files_both_different"]:
                     w(f"  - `{f['path']}` — {f.get('note', 'hash mismatch')}")
             w(
-                f"- **Action:** Compare and reconcile manually. These are unversioned files."
+                "- **Action:** Compare and reconcile manually. These are unversioned files."
             )
             w("")
 

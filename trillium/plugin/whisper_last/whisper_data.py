@@ -55,8 +55,8 @@ def get_transcriptions(limit: int = MAX_ROWS) -> list[WhisperRow]:
     """
     rows = _query(
         "SELECT id, timestamp, transcription FROM recordings "
-        "WHERE transcription IS NOT NULL AND transcription != '' "
-        "ORDER BY timestamp DESC LIMIT ?",
+        + "WHERE transcription IS NOT NULL AND transcription != '' "
+        + "ORDER BY timestamp DESC LIMIT ?",
         (limit,),
     )
     return [WhisperRow(r[0], r[1] or "", r[2] or "") for r in rows]
@@ -107,9 +107,9 @@ def get_transcriptions_since(cursor: str) -> list[WhisperRow]:
     """
     rows = _query(
         "SELECT id, timestamp, transcription FROM recordings "
-        "WHERE transcription IS NOT NULL AND transcription != '' "
-        "AND timestamp > ? "
-        "ORDER BY timestamp ASC",
+        + "WHERE transcription IS NOT NULL AND transcription != '' "
+        + "AND timestamp > ? "
+        + "ORDER BY timestamp ASC",
         (cursor,),
     )
     return [WhisperRow(r[0], r[1] or "", r[2] or "") for r in rows]

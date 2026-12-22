@@ -11,7 +11,7 @@ import os
 import subprocess
 import time
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 STATE_FILE = Path(
@@ -64,8 +64,8 @@ def format_remaining(resets_at):
     if not resets_at:
         return ""
     try:
-        reset_dt = datetime.fromisoformat(resets_at.replace("Z", "+00:00"))
-        secs = int((reset_dt - datetime.now(timezone.utc)).total_seconds())
+        reset_dt = datetime.fromisoformat(resets_at)
+        secs = int((reset_dt - datetime.now(UTC)).total_seconds())
         if secs <= 0:
             return "0h"
         d, rem = divmod(secs, 86400)
@@ -81,8 +81,8 @@ def cycles_remaining(resets_at):
     if not resets_at:
         return ""
     try:
-        reset_dt = datetime.fromisoformat(resets_at.replace("Z", "+00:00"))
-        secs = (reset_dt - datetime.now(timezone.utc)).total_seconds()
+        reset_dt = datetime.fromisoformat(resets_at)
+        secs = (reset_dt - datetime.now(UTC)).total_seconds()
         if secs <= 0:
             return "0c"
         return f"{int(secs / 3600 / 5)}c"
@@ -95,7 +95,7 @@ def estimate_runway(current_7d):
     if not LOG_FILE.exists():
         return ""
     try:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         rows = list(csv.DictReader(LOG_FILE.open()))
         # Rolling 1-hour window
         recent = []
@@ -138,7 +138,7 @@ def log_usage(usage):
             writer.writeheader()
         writer.writerow(
             {
-                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
                 "five_hour_util": usage["five_hour"]["utilization"],
                 "five_hour_resets_at": usage["five_hour"].get("resets_at", ""),
                 "seven_day_util": usage["seven_day"]["utilization"],
@@ -148,10 +148,8 @@ def log_usage(usage):
 
 
 def update_state(usage):
-    five_h = round(usage["five_hour"]["utilization"])
     seven_d = round(usage["seven_day"]["utilization"])
     cycles = cycles_remaining(usage["seven_day"].get("resets_at"))
-    runway = estimate_runway(seven_d)
 
     parts = [f"{seven_d}%"]
     if cycles:

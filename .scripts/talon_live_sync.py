@@ -15,6 +15,7 @@ Prints one JSON summary. Exit 0 when the checkout is on main and the boot is cle
 
 import argparse
 import ast
+import contextlib
 import json
 import os
 import re
@@ -248,15 +249,14 @@ def restart(start):
     stamp = TALON_HOME / "launch_timestamp"
     before = stamp.read_text() if stamp.exists() else ""
     if talon_running():
-        try:
+        # The REPL can hang on the Talon it just quit; the launch stamp below is the proof.
+        with contextlib.suppress(subprocess.TimeoutExpired):
             subprocess.run(
                 [str(TALON_HOME / "bin" / "repl")],
                 input=b"actions.user.restart_talon()\n",
                 capture_output=True,
                 timeout=30,
             )
-        except subprocess.TimeoutExpired:
-            pass  # the REPL can hang on the Talon it just quit; the launch stamp below is the proof
     elif start:
         subprocess.run(["open", "-a", "Talon"], check=True)
     else:

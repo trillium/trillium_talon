@@ -10,8 +10,9 @@ outcome (`kind`, `status`, `why`, `commands`) is read from that same `phrase` ev
 
 import threading
 import time
+from collections.abc import Callable
 from contextlib import contextmanager
-from typing import Any, Callable, NamedTuple
+from typing import Any, NamedTuple
 
 from .live import LiveInstall
 from .receiver import Result
@@ -67,9 +68,7 @@ def summarize_phrase(j: Any, awake: Callable[[], Any] | None = None) -> Heard | 
         text = " ".join(str(w) for w in j["phrase"])
         reject = bool((j.get("_metadata") or {}).get("reject", False))
         kind, commands = _classify(j)
-    except (
-        Exception
-    ):  # noqa: BLE001 - an odd event must not break the engine's dispatch
+    except Exception:  # noqa: BLE001 - an odd event must not break the engine's dispatch
         return None
     state = None
     if awake is not None:

@@ -61,7 +61,7 @@ import os
 import uuid
 from datetime import datetime
 
-from talon import Module, actions, app, cron, scope, speech_system, ui
+from talon import Module, actions, app, cron, scope, speech_system
 
 LOG = os.path.expanduser("~/.talon/scope_probe.jsonl")
 PHRASE_LOG = os.path.expanduser("~/.talon/scope_probe.phrases.jsonl")
@@ -452,7 +452,7 @@ def _on_phrase(phrase: dict) -> None:
             }
         post_tag_set = _active_tags()
         try:
-            phrase_keys = sorted(list(phrase.keys()))
+            phrase_keys = sorted(phrase.keys())
         except Exception:
             phrase_keys = []
         try:

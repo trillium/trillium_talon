@@ -290,11 +290,7 @@
                         "scope": "gemini",
                         "status": "known",
                         "effectivePercentRemaining": 79,
-                        "boundedBy": [
-                            "gemini_5h",
-                            "gemini_weekly",
-                            "gemini_weekly"
-                        ],
+                        "boundedBy": ["gemini_5h", "gemini_weekly", "gemini_weekly"],
                         "limitingWindowIds": ["gemini_weekly"],
                         "pace": {
                             "status": "behind",

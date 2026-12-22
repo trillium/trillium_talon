@@ -13,5 +13,4 @@ and not tag: user.deep_sleep
 and tag: user.sleep_cmere_relaunches_pondering
 -
 
-parrot(kitty-cmere):
-    user.repeater_sleep_opposite()
+parrot(kitty-cmere): user.repeater_sleep_opposite()

@@ -6,4 +6,5 @@
 # through to SuperWhisper on its own. Talon only syncs pondering state; it does
 # NOT relay a key here (that would double-toggle SuperWhisper).
 -
+
 key(ctrl-alt-cmd-shift-space:passive): user.pondering_hotkey()

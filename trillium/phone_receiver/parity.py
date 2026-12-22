@@ -8,8 +8,9 @@ what is being tested (a fake in pytest, a private `W2lEngine` in `.tests/lab/pho
 """
 
 import io
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable, NamedTuple
+from typing import Any, NamedTuple
 
 import numpy as np
 

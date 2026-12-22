@@ -19,11 +19,14 @@ Features:
 from talon import actions, app, ui
 
 # Import split action modules so Talon picks up their @mod.action_class registrations
-from . import recall_alias  # noqa: F401
-from . import recall_meta  # noqa: F401
-from . import recall_revive  # noqa: F401
-from . import recall_save  # noqa: F401
-from . import recall_overlay, recall_state
+from . import (
+    recall_alias,  # noqa: F401
+    recall_meta,  # noqa: F401
+    recall_overlay,
+    recall_revive,  # noqa: F401
+    recall_save,  # noqa: F401
+    recall_state,
+)
 from .click_dictation import arm_click_dictation
 from .recall_commands import find_window_by_id, rematch_window
 from .recall_save import archive_window, cleanup_closed_windows  # noqa: F401
@@ -50,10 +53,9 @@ def _try_auto_assign(window: ui.Window):
             continue
         if not info.get("auto_assign"):
             continue
-        if info.get("id") is not None:
-            # Already has a live window — check if it still exists
-            if find_window_by_id(info["id"]) is not None:
-                continue
+        # Already has a live window — check if it still exists
+        if info.get("id") is not None and find_window_by_id(info["id"]) is not None:
+            continue
         if info.get("app") == app_name:
             from .recall_state import save_to_disk
 
@@ -71,7 +73,7 @@ def _on_focus_change(window: ui.Window):
             f"[recall-debug] focus_change: id={window.id}, app='{app_name}', title='{window.title[:60]}'"
         )
     except Exception:
-        print(f"[recall-debug] focus_change: (could not read window properties)")
+        print("[recall-debug] focus_change: (could not read window properties)")
         app_name = ""
     # Ignore Talon's own canvas windows — they fire focus events when
     # overlay canvases are created/clicked, causing wrong-window cascades.
@@ -81,7 +83,7 @@ def _on_focus_change(window: ui.Window):
     from .recall_overlay_persistent import is_focus_locked
 
     if is_focus_locked():
-        print(f"[recall-debug]   -> suppressed (focus lock active from pill click)")
+        print("[recall-debug]   -> suppressed (focus lock active from pill click)")
         return
     _try_auto_assign(window)
     if not recall_state._persistent_highlight_enabled:
@@ -246,7 +248,7 @@ def _on_title_change(window: ui.Window):
     from .recall_state import save_to_disk
 
     wid = window.id
-    for name, info in saved_windows.items():
+    for _name, info in saved_windows.items():
         if info["id"] == wid:
             path = _parse_title_path(window.title)
             if path and path != info.get("path"):

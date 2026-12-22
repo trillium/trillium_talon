@@ -92,12 +92,12 @@ def on_ready():
         fs.watch(str(WATCH_DIR), _on_db_change)
         print(
             f"[whisper_undo] Ready - watching {WATCH_DIR} "
-            f"(baseline timestamp {_last_consumed_ts!r})"
+            + f"(baseline timestamp {_last_consumed_ts!r})"
         )
     else:
         print(
             f"[whisper_undo] OpenSuperWhisper db dir not found ({WATCH_DIR}); "
-            "OpenSuperWhisper undo inactive"
+            + "OpenSuperWhisper undo inactive"
         )
 
 

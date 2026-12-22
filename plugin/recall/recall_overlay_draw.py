@@ -80,11 +80,11 @@ def _draw_pill(
     # SVG path instead.
     path = skia.Path.from_svg(
         f"M {pill_x} {pill_y + rad} "
-        f"A {rad} {rad} 0 0 1 {pill_x + rad} {pill_y} "
-        f"L {pill_x + pill_w - rad} {pill_y} "
-        f"A {rad} {rad} 0 0 1 {pill_x + pill_w} {pill_y + rad} "
-        f"L {pill_x + pill_w} {pill_y + pill_h} "
-        f"L {pill_x} {pill_y + pill_h} Z"
+        + f"A {rad} {rad} 0 0 1 {pill_x + rad} {pill_y} "
+        + f"L {pill_x + pill_w - rad} {pill_y} "
+        + f"A {rad} {rad} 0 0 1 {pill_x + pill_w} {pill_y + rad} "
+        + f"L {pill_x + pill_w} {pill_y + pill_h} "
+        + f"L {pill_x} {pill_y + pill_h} Z"
     )
     c.draw_path(path)
 
@@ -226,7 +226,7 @@ def draw_persistent(
 
     hit_rects = [(name, pill_rect) for _, name, _, pill_rect, _, _, _ in entries]
 
-    for window, name, wid, pill_rect, text_w, text_h, r in entries:
+    for _window, name, wid, pill_rect, _text_w, text_h, r in entries:
         is_active = active_window_id is not None and wid == active_window_id
         tab_color = (
             PERSISTENT_COLOR_ACTIVE + PERSISTENT_ALPHA_ACTIVE

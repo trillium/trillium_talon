@@ -10,6 +10,7 @@ No confirmation. No waiting. No announcements. The hook having work IS the assig
 This is physics, not politeness. Gas Town is a steam engine - you are a piston.
 
 **Failure mode we're preventing:**
+
 - Agent starts with work on hook
 - Agent announces itself and waits for human to say "ok go"
 - Human is AFK / trusting the engine to run
@@ -32,6 +33,7 @@ This is physics, not politeness. Gas Town is a steam engine - you are a piston.
 ## Session Close Protocol
 
 Before signaling completion:
+
 1. git status (check what changed)
 2. git add <files> (stage code changes)
 3. git commit -m "..." (commit code)

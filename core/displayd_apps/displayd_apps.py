@@ -34,6 +34,7 @@ Payload is bounded on purpose: at most MAX_APPS names, each sanitized
 (control characters stripped, truncated), no window titles, no paths.
 """
 
+import contextlib
 import json
 import os
 import tempfile
@@ -53,10 +54,8 @@ def comm_dir():
     """Tmp comm dir for this protocol (bridge + Talon agree here)."""
     suffix = f"-{os.getuid()}" if hasattr(os, "getuid") else ""
     path = os.path.join(tempfile.gettempdir(), f"displayd-apps{suffix}")
-    try:
+    with contextlib.suppress(Exception):
         os.makedirs(path, exist_ok=True)
-    except Exception:
-        pass
     return path
 
 
@@ -84,7 +83,7 @@ def build_state_doc(names, focused):
 
 
 def _atomic_write(path, doc):
-    tmp = "%s.tmp-%d" % (path, os.getpid())
+    tmp = f"{path}.tmp-{os.getpid()}"
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(doc, fh)
     os.replace(tmp, path)
@@ -204,10 +203,8 @@ try:
             doc = read_json(path)
         except Exception:
             doc = None
-        try:
+        with contextlib.suppress(Exception):
             os.unlink(path)
-        except Exception:
-            pass
         return doc
 
     def _tick():

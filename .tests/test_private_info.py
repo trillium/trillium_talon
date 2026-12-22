@@ -33,6 +33,8 @@ def test_private_file_is_gitignored():
 
     root = _PATH.parent.parent
     r = subprocess.run(
-        ["git", "check-ignore", "trillium/info_private.json"], cwd=root, capture_output=True
+        ["git", "check-ignore", "trillium/info_private.json"],
+        cwd=root,
+        capture_output=True,
     )
     assert r.returncode == 0

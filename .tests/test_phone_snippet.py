@@ -1767,7 +1767,7 @@ class TestGlueSnippets:
         )
         glue = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(glue)
-        return glue, {n: kw for n, kw in calls}
+        return glue, dict(calls)
 
     def test_the_snippet_setting_is_declared_and_off_by_default(self, monkeypatch):
         _, decl = self.load(monkeypatch)

@@ -118,7 +118,7 @@ def get_recent_window_stack():
     """
     active = ui.active_window()
     stack = []
-    for idx, (window, ts) in enumerate(_recent_window_stack):
+    for idx, (window, _ts) in enumerate(_recent_window_stack):
         stack.append(
             {
                 "window": window,

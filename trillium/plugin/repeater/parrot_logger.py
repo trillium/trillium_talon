@@ -121,7 +121,7 @@ def format_command_name_for_filename(command_trigger, capture=None):
     if len(cleaned) > 50:
         cleaned = cleaned[:50]
 
-    return cleaned if cleaned else "unknown"
+    return cleaned or "unknown"
 
 
 def get_phrase_words():
@@ -152,10 +152,9 @@ def check_opposite_exists(command_trigger):
             "trigger": opposite.get("trigger", "unknown"),
             "reversible": True,
         }
-    elif command_trigger == "go <user.navigation_step>+":
+    if command_trigger == "go <user.navigation_step>+":
         return {"exists": True, "trigger": "reverse", "reversible": True}
-    else:
-        return {"exists": False, "trigger": None, "reversible": False}
+    return {"exists": False, "trigger": None, "reversible": False}
 
 
 def format_command_for_display(command_trigger, capture=None):
@@ -169,9 +168,8 @@ def format_command_for_display(command_trigger, capture=None):
                     count_str = str(item.count) if item.count > 1 else ""
                     parts.append(f"{item.modifier} {count_str}".strip())
             return " ".join(parts)
-    elif command_trigger == "<user.special_key>":
-        if capture:
-            return f"special key: {capture}"
+    elif command_trigger == "<user.special_key>" and capture:
+        return f"special key: {capture}"
 
     return command_trigger
 

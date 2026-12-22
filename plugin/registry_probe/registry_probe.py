@@ -45,11 +45,12 @@ the filter set without a reload. Empty filter set ⇒ dump *every* context (larg
 but sometimes what you want).
 """
 
+import contextlib
 import json
 import os
 from datetime import datetime
 
-from talon import Module, actions, app, registry, scope, ui
+from talon import Module, registry, scope, ui
 
 LOG = os.path.expanduser("~/.talon/registry_probe.jsonl")
 
@@ -153,10 +154,8 @@ def _context_record(name: str, ctx) -> dict:
     for attr in ("commands", "rules", "_commands"):
         v = _safe_getattr(ctx, attr, None)
         if v is not None:
-            try:
+            with contextlib.suppress(Exception):
                 rec["command_count"] = len(v)
-            except Exception:
-                pass
             break
     return rec
 
@@ -203,10 +202,8 @@ def _list_chain(name: str) -> dict:
             chain = registry.lists[name]
     except Exception as e:
         return {"name": name, "err": str(e)}
-    try:
+    with contextlib.suppress(Exception):
         out["chain_len"] = len(chain)
-    except Exception:
-        pass
     try:
         active = chain[-1] if chain else None
         if active is None:
@@ -235,9 +232,7 @@ def _registered_tags_snapshot() -> dict:
     except Exception as e:
         return {"err": str(e)}
     try:
-        names = (
-            sorted(list(tags.keys())) if hasattr(tags, "keys") else sorted(list(tags))
-        )
+        names = sorted(tags.keys()) if hasattr(tags, "keys") else sorted(tags)
     except Exception as e:
         return {"err": str(e)}
     out["count"] = len(names)
@@ -352,10 +347,8 @@ class Actions:
 
     def registry_probe_unwatch(substring: str):
         """Remove a substring from CONTEXT_NAME_FILTERS."""
-        try:
+        with contextlib.suppress(ValueError):
             CONTEXT_NAME_FILTERS.remove(substring)
-        except ValueError:
-            pass
         print(f"registry_probe: filters={CONTEXT_NAME_FILTERS}")
 
     def registry_probe_set_filters(filters: list):

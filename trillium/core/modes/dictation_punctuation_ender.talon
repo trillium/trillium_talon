@@ -4,7 +4,7 @@
 # Edit dictation_punctuation_ender.talon-list to change/add ender words
 mode: dictation
 -
+
 <user.raw_prose> {user.dictation_punctuation_ender}$:
     user.dictation_insert("{raw_prose}{dictation_punctuation_ender}")
-{user.dictation_punctuation_ender}$:
-    user.dictation_insert(dictation_punctuation_ender)
+{user.dictation_punctuation_ender}$: user.dictation_insert(dictation_punctuation_ender)

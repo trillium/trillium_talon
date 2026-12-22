@@ -87,7 +87,7 @@ def label_problems(labels, patterns_path: Path, talon_roots=()) -> list:
     except (OSError, ValueError, AttributeError, TypeError) as exc:
         raise UpdateError(
             f"patterns.json cannot be read ({exc}); keeping the current model"
-        )
+        ) from exc
     have = set(labels)
     used = {}
     for root in talon_roots:
@@ -148,16 +148,16 @@ class Updater:
         try:
             return urllib.request.urlopen(f"{self.url}{path}", timeout=self.timeout)
         except urllib.error.HTTPError as exc:
-            raise Unreachable(f"{path}: HTTP {exc.code}")
+            raise Unreachable(f"{path}: HTTP {exc.code}") from exc
         except (urllib.error.URLError, OSError, ValueError) as exc:
-            raise Unreachable(f"{path}: {exc}")
+            raise Unreachable(f"{path}: {exc}") from exc
 
     def installed(self) -> Installed:
         try:
             with self._open("/models/installed") as resp:
                 body = json.loads(resp.read(1 << 20))
         except (OSError, ValueError) as exc:
-            raise Unreachable(f"/models/installed: {exc}")
+            raise Unreachable(f"/models/installed: {exc}") from exc
         if (
             not isinstance(body, dict)
             or not ID_RE.match(str(body.get("id", "")))
@@ -238,7 +238,7 @@ class Updater:
                 raise Unreachable(f"model {inst.id}: got {size} of {length} bytes")
         except (OSError, ValueError) as exc:
             part.unlink(missing_ok=True)
-            raise Unreachable(f"model {inst.id}: {exc}")
+            raise Unreachable(f"model {inst.id}: {exc}") from exc
         except (UpdateError, Unreachable):
             part.unlink(missing_ok=True)
             raise

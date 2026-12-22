@@ -52,12 +52,12 @@ def _load_entries(status_filter: str = "pending") -> list[dict]:
     """
     rewrites = {}
     if REWRITES_FILE.exists():
-        with open(REWRITES_FILE, "r") as f:
+        with open(REWRITES_FILE) as f:
             rewrites = json.load(f)
 
     reviewed = {}
     if REVIEW_FILE.exists():
-        with open(REVIEW_FILE, "r") as f:
+        with open(REVIEW_FILE) as f:
             reviewed = json.load(f)
 
     if status_filter == "pending":
@@ -72,7 +72,7 @@ def _load_entries(status_filter: str = "pending") -> list[dict]:
     # For all other filters, pull from the review file (entries may have
     # been removed from rewrites.json, e.g. "unnecessary")
     entries = []
-    for review_key, info in reviewed.items():
+    for _review_key, info in reviewed.items():
         if status_filter != "all" and info.get("status") != status_filter:
             continue
         entries.append(
@@ -208,7 +208,7 @@ class Actions:
 
     def speak_review_recent(filter: str = ""):
         """Open review panel filtered by status"""
-        _start_session(filter if filter else "all")
+        _start_session(filter or "all")
 
     def speak_review_fix(new_value: str):
         """Change the current entry's pronunciation and advance"""

@@ -177,10 +177,13 @@ def _tick():
             _last_capture = now
             for job in _capture_jobs():
                 _runner.enqueue(job)
-        if _view and now - _view["enqueued_at"] >= VIEW_RESCAN_SECONDS:
-            if not _runner.pending(_view_key() or ("", "")):
-                _enqueue_view_scan()
-                _render()
+        if (
+            _view
+            and now - _view["enqueued_at"] >= VIEW_RESCAN_SECONDS
+            and not _runner.pending(_view_key() or ("", ""))
+        ):
+            _enqueue_view_scan()
+            _render()
     except Exception as e:
         print(f"[herdr_links] tick failed: {e}")
 

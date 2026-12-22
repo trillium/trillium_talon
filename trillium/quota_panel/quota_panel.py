@@ -10,6 +10,7 @@ Claude-only usage text in the bar (user.mode_indicator_show_usage = false).
 See docs/quota-panel.md.
 """
 
+import contextlib
 import time
 
 from talon import Module, app, cron, settings, skia, ui
@@ -22,10 +23,8 @@ from .quota_run import QuotaRunner, remote_argv
 
 def _compat_clear(paint, attr):
     """Older Talon builds (this laptop's Linux build) raise when a skia paint attribute is set to None."""
-    try:
+    with contextlib.suppress(AttributeError, TypeError):
         setattr(paint, attr, None)
-    except (AttributeError, TypeError):
-        pass
 
 
 mod = Module()

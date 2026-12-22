@@ -110,14 +110,14 @@ def get_session_for_path(path: str) -> dict | None:
             return None
         # Among matches, prefer most recently active
         active = [s for s in matches if s.get("status") != "idle"]
-        pool = active if active else matches
+        pool = active or matches
         return max(pool, key=lambda s: s.get("timestamp", ""))
     except Exception:
         return None
 
 
 def _strip_dev(t: str) -> str:
-    return t[5:] if t.startswith("/dev/") else t
+    return t.removeprefix("/dev/")
 
 
 def get_session_by_tty(tty: str) -> dict | None:
@@ -139,7 +139,7 @@ def get_session_by_tty(tty: str) -> dict | None:
         if not matches:
             return None
         active = [s for s in matches if s.get("status") != "idle"]
-        pool = active if active else matches
+        pool = active or matches
         return max(pool, key=lambda s: s.get("timestamp", ""))
     except Exception:
         return None

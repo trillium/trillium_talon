@@ -3,6 +3,7 @@
 os: linux
 app.name: /wezterm/i
 -
+
 prefix: user.herdr_send_prefix()
 prefix <user.letter>: user.herdr_send_prefix(letter)
 # Caps Lock tapped alone (keyd sends F19) -> herdr prefix

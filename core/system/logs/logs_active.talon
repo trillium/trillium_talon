@@ -1,5 +1,6 @@
 tag: user.logs_active
 -
+
 ^logs close$: user.logs_hide()
 ^(log | logs) refresh$: user.logs_refresh()
 ^filter all$: user.logs_filter_level("DEBUG")
@@ -12,5 +13,6 @@ tag: user.logs_active
 ^ignore <user.overlay_select>$: user.logs_ignore(overlay_select)
 ^view <user.overlay_select>$: user.logs_view(overlay_select)
 ^copy <user.overlay_select>$: user.logs_copy(overlay_select)
-^copy <number_small> logs <user.overlay_select>$: user.logs_copy_range(number_small, overlay_select)
+^copy <number_small> logs <user.overlay_select>$:
+    user.logs_copy_range(number_small, overlay_select)
 ^ignore view$: user.logs_ignore_view()

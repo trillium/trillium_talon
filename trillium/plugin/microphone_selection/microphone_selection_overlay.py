@@ -18,8 +18,8 @@ mod.setting(
     default="",
     desc=(
         "Comma-separated list of microphone names to hide from the "
-        "mic selection overlay. Substring matching is used, so "
-        "'BlackHole' will exclude 'BlackHole 2ch' and 'BlackHole 16ch'."
+        + "mic selection overlay. Substring matching is used, so "
+        + "'BlackHole' will exclude 'BlackHole 2ch' and 'BlackHole 16ch'."
     ),
 )
 
@@ -68,10 +68,7 @@ def _is_excluded(mic: str, substrings: list[str]) -> bool:
         return True
     if mic in _dynamic_exclusions:
         return True
-    for sub in substrings:
-        if sub in mic:
-            return True
-    return False
+    return any(sub in mic for sub in substrings)
 
 
 def _get_all_mics() -> list[str]:
@@ -97,9 +94,7 @@ def _get_excluded_mics() -> list[str]:
     for m in all_mics:
         if m in _ALWAYS_EXCLUDED:
             continue
-        if m in _dynamic_exclusions:
-            result.append(m)
-        elif any(sub in m for sub in excluded_subs):
+        if m in _dynamic_exclusions or any(sub in m for sub in excluded_subs):
             result.append(m)
     return result
 

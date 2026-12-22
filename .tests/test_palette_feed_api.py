@@ -24,7 +24,7 @@ SIM_BY_PHRASE = {
     "playback now": SIM_PLAYBACK,
     "sudo restart talon": (
         '[1] "sudo restart talon"\n   path: user/restart.talon\n'
-        '   rule: "sudo (restart talon|talon restart)"'
+        + '   rule: "sudo (restart talon|talon restart)"'
     ),
     # a harmless-looking phrase whose matched rule is dangerous
     "innocent words": (

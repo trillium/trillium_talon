@@ -1,5 +1,6 @@
 """Talon side of parrot clips: settings, 'parrot missed [<sound>]', kill switch."""
 
+import contextlib
 import logging
 
 from talon import Context, Module, actions, app, cron, settings
@@ -182,10 +183,8 @@ def _retry() -> None:
     _hook_settings()
     if not (_configured[0] and _hooked[0]) and _retries[0] < 10:
         _retries[0] += 1
-        try:
+        with contextlib.suppress(Exception):
             cron.after("2s", _retry)
-        except Exception:
-            pass
 
 
 def start(sample_rate: int) -> None:

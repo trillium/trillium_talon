@@ -10,4 +10,5 @@ and tag: user.rango_direct_clicking_forced
 and not tag: user.mouse_grid_showing
 -
 
-^<user.rango_direct_clicking_target>$: user.rango_direct_click_element(rango_direct_clicking_target)
+^<user.rango_direct_clicking_target>$:
+    user.rango_direct_click_element(rango_direct_clicking_target)

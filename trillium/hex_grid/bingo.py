@@ -1,13 +1,4 @@
-import time
-from typing import Any
-
-from talon import Context, Module, actions, app, cron, ctrl, registry, scope, skia, ui
-from talon.canvas import Canvas, MouseEvent
-from talon.screen import Screen
-from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.skia.imagefilter import ImageFilter
-from talon.types.point import Point2d
-from talon.ui import Rect
+from talon import Context, Module, actions
 
 mod = Module()
 ctx = Context()

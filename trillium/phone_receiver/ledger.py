@@ -24,8 +24,9 @@ import secrets
 import threading
 import time
 from collections import OrderedDict
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 ID_HEADER = "x-talon-utterance-id"
 REPLAYED_HEADER = "X-Talon-Replayed"
@@ -38,7 +39,7 @@ FRESH = "fresh"  # nothing stored (or only a retriable refusal): run it
 REPLAY = "replay"  # finished: answer with the stored reply, run nothing
 IN_PROGRESS = "in_progress"  # another request holds this id right now
 
-_ID = re.compile(r"[0-9A-Fa-f-]{%d,%d}" % (MIN_ID_HEX, MAX_ID_LEN))
+_ID = re.compile(rf"[0-9A-Fa-f-]{{{MIN_ID_HEX},{MAX_ID_LEN}}}")
 
 
 class BadId(ValueError):

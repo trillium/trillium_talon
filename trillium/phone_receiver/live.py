@@ -15,7 +15,8 @@ The detail names engines and attributes, never an exception message or a payload
 """
 
 import threading
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from . import faillog
 from .encoder import PhoneEncoder

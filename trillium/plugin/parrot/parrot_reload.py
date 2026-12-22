@@ -10,6 +10,7 @@ when the API allows.
 """
 
 import builtins
+import contextlib
 import logging
 
 from talon.debug import log_exception
@@ -53,10 +54,8 @@ def retire_previous_system() -> bool:
     for name in ("stop", "close"):
         fn = getattr(stream, name, None)
         if callable(fn):
-            try:
+            with contextlib.suppress(Exception):
                 fn()
-            except Exception:
-                pass
     logging.info("[parrot] retired previous ParrotSystem from before reload")
     return True
 

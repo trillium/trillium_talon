@@ -135,7 +135,7 @@ def test_engine_without_the_w2l_surface_names_the_engine_and_what_it_lacks():
     detail, _ = detail_for(lambda: active_engine(Speech(Proxy(DragonLike()))))
     assert detail == (
         "DragonEngine(dragon) cannot take injected audio: "
-        "it has no lock, encoder, _on_audio_frame"
+        + "it has no lock, encoder, _on_audio_frame"
     )
 
 

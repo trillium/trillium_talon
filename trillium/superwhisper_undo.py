@@ -68,7 +68,7 @@ def _read_result(epoch: int) -> str | None:
     if not meta_path.exists():
         return None
     try:
-        with open(meta_path, "r") as f:
+        with open(meta_path) as f:
             data = json.load(f)
     except (json.JSONDecodeError, OSError):
         # meta.json may be mid-write; a later fs event will re-trigger us.
@@ -114,12 +114,12 @@ def on_ready():
         fs.watch(str(RECORDINGS_DIR), _on_recordings_change)
         print(
             f"[superwhisper_undo] Ready - watching {RECORDINGS_DIR} "
-            f"(baseline recording {_last_consumed_epoch})"
+            + f"(baseline recording {_last_consumed_epoch})"
         )
     else:
         print(
             f"[superwhisper_undo] recordings dir not found ({RECORDINGS_DIR}); "
-            "SuperWhisper undo inactive"
+            + "SuperWhisper undo inactive"
         )
 
 

@@ -11,6 +11,7 @@ Audio path rules (Talon must not degrade):
 - Failures are logged, never raised into Talon.
 """
 
+import contextlib
 import json
 import logging
 import os
@@ -333,10 +334,8 @@ class ClipStore:
             ]
             size = 0
             for f in files:
-                try:
+                with contextlib.suppress(OSError):
                     size += f.stat().st_size
-                except OSError:
-                    pass
             # Over a cap the oldest go first within a rank: plain auto clips (including unsent
             # samples, which are replaceable), then near-misses, then everything the captain
             # named or flagged (missed, teach, intended, false fire).
@@ -353,15 +352,13 @@ class ClipStore:
         total = sum(r[2] for r in rows)
         count = len(rows)
         removed = 0
-        for rank, mtime, size, files in rows:
+        for _rank, mtime, size, files in rows:
             too_old = now - mtime > self.max_age_s
             if not (too_old or total > self.max_bytes or count > self.max_clips):
                 continue
             for f in files:
-                try:
+                with contextlib.suppress(OSError):
                     f.unlink()
-                except OSError:
-                    pass
             total -= size
             count -= 1
             removed += 1
@@ -411,9 +408,7 @@ class ClipService:
         self.sender = None
         self.sender_factory = None  # tests swap in a fake; default is ClipSender
         self._clip_by_seq: dict = {}  # fired event -> saved clip id; outlives _recent
-        self._pending_wrong: dict = (
-            {}
-        )  # seq -> pattern, for "parrot wrong" said before the clip was saved
+        self._pending_wrong: dict = {}  # seq -> pattern, for "parrot wrong" said before the clip was saved
         # worker-side memory of recent auto clips, for linking
         self._recent = deque(maxlen=16)
         self._last_ident_ms = 0
@@ -521,11 +516,12 @@ class ClipService:
             if self._ev_open:
                 age = now - self._ev_start_t
                 quiet = now - self._ev_last_loud_t
-                if age >= self.EVENT_S - self.PRE_S and (
-                    quiet >= self.QUIET_S or power < self.power_floor
+                if (
+                    age >= self.EVENT_S - self.PRE_S
+                    and (quiet >= self.QUIET_S or power < self.power_floor)
+                    # a long sound: cut it off
+                    or age >= 2 * self.EVENT_S
                 ):
-                    self._close_event(ring)
-                elif age >= 2 * self.EVENT_S:  # a long sound: cut it off
                     self._close_event(ring)
         except Exception:
             log.exception("parrot_clips: tick failed")
@@ -648,13 +644,13 @@ class ClipService:
     def _process(self, job: dict) -> None:
         ring, store = self.ring, self.store
         if ring is None or store is None:
-            return
+            return None
         if job["kind"] == "wrong":
             self._apply_wrong(job["seq"], job["pattern"])
-            return
+            return None
         pcm, start = ring.snapshot(job["end_sample"], job["length"])
         if pcm.shape[0] == 0:
-            return
+            return None
         ident = self._ident(job["wall_time"])
         job = dict(job)
         job["auto_sample"] = self.auto_sample

@@ -413,16 +413,16 @@ WEZTERM_CHAIN = focus_rules.chain_pids(
 )  # a sudo run from the shell on ttys049
 # WezTerm exposes no terminal view: with a tab focused the focused element read on this Mac
 # (2026-12-06) was AXRole AXWindow, subrole AXStandardWindow.
-IN_WEZTERM = dict(
-    sudo_waiting=True,
-    sudo_tty="ttys049",
-    chain=WEZTERM_CHAIN,
-    front_pid=737,
-    front_name="WezTerm",
-    front_pid_after=737,
-    view_role=focus_rules.TERMINAL_VIEW_ROLE["com.github.wez.wezterm"],
-    focus_role="AXWindow",
-)
+IN_WEZTERM = {
+    "sudo_waiting": True,
+    "sudo_tty": "ttys049",
+    "chain": WEZTERM_CHAIN,
+    "front_pid": 737,
+    "front_name": "WezTerm",
+    "front_pid_after": 737,
+    "view_role": focus_rules.TERMINAL_VIEW_ROLE["com.github.wez.wezterm"],
+    "focus_role": "AXWindow",
+}
 
 
 def test_a_sudo_in_wezterm_reaches_the_wezterm_app():
@@ -577,10 +577,10 @@ def wezterm_cli(tmp_path):
     _stand_in(
         tmp_path / "wezterm",
         'case "$*" in\n'
-        f'  "cli list-clients --format json") cat "{FIXTURES / "wezterm_list_clients_two_guis_2026-12-06.json"}" ;;\n'
-        f'  "cli list --format json") cat "{FIXTURES / "wezterm_list_panes_2026-12-06.json"}" ;;\n'
-        "  *) exit 2 ;;\n"
-        "esac\n",
+        + f'  "cli list-clients --format json") cat "{FIXTURES / "wezterm_list_clients_two_guis_2026-12-06.json"}" ;;\n'
+        + f'  "cli list --format json") cat "{FIXTURES / "wezterm_list_panes_2026-12-06.json"}" ;;\n'
+        + "  *) exit 2 ;;\n"
+        + "esac\n",
     )
     return SimpleNamespace(gui=str(tmp_path / "wezterm-gui"))
 
@@ -636,9 +636,9 @@ def test_terminal_and_iterm2_are_asked_only_for_the_focused_tabs_tty(
 
     stand_in = _stand_in(
         tmp_path / "osascript",
-        f"printf '%s\\n' \"$*\" >> \"{tmp_path / 'argv.log'}\"\n"
-        f"cat >> \"{tmp_path / 'stdin.log'}\"\n"
-        "printf '/dev/ttys046\\n'\n",
+        f'printf \'%s\\n\' "$*" >> "{tmp_path / "argv.log"}"\n'
+        + f'cat >> "{tmp_path / "stdin.log"}"\n'
+        + "printf '/dev/ttys046\\n'\n",
     )
     monkeypatch.setattr(focus_live, "OSASCRIPT", str(stand_in))
     front = SimpleNamespace(
@@ -984,20 +984,20 @@ def helper_stand_in(tmp_path, gated=GATED, load=(0, ""), load_seconds=0):
     exe = tmp_path / "helper"
     exe.write_text(
         f"#!{sys.executable}\n"
-        "import json, sys, time\n"
-        "mode, path = sys.argv[1], sys.argv[2]\n"
-        "data = sys.stdin.read() if mode == 'save' else None\n"
-        f"with open({str(log)!r}, 'a') as f:\n"
-        "    f.write(json.dumps({'argv': sys.argv[1:], 'stdin': data}) + '\\n')\n"
-        "if mode == 'save':\n"
-        "    open(path, 'w').write(data)\n"
-        "    sys.exit(0)\n"
-        f"code, err = {gated!r} if mode == 'gated' else {load!r}\n"
-        f"time.sleep({load_seconds} if mode == 'load' else 0)\n"
-        "if code == 0:\n"
-        "    sys.stdout.write(open(path).read())\n"
-        "sys.stderr.write(err)\n"
-        "sys.exit(code)\n"
+        + "import json, sys, time\n"
+        + "mode, path = sys.argv[1], sys.argv[2]\n"
+        + "data = sys.stdin.read() if mode == 'save' else None\n"
+        + f"with open({str(log)!r}, 'a') as f:\n"
+        + "    f.write(json.dumps({'argv': sys.argv[1:], 'stdin': data}) + '\\n')\n"
+        + "if mode == 'save':\n"
+        + "    open(path, 'w').write(data)\n"
+        + "    sys.exit(0)\n"
+        + f"code, err = {gated!r} if mode == 'gated' else {load!r}\n"
+        + f"time.sleep({load_seconds} if mode == 'load' else 0)\n"
+        + "if code == 0:\n"
+        + "    sys.stdout.write(open(path).read())\n"
+        + "sys.stderr.write(err)\n"
+        + "sys.exit(code)\n"
     )
     exe.chmod(0o755)
     return str(exe), log

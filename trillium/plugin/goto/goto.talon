@@ -4,5 +4,4 @@
 #
 # NOTE: prototype loads globally; scope to terminal/panel context once happy.
 
-go to {user.herder_targets}$:
-    user.goto_surface(herder_targets)
+go to {user.herder_targets}$: user.goto_surface(herder_targets)

@@ -1,10 +1,10 @@
-_V = "0.0.3"
-print(f"[v{_V}] {__name__}")
-
 import subprocess
 from pathlib import Path
 
 from talon import Module, actions
+
+_V = "0.0.3"
+print(f"[v{_V}] {__name__}")
 
 mod = Module()
 

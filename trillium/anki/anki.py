@@ -4,6 +4,8 @@ Rendering is fully delegated to whatever renderer is registered in
 anki_renderer. anki_ui_elements.py self-registers at load time.
 """
 
+import contextlib
+
 from talon import Context, Module, actions
 
 from trillium.anki import anki_renderer as _renderer
@@ -81,10 +83,9 @@ class Actions:
         if not _session.active or not _session.answer_shown:
             return
         card = _session.current_card
-        try:
+        # Advance anyway; Anki will sync on next open.
+        with contextlib.suppress(RuntimeError):
             answer_card(card["cardId"], ease)
-        except RuntimeError:
-            pass  # advance anyway; Anki will sync on next open
         _session.advance()
         _selected_ease = 0
         actions.user.ui_elements_set_state("anki_selected", 0)
@@ -122,10 +123,8 @@ class Actions:
 
     def anki_undo():
         """Undo the last card rating in Anki."""
-        try:
+        with contextlib.suppress(RuntimeError):
             undo_last()
-        except RuntimeError:
-            pass
 
     def anki_close():
         """Close the Anki overlay and clear session state."""

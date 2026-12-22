@@ -9,12 +9,13 @@ when a pill click explicitly focuses a window, subsequent focus events are
 suppressed for a short window so the highlight doesn't bounce.
 """
 
+import contextlib
 import time
+from pathlib import Path as _Path
 
 from talon import cron, ui
 from talon.canvas import Canvas
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 from .recall_overlay_draw import draw_persistent
 from .recall_overlay_shared import _get_saved_windows
@@ -31,7 +32,7 @@ def _pill_rects_equal(a, b) -> bool:
         return a is b
     if len(a) != len(b):
         return False
-    for (n1, r1), (n2, r2) in zip(a, b):
+    for (n1, r1), (n2, r2) in zip(a, b, strict=False):
         if n1 != n2:
             return False
         if (r1.x, r1.y, r1.width, r1.height) != (r2.x, r2.y, r2.width, r2.height):
@@ -103,10 +104,8 @@ def _close_click_canvases():
     """Close and discard all per-pill click canvases."""
     global _click_canvases
     for cc in _click_canvases:
-        try:
+        with contextlib.suppress(Exception):
             cc.close()
-        except Exception:
-            pass
     _click_canvases = []
 
 
@@ -266,8 +265,6 @@ def refresh_click_canvases():
 # Kill switch (captain 2026-10-29): borders render partially / off-window, so they
 # default to OFF. Voice: "recall border switch" / "recall borders switch" flips it;
 # the marker file survives Talon reloads (present = borders allowed).
-from pathlib import Path as _Path
-
 _BORDERS_ALLOWED_FLAG = _Path(__file__).parent / ".borders_allowed"
 DISABLE_PERSISTENT_BORDERS = not _BORDERS_ALLOWED_FLAG.exists()
 
@@ -296,7 +293,12 @@ def show_persistent_highlight(window, name: str):
 
 def hide_persistent_highlight():
     """Destroy the persistent canvas and all click canvases."""
-    global _persistent_canvas, _persistent_window, _persistent_name, _pill_hit_rects, _previous_pill_rects
+    global \
+        _persistent_canvas, \
+        _persistent_window, \
+        _persistent_name, \
+        _pill_hit_rects, \
+        _previous_pill_rects
     _close_click_canvases()
     if _persistent_canvas:
         _persistent_canvas.unregister("draw", on_draw_persistent)

@@ -58,7 +58,7 @@ def focus_local(label):
     tab = pick_local_tab(tabs, label)
     if not tab:
         return False
-    for attempt in range(2):
+    for _attempt in range(2):
         if tab.get("workspace_id"):
             subprocess.run(
                 herdr_tabs.herdr_cmd(["workspace", "focus", tab["workspace_id"]]),

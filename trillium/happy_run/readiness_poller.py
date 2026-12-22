@@ -11,7 +11,10 @@
 # Each poll schedules the next via cron.after(), forming a recursive chain.
 # No threads, no blocking — compatible with other cron jobs in the system.
 
-from talon import cron, ui
+import json
+import os
+
+from talon import cron
 
 HAPPY_MARKER = "✳"
 POLL_INTERVAL = "500ms"
@@ -102,9 +105,6 @@ def poll_for_stability(
         ),
     )
 
-
-import json
-import os
 
 RECORDING_DIR = os.path.dirname(os.path.realpath(__file__))
 

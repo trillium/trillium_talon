@@ -1,6 +1,6 @@
 """Background AI agent for ticket refinement."""
 
-import datetime
+import datetime as dt
 import os
 import subprocess
 from pathlib import Path
@@ -73,7 +73,7 @@ def spawn_refinement_agent(raw_text: str, scope: str, raw_scope: str):
     prompt = _build_prompt(raw_text, scope, raw_scope)
 
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    timestamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    timestamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     log_file = LOG_DIR / f"ticket-{timestamp}.log"
 
     print(f"[ticket] Spawning refinement agent, log: {log_file}")

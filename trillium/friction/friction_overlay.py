@@ -4,7 +4,7 @@ Displays a panel with the scope label, growing list of dictated lines,
 and hint commands at the bottom. Non-interactive (doesn't block mouse).
 """
 
-from talon import cron, skia, ui
+from talon import skia, ui
 from talon.canvas import Canvas
 from talon.screen import Screen
 from talon.skia.canvas import Canvas as SkiaCanvas
@@ -94,14 +94,14 @@ def _on_draw(c: SkiaCanvas):
     px, py, pw, ph = panel_rect.x, panel_rect.y, panel_rect.width, panel_rect.height
     path = skia.Path.from_svg(
         f"M {px + pr_} {py} "
-        f"L {px + pw - pr_} {py} "
-        f"A {pr_} {pr_} 0 0 1 {px + pw} {py + pr_} "
-        f"L {px + pw} {py + ph - pr_} "
-        f"A {pr_} {pr_} 0 0 1 {px + pw - pr_} {py + ph} "
-        f"L {px + pr_} {py + ph} "
-        f"A {pr_} {pr_} 0 0 1 {px} {py + ph - pr_} "
-        f"L {px} {py + pr_} "
-        f"A {pr_} {pr_} 0 0 1 {px + pr_} {py} Z"
+        + f"L {px + pw - pr_} {py} "
+        + f"A {pr_} {pr_} 0 0 1 {px + pw} {py + pr_} "
+        + f"L {px + pw} {py + ph - pr_} "
+        + f"A {pr_} {pr_} 0 0 1 {px + pw - pr_} {py + ph} "
+        + f"L {px + pr_} {py + ph} "
+        + f"A {pr_} {pr_} 0 0 1 {px} {py + ph - pr_} "
+        + f"L {px} {py + pr_} "
+        + f"A {pr_} {pr_} 0 0 1 {px + pr_} {py} Z"
     )
     c.draw_path(path)
 

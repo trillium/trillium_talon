@@ -1,2 +1,1 @@
-write the clipboard:
-    user.write_the_clipboard()
+write the clipboard: user.write_the_clipboard()

@@ -21,14 +21,12 @@ righty:
     # close the mouse grid if open
     user.grid_close()
 
-
 mid click:
     # close zoom if open
     tracking.zoom_cancel()
     mouse_click(2)
     # close the mouse grid
     user.grid_close()
-
 
 #see keys.py for modifiers.
 #defaults

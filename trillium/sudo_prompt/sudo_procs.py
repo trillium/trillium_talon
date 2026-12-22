@@ -193,9 +193,12 @@ def sudo_pids():
     found = []
     for pid in buf[: max(count, 0)]:
         # proc_name fails on sudo (it runs as root); proc_pidpath works.
-        if pid > 0 and lib.proc_pidpath(pid, path, 4096) > 0:
-            if path.value.decode(errors="replace") in SUDO_PATHS:
-                found.append(pid)
+        if (
+            pid > 0
+            and lib.proc_pidpath(pid, path, 4096) > 0
+            and path.value.decode(errors="replace") in SUDO_PATHS
+        ):
+            found.append(pid)
     return found
 
 

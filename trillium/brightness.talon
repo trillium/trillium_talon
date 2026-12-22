@@ -1,5 +1,6 @@
 os: mac
 -
+
 # key(f1):
 #     user.hud_add_log("success", "f1")
 #     key(f1)
@@ -13,19 +14,15 @@ os: mac
 #     key(brightness_up)
     # key(volup)
 
-brightness up | up brightness:
-    key(brightness_up)
+brightness up | up brightness: key(brightness_up)
 
-brightness down | down brightness:
-    key(brightness_down)
+brightness down | down brightness: key(brightness_down)
 
-increase [screen] brightness:
-    key(brightness_up)
+increase [screen] brightness: key(brightness_up)
 
-decreased [screen] brightness:
-    key(brightness_down)
+decreased [screen] brightness: key(brightness_down)
 
-[increase] [screen] brightness (max|maximum):
+[increase] [screen] brightness (max | maximum):
     key(brightness_up)
     key(brightness_up)
     key(brightness_up)
@@ -64,8 +61,7 @@ key(f10): key(mute)
 
 key(f11:down): skip()
 key(f12:down): skip()
-key(f12:up):
-    user.hud_add_log("success", "f12:up")
+key(f12:up): user.hud_add_log("success", "f12:up")
 key(f11:repeat):
     sleep(100ms)
     key(voldown)

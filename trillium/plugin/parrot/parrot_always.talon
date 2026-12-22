@@ -1,10 +1,8 @@
 mode: all
 -
-parrot on:
-        user.parrot_enable()
 
-parrot off:
-        user.parrot_disable()
+parrot on: user.parrot_enable()
 
-parrot toggle:
-        user.parrot_toggle()
+parrot off: user.parrot_disable()
+
+parrot toggle: user.parrot_toggle()

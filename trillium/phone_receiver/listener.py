@@ -36,9 +36,10 @@ import json
 import queue
 import threading
 import time
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from typing import Any, BinaryIO, Callable, Iterable, Mapping, Protocol
+from typing import Any, BinaryIO, Protocol
 
 from ..palette_feed.dispatch import DispatchTimeout
 from ..palette_feed.limits import (
@@ -690,9 +691,7 @@ def _wire_error(mode: str, body: bytes) -> str | None:
             wire.parse_validate(body)
     except wire.WireError as exc:
         return exc.code
-    except (
-        Exception
-    ):  # noqa: BLE001 - anything unparsable is the caller's fault, not a 500
+    except Exception:  # noqa: BLE001 - anything unparsable is the caller's fault, not a 500
         return "invalid"
     return None
 

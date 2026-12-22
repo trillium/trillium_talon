@@ -4,14 +4,16 @@ Connects to Twitch IRC on app ready, maintains a buffer of recent messages,
 and exposes callbacks for consumers (e.g. HUD bridge) to receive messages.
 """
 
+import contextlib
 import re
 import socket
 import ssl
 import threading
 import time
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable, Optional
+from typing import Optional
 
 from talon import app, settings
 
@@ -76,7 +78,7 @@ class TwitchChatClient:
         return get_oauth_token()
 
     def _send(self, msg: str):
-        self._sock.send(f"{msg}\r\n".encode("utf-8"))
+        self._sock.send(f"{msg}\r\n".encode())
 
     def _read_until_welcome(self, timeout: float = 10.0) -> bool:
         """Read server responses after auth, return True if we get 001 (welcome)."""
@@ -104,7 +106,7 @@ class TwitchChatClient:
                         return False
                     elif " 001 " in line:
                         return True
-            except socket.timeout:
+            except TimeoutError:
                 continue
             except Exception as e:
                 print(f"Twitch IRC: error reading welcome: {e}")
@@ -203,7 +205,7 @@ class TwitchChatClient:
                     while "\r\n" in buf:
                         line, buf = buf.split("\r\n", 1)
                         self._handle_line(line)
-                except socket.timeout:
+                except TimeoutError:
                     continue
                 except Exception as e:
                     print(f"Twitch IRC: recv error: {e}")
@@ -211,10 +213,8 @@ class TwitchChatClient:
 
             self.connected = False
             if self._sock:
-                try:
+                with contextlib.suppress(Exception):
                     self._sock.close()
-                except Exception:
-                    pass
                 self._sock = None
 
             if not self._stop_event.is_set():

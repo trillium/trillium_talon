@@ -46,9 +46,7 @@ def is_dictation(trigger):
     }:
         return True
     # Recall directed dictation
-    if "<user.raw_prose>" in t or "<user.prose>" in t:
-        return True
-    return False
+    return "<user.raw_prose>" in t or "<user.prose>" in t
 
 
 def extract_dictated_text(record):
@@ -120,10 +118,7 @@ def similar_enough(heard, meant):
         return True
 
     # Short phrases of similar length
-    if abs(wc_h - wc_m) <= 1 and wc_h <= 3:
-        return True
-
-    return False
+    return abs(wc_h - wc_m) <= 1 and wc_h <= 3
 
 
 def get_trigger(record):
@@ -232,21 +227,19 @@ def find_correction_sequences(records):
                         found = True
                         break
 
-                    elif is_correction(trigger3):
+                    if is_correction(trigger3):
                         # Multiple corrections in a row, keep looking
                         k += 1
                         continue
-                    else:
-                        break
+                    break
                 break
 
-            elif is_dictation(trigger2):
+            if is_dictation(trigger2):
                 # New dictation without correction — not a correction sequence
                 break
-            else:
-                # Some other command — skip and keep looking
-                j += 1
-                continue
+            # Some other command — skip and keep looking
+            j += 1
+            continue
 
         if not found:
             i += 1
@@ -261,9 +254,9 @@ def main():
     records = load_all_commands()
     print(f"Loaded {len(records)} command records")
 
-    print(f"\nScanning for correction sequences...")
+    print("\nScanning for correction sequences...")
     print(f"  max gap: {MAX_GAP_SECONDS}s, max phrase words: {MAX_PHRASE_WORDS}")
-    print(f"  requiring: same window, similar phrase length, short phrases")
+    print("  requiring: same window, similar phrase length, short phrases")
     sequences = find_correction_sequences(records)
     print(f"Found {len(sequences)} correction sequences\n")
 
@@ -300,7 +293,7 @@ def main():
         for heard, meant, count in repeats:
             print(f"  {meant},{heard}    # {count}x")
 
-    print(f"\n--- Summary ---")
+    print("\n--- Summary ---")
     print(f"Total commands: {len(records)}")
     print(f"Correction sequences: {len(sequences)}")
     print(f"Unique pairs: {len(pair_counter)}")

@@ -274,16 +274,16 @@ class TestRunScheduled:
 
 SIM_SIMPLE = (
     '[1] "playback now"\n'
-    "   path: user/most_recent_command_playback/most_recent_command_playback.talon\n"
-    '   rule: "playback now"'
+    + "   path: user/most_recent_command_playback/most_recent_command_playback.talon\n"
+    + '   rule: "playback now"'
 )
 SIM_CAPTURE = (
     '[1] "word hello"\n'
-    "   path: user/trillium_talon/core/text/text.talon\n"
-    '   rule: "{user.word_formatter} <user.word>"\n'
-    "   [1] {user.word_formatter} word\n"
-    "   [2] <user.word> hello\n"
-    "     [1] <word> hello"
+    + "   path: user/trillium_talon/core/text/text.talon\n"
+    + '   rule: "{user.word_formatter} <user.word>"\n'
+    + "   [1] {user.word_formatter} word\n"
+    + "   [2] <user.word> hello\n"
+    + "     [1] <word> hello"
 )
 
 
@@ -505,16 +505,16 @@ class TestSerialize:
         assert serialize.referenced_lists(out["commands"]) == {"user.tab_action"}
 
     def test_serialize_state(self):
-        kwargs = dict(
-            host="h",
-            ts="2026-10-17T00:00:00Z",
-            app={"name": "WezTerm", "bundle": "b", "exe": "dropped"},
-            window={"title": "t", "doc": "dropped"},
-            modes={"command", "all"},
-            tags={"user.b", "user.a"},
-            language="",
-            commands_rev="rev1",
-        )
+        kwargs = {
+            "host": "h",
+            "ts": "2026-10-17T00:00:00Z",
+            "app": {"name": "WezTerm", "bundle": "b", "exe": "dropped"},
+            "window": {"title": "t", "doc": "dropped"},
+            "modes": {"command", "all"},
+            "tags": {"user.b", "user.a"},
+            "language": "",
+            "commands_rev": "rev1",
+        }
         state = serialize.serialize_state(**kwargs)
         assert state["app"] == {"name": "WezTerm", "bundle": "b"}
         assert state["window"] == {"title": "t", "filename": "", "file_ext": ""}

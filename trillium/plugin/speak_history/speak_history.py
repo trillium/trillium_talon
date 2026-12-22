@@ -9,10 +9,10 @@ import json
 import os
 import subprocess
 import sys as _sys
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 
-from talon import Context, Module, actions, cron
+from talon import Context, Module, cron
 
 from ...utils.overlay_selector import letter_to_index, shape_to_index
 from . import speak_history_overlay as overlay
@@ -20,7 +20,7 @@ from . import speak_history_overlay as overlay
 _SPEAK_LIB = os.path.expanduser("~/code/speak/lib")
 if _SPEAK_LIB not in _sys.path:
     _sys.path.insert(0, _SPEAK_LIB)
-from speakd.text import split_clauses
+from speakd.text import split_clauses  # noqa: E402 - importable only after the sys.path insert above
 
 mod = Module()
 
@@ -56,17 +56,15 @@ _playing_clause_idx: int | None = None
 _poll_job = None
 _selected_shape: str | None = None
 _selected_shape_idx: int | None = None
-_last_refresh_key: (
-    tuple
-) = ()  # (entries_ids_tuple, total, playing_history_id, clause_idx) — skip freeze when unchanged
+_last_refresh_key: tuple = ()  # (entries_ids_tuple, total, playing_history_id, clause_idx) — skip freeze when unchanged
 POLL_INTERVAL = "3s"
 
 
 def _relative_time(iso_str: str) -> str:
     """Format an ISO timestamp as a relative time string."""
     try:
-        dt = datetime.fromisoformat(iso_str.replace("Z", "+00:00"))
-        now = datetime.now(timezone.utc)
+        dt = datetime.fromisoformat(iso_str)
+        now = datetime.now(UTC)
         delta = now - dt
         seconds = int(delta.total_seconds())
         if seconds < 60:
@@ -138,7 +136,12 @@ def _query_entries() -> tuple[list[dict], int]:
 
 def _refresh():
     """Re-query and update the overlay. Skips canvas freeze when data is unchanged."""
-    global _entries, _total_count, _playing_history_id, _playing_clause_idx, _last_refresh_key
+    global \
+        _entries, \
+        _total_count, \
+        _playing_history_id, \
+        _playing_clause_idx, \
+        _last_refresh_key
     with ThreadPoolExecutor(max_workers=2) as ex:
         f_entries = ex.submit(_query_entries)
         f_playing = ex.submit(_fetch_playing_id)
@@ -203,7 +206,13 @@ class Actions:
 
     def speak_history_stop():
         """Close the speak history overlay"""
-        global _page, _caller_filter, _entries, _total_count, _selected_shape, _selected_shape_idx
+        global \
+            _page, \
+            _caller_filter, \
+            _entries, \
+            _total_count, \
+            _selected_shape, \
+            _selected_shape_idx
         _page = 0
         _caller_filter = ""
         _entries = []

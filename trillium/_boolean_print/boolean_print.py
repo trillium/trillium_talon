@@ -57,7 +57,7 @@ class Actions:
         # Lazy load on first call
         if _ignored_tags is None:
             if CSV_PATH.exists():
-                with open(CSV_PATH, "r") as f:
+                with open(CSV_PATH) as f:
                     load_ignored_tags(f)
             else:
                 _ignored_tags = set()

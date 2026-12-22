@@ -44,9 +44,7 @@ class PhoneReceiver:
             em = wire.parse_validate(buf)
         except wire.WireError as e:
             return self._count(Result(False, e.code))
-        except (
-            Exception
-        ):  # noqa: BLE001 - nothing malformed may reach the engine or escape
+        except Exception:  # noqa: BLE001 - nothing malformed may reach the engine or escape
             return self._count(Result(False, "invalid"))
         try:
             self._feed(em)
