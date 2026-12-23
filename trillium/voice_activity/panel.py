@@ -15,7 +15,7 @@ ACCENT = "aa44ffff"
 TEXT = "ccccccff"
 DIM = "888888ff"
 WIDTH = 750
-HEIGHT = 434
+HEIGHT = 460
 PAD = 32
 COLUMN = 368  # left edge of the second column, from the first
 DID_PLURALS = {
@@ -90,9 +90,9 @@ def texts(view: dict) -> list[tuple]:
         (right, 262, "Button presses", f"{s['buttons']:,}",
          f"{s['buttons_watched']:,} more on keys Talon only watches"
          if s["buttons_watched"] else ""),
-        (left, 350, "Talk time", f"{s['talk_ms'] / 60000:.1f} min",
+        (left, 362, "Talk time", f"{s['talk_ms'] / 60000:.1f} min",
          f"{s['dictation_ms'] / 60000:.1f} min dictating"),
-        (right, 350, "Duet",
+        (right, 362, "Duet",
          f"{s['duet_words']:,} words" if s["duet_reported"] else "–",
          _plural(s["duet_messages"], "message") if s["duet_reported"] else "not reported"),
     ]  # fmt: skip
@@ -104,7 +104,7 @@ def texts(view: dict) -> list[tuple]:
         ]
     out.append((" · ".join(rest), left, 326, 13, DIM, False))
     footer = f"left out: {_plural(s['left_out'], 'event')} not from your microphone"
-    out.append((footer, left, 414, 12, DIM, False))
+    out.append((footer, left, 440, 12, DIM, False))
     return out
 
 
