@@ -75,9 +75,9 @@ tab rename$:
 # cascade is genuinely visible instead of a single silent jump. A trailing
 # number multiplies how many ticks are sent, same as Rango's "upper two".
 upper$: user.herder_scroll_burst("up")
-upper <user.number_small>: user.herder_scroll_burst("up", number_small)
+upper <number_small>: user.herder_scroll_burst("up", number_small)
 downer$: user.herder_scroll_burst("down")
-downer <user.number_small>: user.herder_scroll_burst("down", number_small)
+downer <number_small>: user.herder_scroll_burst("down", number_small)
 
 # Pane focus history — cycles through recently visited panes (pane-level, not tab-level).
 # "herder back" goes to the previously focused pane; repeat to keep going back.
