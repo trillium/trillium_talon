@@ -71,7 +71,7 @@ def last_session(
     """`(start, end, stream, running)` of one session in the tail, or None.
 
     Stream and off-stream sessions run side by side; a new start replaces the one of its own
-    kind. `stream` picks a kind. Without it a running session wins, then the newest start.
+    kind. `stream` picks a kind. Without it, the newest start wins, running or not.
     """
     now = now or datetime.now().astimezone()
     sessions = {}  # kind -> [start, end]
@@ -85,14 +85,14 @@ def last_session(
         elif e.get("session") == "stop" and kind in sessions:
             sessions[kind][1] = sessions[kind][1] or when
     found = [
-        (end is None, start, end, kind)
+        (start, end, kind)
         for kind, (start, end) in sessions.items()
         if stream in (None, kind)
     ]
     if not found:
         return None
-    running, start, end, kind = max(found, key=lambda s: s[:2])
-    return start, end or now, kind, running
+    start, end, kind = max(found, key=lambda s: s[0])
+    return start, end or now, kind, end is None
 
 
 def today(now: datetime | None = None):

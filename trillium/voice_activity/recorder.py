@@ -1,7 +1,7 @@
 """Records voice activity from the hooks into the tail.
 
-Every function here swallows its own errors: these run inside voice commands, sounds and key
-bindings, which must keep working when the tail cannot be written.
+Everything here except `write_or_raise` swallows its own errors: these run inside voice
+commands, sounds and key bindings, which must keep working when the tail cannot be written.
 """
 
 import contextlib

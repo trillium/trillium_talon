@@ -495,6 +495,31 @@ if hasattr(talon, "test_mode"):
         assert (view["title"], view["summary"]["words"]) == ("Stream stats", 2)
         assert summary.last_session(voice_tail, stream=False)[3]  # still running
 
+    def test_voice_stats_stop_ends_your_own_session_not_a_later_stream(
+        voice_tail, monkeypatch
+    ):
+        views = []
+        monkeypatch.setattr(panel, "show", views.append)
+        monkeypatch.setattr(voice_activity, "poll_handy", lambda: None)
+        earlier = datetime.now() - timedelta(minutes=1)
+        recorder.write("session", "talon", earlier, session="start", stream=False)
+        voice_activity.start_session(stream=True)
+        voice_activity.Actions.voice_stats_stop()
+        assert [view["title"] for view in views] == ["Voice stats"]
+        assert summary.last_session(voice_tail, stream=True)[3]  # still running
+
+    def test_show_takes_the_newest_session_over_a_stream_left_open(
+        voice_tail, monkeypatch
+    ):
+        monkeypatch.setattr(voice_activity, "poll_handy", lambda: None)
+        monkeypatch.setattr(panel, "show", lambda view: None)
+        hour_ago = datetime.now() - timedelta(hours=1)
+        # A stream ended in OBS itself, so its session was never stopped.
+        recorder.write("session", "talon", hour_ago, session="start", stream=True)
+        voice_activity.start_session()
+        voice_activity.Actions.voice_stats_stop()
+        assert voice_activity.session_view()["title"] == "Voice stats"
+
     def test_handy_take_whose_write_failed_is_counted_next_time(
         voice_tail, handy_dir, monkeypatch
     ):

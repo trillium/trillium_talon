@@ -5,13 +5,13 @@ dictation text, command names, app names or window names.
 
 ## Commands
 
-| Say                 | What happens                                                    |
-| ------------------- | --------------------------------------------------------------- |
-| `voice stats start` | Start a session                                                 |
-| `voice stats stop`  | End it and show its summary                                     |
-| `voice stats show`  | Show the running or newest session, or today when there is none |
-| `voice stats today` | Show today                                                      |
-| `voice stats close` | Close the panel (escape and click outside work too)             |
+| Say                 | What happens                                                      |
+| ------------------- | ----------------------------------------------------------------- |
+| `voice stats start` | Start a session                                                   |
+| `voice stats stop`  | End your own session and show it; a stream's ends with the stream |
+| `voice stats show`  | Show the newest session, or today when there is none              |
+| `voice stats today` | Show today                                                        |
+| `voice stats close` | Close the panel (escape and click outside work too)               |
 
 `broadcast go live` also starts a session, and `broadcast end stream` ends it and shows the panel. A stream's
 session and one you start yourself run side by side: ending one leaves the other running, and a new start replaces

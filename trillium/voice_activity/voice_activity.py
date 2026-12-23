@@ -53,7 +53,7 @@ def _session_view(found) -> dict:
 
 
 def session_view() -> dict:
-    """The running or newest session, or today when there has been none."""
+    """The newest session, or today when there has been none."""
     found = summary.last_session(recorder.directory())
     return today_view() if found is None else _session_view(found)
 
@@ -66,14 +66,11 @@ def start_session(stream: bool = False) -> None:
     recorder.write("session", "talon", session="start", stream=stream)
 
 
-def stop_session(stream_only: bool = False) -> None:
-    """End a running session and show it. `stream_only` ends the stream's, no other."""
-    found = summary.last_session(
-        recorder.directory(), stream=True if stream_only else None
-    )
+def stop_session(stream: bool = False) -> None:
+    """End the running session of one kind, the stream's or your own, and show it."""
+    found = summary.last_session(recorder.directory(), stream=stream)
     if found is None or not found[3]:
         return
-    stream = found[2]
     poll_handy()  # a take from the last few seconds belongs to this session
     recorder.write("session", "talon", session="stop", stream=stream)
     ended = summary.last_session(recorder.directory(), stream=stream)
@@ -88,11 +85,11 @@ class Actions:
         actions.app.notify("Voice stats session started")
 
     def voice_stats_stop():
-        """End the voice stats session and show its summary"""
+        """End your own voice stats session and show its summary"""
         stop_session()
 
     def voice_stats_show():
-        """Show the running or newest voice stats session"""
+        """Show the newest voice stats session"""
         poll_handy()
         panel.show(session_view())
 
@@ -122,7 +119,7 @@ class StreamSessions:
     def obs_stop_stream():
         actions.next()
         try:
-            stop_session(stream_only=True)
+            stop_session(stream=True)
         except Exception as ex:
             print(f"[voice_activity] stream session not ended: {type(ex).__name__}")
 
