@@ -1,4 +1,4 @@
-"""Double tongue-click while asleep enters dictation (talon-7zw)."""
+"""Double tongue-click while asleep enters pondering (talon-7zw)."""
 
 import talon
 
@@ -15,7 +15,7 @@ if hasattr(talon, "test_mode"):
         talon_settings.set("user.double_pop_speed_minimum", 0.1)
         talon_settings.set("user.double_pop_speed_maximum", 0.3)
         dictation = MagicMock()
-        talon_actions.register_test_action("user", "dictation_mode", dictation)
+        talon_actions.register_test_action("user", "pondering_enable", dictation)
         talon_actions.user.clear_repeat_overrides()
         clock = {"t": 100.0}
         monkeypatch.setattr(sleep_double_click.time, "perf_counter", lambda: clock["t"])
@@ -26,7 +26,7 @@ if hasattr(talon, "test_mode"):
         clock["t"] += advance
         actions.user.sleep_tongue_click()
 
-    def test_two_clicks_in_window_enter_dictation(env):
+    def test_two_clicks_in_window_enter_pondering(env):
         actions, dictation, clock = env
         _click(actions, clock, 0)
         _click(actions, clock, 0.2)
