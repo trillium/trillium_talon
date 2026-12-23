@@ -47,7 +47,7 @@ mod.setting(
     "mode_indicator_obs_python",
     type=str,
     default="",
-    desc="Python interpreter with obsws_python installed, used to poll OBS and by the broadcast commands. Empty = python3 on PATH, then Talon's own; the broadcast commands instead search PATH, pyenv and Homebrew for one that has it.",
+    desc="Python interpreter with obsws_python installed, used to poll OBS and by the broadcast commands. Empty = python3 on PATH, then Talon's own; the broadcast commands instead search this Mac for one that has it.",
 )
 
 _state = {
