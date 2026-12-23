@@ -1,0 +1,1022 @@
+2026-12-22 20:23:30.977 DEBUG init: Talon Version: 0.4.0-1561-9c3d
+2026-12-22 20:23:32.934 ERROR debug: user.most_recent_command_playback.play_recent_flacs (/Users/captain/.talon/user/most_recent_command_playback/play_recent_flacs.py) import failed
+   13:                           lib/python3.14t/threading.py:1044* # loader thread
+   12:                           lib/python3.14t/threading.py:1082*
+   11:                           lib/python3.14t/threading.py:1024*
+   10:                                  app/resources/init.py:1384|
+    9:                                  app/resources/init.py:1312|
+    8:                                  app/resources/init.py:1161|
+    7:                                  app/resources/init.py:1176|
+    6:                                  app/resources/init.py:1239|
+    5:                                  app/resources/init.py:905 | # [stack splice]
+    4:                  lib/python3.14t/importlib/__init__.py:88  |
+    3:                                  app/resources/init.py:684 |
+    2: user/most_recent_command_playback/play_recent_flacs.py:1   | from utils.find_recent_folder import f..
+    1:                                  app/resources/init.py:827 |
+ModuleNotFoundError: No module named 'utils'
+2026-12-22 20:23:33.176  WARN _py_warnings: app/resources/init.py:567: DeprecationWarning: importing 'talon.skia' is deprecated: import from 'skia' directly
+
+2026-12-22 20:23:33.383  WARN _py_warnings: app/resources/init.py:567: DeprecationWarning: talon.imgui is deprecated. Use talon.egui instead.
+
+2026-12-22 20:23:33.742  WARN _py_warnings: app/resources/init.py:567: DeprecationWarning: talon.experimental.textarea is deprecated - use talon.egui
+
+2026-12-22 20:23:34.179  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+    9:            lib/python3.14t/threading.py:1044* # cron thread
+    8:            lib/python3.14t/threading.py:1082*
+    7:            lib/python3.14t/threading.py:1024*
+    6:                           talon/cron.py:155 |
+    5:                 talon/scripting/rctx.py:236 | # 'cron' user.parrot_tester.wizard_controller:_auto_scan_on_startup()
+    4: user/parrot_tester/wizard_controller.py:96  | _bridge.run_scan_recordings(cfg.record..
+    3:     user/parrot_tester/wizard_bridge.py:107 | self._launch(
+    2:     user/parrot_tester/wizard_bridge.py:215 | self._thread.start()
+    1:            lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:34.349  WARN _py_warnings: /Users/captain/.talon/user/talon_hud/theme.py:64: DeprecationWarning: Image.from_file() is deprecated, use Image.load()
+  self.image_dict[filename[:filename_len - 4]] = skia.Image.from_file(abspath)
+
+2026-12-22 20:23:34.381  WARN cron: [watchdog] "ui_event" @2.0s
+   10: lib/python3.14t/threading.py:1044* # cron thread
+    9: lib/python3.14t/threading.py:1082*
+    8: lib/python3.14t/threading.py:1024*
+    7:                talon/cron.py:158 |
+    6:  talon/scripting/dispatch.py:98  |
+    5:  talon/scripting/dispatch.py:132 | # 'win_open' win:ui_event()
+    4:    talon/plugins/core/win.py:56  |
+    3:              talon/mac/ui.py:933 |
+    2:              talon/mac/ui.py:77  |
+    1: lib/python3.14t/threading.py:369 |
+2026-12-22 20:23:34.449  WARN _py_warnings: /Users/captain/.talon/user/trillium/mouse-clock/src/clock_ring.py:12: DeprecationWarning: from talon.ui import Point2d is deprecated, use `from skia import Point2d`
+  from talon.ui import Point2d
+
+2026-12-22 20:23:34.566  WARN _py_warnings: /Users/captain/.talon/user/trillium/mouse-clock/src/hats_info.py:6: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:34.603  WARN _py_warnings: /Users/captain/.talon/user/trillium/mouse-clock/src/settings_overlay_draw.py:13: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:34.895  WARN _py_warnings: /Users/captain/.talon/user/trillium_obs/streaming/application_window_mask_overlay.py:13: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:34.901  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/utils/overlay_kit.py:15: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:36.309  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/core/overlay_kit/primitives.py:21: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:36.312  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/core/overlay_kit/primitives.py:21: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:36.358  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/utils/overlay_kit.py:15: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:36.364  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/core/system/activity_draw.py:5: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:36.379  WARN cron: [watchdog] "ui_event" @4.0s (stalled)
+2026-12-22 20:23:36.387  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/core/system/logs/logs_draw.py:5: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:36.464  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/core/windows_and_tabs/window_bump_overlay.py:5: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.042  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/cursorless_scope_support/scope_support_overlay.py:18: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.080  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/obs/obs_scene_overlay.py:7: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.152  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/recall/recall_overlay_flash.py:9: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.156  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/recall/recall_overlay_shared.py:7: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.159  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/recall/recall_overlay_help.py:9: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.161  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/recall/recall_overlay_highlight.py:9: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.164  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/recall/recall_overlay_labels.py:9: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.169  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/recall/recall_overlay_draw.py:9: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.171  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/recall/recall_overlay_prompt.py:9: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.173  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/recall/recall_overlay_status.py:9: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.265  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/smooth_scroll/smooth_scroll_panel.py:5: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.395 ERROR debug: user.trillium_talon.test.test_mode_indicator_state (/Users/captain/.talon/user/trillium_talon/test/test_mode_indicator_state.py) import failed
+   13:                          lib/python3.14t/threading.py:1044* # loader thread
+   12:                          lib/python3.14t/threading.py:1082*
+   11:                          lib/python3.14t/threading.py:1024*
+   10:                                 app/resources/init.py:1384|
+    9:                                 app/resources/init.py:1312|
+    8:                                 app/resources/init.py:1161|
+    7:                                 app/resources/init.py:1176|
+    6:                                 app/resources/init.py:1239|
+    5:                                 app/resources/init.py:905 | # [stack splice]
+    4:                 lib/python3.14t/importlib/__init__.py:88  |
+    3:                                 app/resources/init.py:684 |
+    2: user/trillium_talon/test/test_mode_indicator_state.py:13  | import pytest
+    1:                                 app/resources/init.py:827 |
+ModuleNotFoundError: No module named 'pytest'
+2026-12-22 20:23:37.451  WARN init: skipped path due to . (dot) in the file path: user/trillium_talon/trillium/core/discord/discord_mac_mic.mac.py
+2026-12-22 20:23:37.499 DEBUG init: [+] user/trillium_talon/trillium/core/startup_status.py
+2026-12-22 20:23:37.516  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/follow_on_hints/follow_on_hints.py:18: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.522  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/friction/friction_overlay.py:11: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.549  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/herdr_links/links_overlay.py:13: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.563  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/hex_grid/hex_grid.py:5: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.584  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/memory/memory_overlay.py:12: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.771  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/command_surfacer/command_surfacer_draw.py:10: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.778  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/contexthud/contexthud.py:27: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.832  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/microphone_selection/microphone_selection_draw.py:5: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.845  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/mode_indicator/mode_indicator.py:13: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:37.851  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/mode_indicator/sysmon_graph.py:4: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:38.377  WARN cron: [watchdog] "ui_event" @6.0s (stalled)
+2026-12-22 20:23:38.976  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/prose_overlay/ui/render/draw.py:37: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:39.009  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/prose_overlay/ui/render/help.py:31: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:39.011  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/prose_overlay/ui/render/history_panel.py:12: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:39.379  WARN cron: [watchdog] "_hot_reload_recovery" @2.0s
+   10:                                   lib/python3.14t/threading.py:1044* # cron thread
+    9:                                   lib/python3.14t/threading.py:1082*
+    8:                                   lib/python3.14t/threading.py:1024*
+    7:                                                  talon/cron.py:155 |
+    6:                                        talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.plugin.recall.recall_overlay_persistent:_hot_reload_recovery()
+    5: user/trillium_talon/plugin/recall/recall_overlay_persistent.py:359 | window = ui.active_window()
+    4:                                                talon/mac/ui.py:937 |
+    3:                                                talon/mac/ui.py:933 |
+    2:                                                talon/mac/ui.py:77  |
+    1:                                   lib/python3.14t/threading.py:369 |
+2026-12-22 20:23:39.395 ERROR debug: user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python.maps_and_lists (/Users/captain/.talon/user/trillium_talon/trillium/plugin/prose_overlay/tests/cursorless-upstream/data/playground/python/maps_and_lists.py) import failed
+   11:          lib/python3.14t/threading.py:1044* # loader thread
+   10:          lib/python3.14t/threading.py:1082*
+    9:          lib/python3.14t/threading.py:1024*
+    8:                 app/resources/init.py:1384|
+    7:                 app/resources/init.py:1312|
+    6:                 app/resources/init.py:1161|
+    5:                 app/resources/init.py:1176|
+    4:                 app/resources/init.py:1239|
+    3:                 app/resources/init.py:905 | # [stack splice]
+    2: lib/python3.14t/importlib/__init__.py:88  |
+    1:                  importlib._bootstrap:1324|
+ModuleNotFoundError: No module named 'user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python.maps_and_lists'; 'user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python' is not a package
+2026-12-22 20:23:39.399 ERROR debug: user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python.statements (/Users/captain/.talon/user/trillium_talon/trillium/plugin/prose_overlay/tests/cursorless-upstream/data/playground/python/statements.py) import failed
+   11:          lib/python3.14t/threading.py:1044* # loader thread
+   10:          lib/python3.14t/threading.py:1082*
+    9:          lib/python3.14t/threading.py:1024*
+    8:                 app/resources/init.py:1384|
+    7:                 app/resources/init.py:1312|
+    6:                 app/resources/init.py:1161|
+    5:                 app/resources/init.py:1176|
+    4:                 app/resources/init.py:1239|
+    3:                 app/resources/init.py:905 | # [stack splice]
+    2: lib/python3.14t/importlib/__init__.py:88  |
+    1:                  importlib._bootstrap:1324|
+ModuleNotFoundError: No module named 'user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python.statements'; 'user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python' is not a package
+2026-12-22 20:23:39.404 ERROR debug: user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python.strings (/Users/captain/.talon/user/trillium_talon/trillium/plugin/prose_overlay/tests/cursorless-upstream/data/playground/python/strings.py) import failed
+   11:          lib/python3.14t/threading.py:1044* # loader thread
+   10:          lib/python3.14t/threading.py:1082*
+    9:          lib/python3.14t/threading.py:1024*
+    8:                 app/resources/init.py:1384|
+    7:                 app/resources/init.py:1312|
+    6:                 app/resources/init.py:1161|
+    5:                 app/resources/init.py:1176|
+    4:                 app/resources/init.py:1239|
+    3:                 app/resources/init.py:905 | # [stack splice]
+    2: lib/python3.14t/importlib/__init__.py:88  |
+    1:                  importlib._bootstrap:1324|
+ModuleNotFoundError: No module named 'user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python.strings'; 'user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python' is not a package
+2026-12-22 20:23:39.409 ERROR debug: user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python.values (/Users/captain/.talon/user/trillium_talon/trillium/plugin/prose_overlay/tests/cursorless-upstream/data/playground/python/values.py) import failed
+   11:          lib/python3.14t/threading.py:1044* # loader thread
+   10:          lib/python3.14t/threading.py:1082*
+    9:          lib/python3.14t/threading.py:1024*
+    8:                 app/resources/init.py:1384|
+    7:                 app/resources/init.py:1312|
+    6:                 app/resources/init.py:1161|
+    5:                 app/resources/init.py:1176|
+    4:                 app/resources/init.py:1239|
+    3:                 app/resources/init.py:905 | # [stack splice]
+    2: lib/python3.14t/importlib/__init__.py:88  |
+    1:                  importlib._bootstrap:1324|
+ModuleNotFoundError: No module named 'user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python.values'; 'user.trillium_talon.trillium.plugin.prose_overlay.tests.cursorless-upstream.data.playground.python' is not a package
+2026-12-22 20:23:39.451  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/sidecar/sidecar_list_overlay.py:5: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:39.474  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/speak_history/speak_history_overlay.py:12: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:39.496  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/speak_review/speak_review_overlay.py:12: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:39.533  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/whisper_last/whisper_show_draw.py:5: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:39.565  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/quota_panel/quota_panel.py:18: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:39.764  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   11:                         lib/python3.14t/threading.py:1044* # cron thread
+   10:                         lib/python3.14t/threading.py:1082*
+    9:                         lib/python3.14t/threading.py:1024*
+    8:                                        talon/cron.py:155 |
+    7:                              talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:refresh_names()
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:          lib/python3.14t/concurrent/futures/_base.py:624 |
+    3:         lib/python3.14t/concurrent/futures/thread.py:215 |
+    2:         lib/python3.14t/concurrent/futures/thread.py:237 |
+    1:                         lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:39.799  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   11:                         lib/python3.14t/threading.py:1044* # cron thread
+   10:                         lib/python3.14t/threading.py:1082*
+    9:                         lib/python3.14t/threading.py:1024*
+    8:                                        talon/cron.py:155 |
+    7:                              talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:refresh_names()
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:          lib/python3.14t/concurrent/futures/_base.py:624 |
+    3:         lib/python3.14t/concurrent/futures/thread.py:215 |
+    2:         lib/python3.14t/concurrent/futures/thread.py:237 |
+    1:                         lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:39.828  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   11:                         lib/python3.14t/threading.py:1044* # cron thread
+   10:                         lib/python3.14t/threading.py:1082*
+    9:                         lib/python3.14t/threading.py:1024*
+    8:                                        talon/cron.py:155 |
+    7:                              talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:refresh_names()
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:          lib/python3.14t/concurrent/futures/_base.py:624 |
+    3:         lib/python3.14t/concurrent/futures/thread.py:215 |
+    2:         lib/python3.14t/concurrent/futures/thread.py:237 |
+    1:                         lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:39.858  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   11:                         lib/python3.14t/threading.py:1044* # cron thread
+   10:                         lib/python3.14t/threading.py:1082*
+    9:                         lib/python3.14t/threading.py:1024*
+    8:                                        talon/cron.py:155 |
+    7:                              talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:refresh_names()
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:          lib/python3.14t/concurrent/futures/_base.py:624 |
+    3:         lib/python3.14t/concurrent/futures/thread.py:215 |
+    2:         lib/python3.14t/concurrent/futures/thread.py:237 |
+    1:                         lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:39.897  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   11:                         lib/python3.14t/threading.py:1044* # cron thread
+   10:                         lib/python3.14t/threading.py:1082*
+    9:                         lib/python3.14t/threading.py:1024*
+    8:                                        talon/cron.py:155 |
+    7:                              talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:refresh_names()
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:          lib/python3.14t/concurrent/futures/_base.py:624 |
+    3:         lib/python3.14t/concurrent/futures/thread.py:215 |
+    2:         lib/python3.14t/concurrent/futures/thread.py:237 |
+    1:                         lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:39.939  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   11:                         lib/python3.14t/threading.py:1044* # cron thread
+   10:                         lib/python3.14t/threading.py:1082*
+    9:                         lib/python3.14t/threading.py:1024*
+    8:                                        talon/cron.py:155 |
+    7:                              talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:refresh_names()
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:          lib/python3.14t/concurrent/futures/_base.py:624 |
+    3:         lib/python3.14t/concurrent/futures/thread.py:215 |
+    2:         lib/python3.14t/concurrent/futures/thread.py:237 |
+    1:                         lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:39.973  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   11:                         lib/python3.14t/threading.py:1044* # cron thread
+   10:                         lib/python3.14t/threading.py:1082*
+    9:                         lib/python3.14t/threading.py:1024*
+    8:                                        talon/cron.py:155 |
+    7:                              talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:refresh_names()
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:          lib/python3.14t/concurrent/futures/_base.py:624 |
+    3:         lib/python3.14t/concurrent/futures/thread.py:215 |
+    2:         lib/python3.14t/concurrent/futures/thread.py:237 |
+    1:                         lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:40.021  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/window_history/window_overlay.py:15: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:40.719  WARN _py_warnings: talon/scripting/rctx.py:236: ResourceWarning: unclosed file <_io.TextIOWrapper name=26 encoding='utf-8'>
+
+2026-12-22 20:23:40.798  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   12:                                     lib/python3.14t/threading.py:1044* # cron thread
+   11:                                     lib/python3.14t/threading.py:1082*
+   10:                                     lib/python3.14t/threading.py:1024*
+    9:                                                    talon/cron.py:155 |
+    8:                                          talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.trillium.plugin.parrot.parrot_integration:_retry()
+    7: user/trillium_talon/trillium/plugin/parrot/parrot_clips_talon.py:217 | _hook_settings()
+    6: user/trillium_talon/trillium/plugin/parrot/parrot_clips_talon.py:205 | ensure_configured()
+    5: user/trillium_talon/trillium/plugin/parrot/parrot_clips_talon.py:200 | apply_settings()
+    4: user/trillium_talon/trillium/plugin/parrot/parrot_clips_talon.py:153 | service.configure(
+    3:       user/trillium_talon/trillium/plugin/parrot/parrot_clips.py:533 | self._ensure_worker()
+    2:       user/trillium_talon/trillium/plugin/parrot/parrot_clips.py:563 | self._worker.start()
+    1:                                     lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:40.814  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   13:                                     lib/python3.14t/threading.py:1044* # cron thread
+   12:                                     lib/python3.14t/threading.py:1082*
+   11:                                     lib/python3.14t/threading.py:1024*
+   10:                                                    talon/cron.py:155 |
+    9:                                          talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.trillium.plugin.parrot.parrot_integration:_retry()
+    8: user/trillium_talon/trillium/plugin/parrot/parrot_clips_talon.py:217 | _hook_settings()
+    7: user/trillium_talon/trillium/plugin/parrot/parrot_clips_talon.py:205 | ensure_configured()
+    6: user/trillium_talon/trillium/plugin/parrot/parrot_clips_talon.py:200 | apply_settings()
+    5: user/trillium_talon/trillium/plugin/parrot/parrot_clips_talon.py:153 | service.configure(
+    4:       user/trillium_talon/trillium/plugin/parrot/parrot_clips.py:534 | self._configure_sender(trainer_url, to..
+    3:       user/trillium_talon/trillium/plugin/parrot/parrot_clips.py:555 | self.sender.start()
+    2:  user/trillium_talon/trillium/plugin/parrot/parrot_clips_send.py:122 | self._thread.start()
+    1:                                     lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:41.902  WARN _py_warnings: talon/cron.py:141: ResourceWarning: unclosed file <_io.TextIOWrapper name=19 encoding='utf-8'>
+
+2026-12-22 20:23:41.902  WARN _py_warnings: talon/cron.py:141: ResourceWarning: unclosed file <_io.TextIOWrapper name=20 encoding='utf-8'>
+
+2026-12-22 20:23:42.253  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:      lib/python3.14t/threading.py:1044* # loader thread
+    9:      lib/python3.14t/threading.py:1082*
+    8:      lib/python3.14t/threading.py:1024*
+    7:             app/resources/init.py:1384|
+    6:             app/resources/init.py:1326|
+    5:       talon/scripting/dispatch.py:132 | # 'ready' user.palette_feed.palette_feed:start_server()
+    4: user/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    3:       user/palette_feed/server.py:122 | server = PaletteHTTPServer((host, port..
+    2:       user/palette_feed/server.py:82  | worker.start()
+    1:      lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:42.256  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:      lib/python3.14t/threading.py:1044* # loader thread
+    9:      lib/python3.14t/threading.py:1082*
+    8:      lib/python3.14t/threading.py:1024*
+    7:             app/resources/init.py:1384|
+    6:             app/resources/init.py:1326|
+    5:       talon/scripting/dispatch.py:132 | # 'ready' user.palette_feed.palette_feed:start_server()
+    4: user/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    3:       user/palette_feed/server.py:122 | server = PaletteHTTPServer((host, port..
+    2:       user/palette_feed/server.py:82  | worker.start()
+    1:      lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:42.258  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:      lib/python3.14t/threading.py:1044* # loader thread
+    9:      lib/python3.14t/threading.py:1082*
+    8:      lib/python3.14t/threading.py:1024*
+    7:             app/resources/init.py:1384|
+    6:             app/resources/init.py:1326|
+    5:       talon/scripting/dispatch.py:132 | # 'ready' user.palette_feed.palette_feed:start_server()
+    4: user/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    3:       user/palette_feed/server.py:122 | server = PaletteHTTPServer((host, port..
+    2:       user/palette_feed/server.py:82  | worker.start()
+    1:      lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:42.260  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:      lib/python3.14t/threading.py:1044* # loader thread
+    9:      lib/python3.14t/threading.py:1082*
+    8:      lib/python3.14t/threading.py:1024*
+    7:             app/resources/init.py:1384|
+    6:             app/resources/init.py:1326|
+    5:       talon/scripting/dispatch.py:132 | # 'ready' user.palette_feed.palette_feed:start_server()
+    4: user/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    3:       user/palette_feed/server.py:122 | server = PaletteHTTPServer((host, port..
+    2:       user/palette_feed/server.py:82  | worker.start()
+    1:      lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:42.263  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+    9:      lib/python3.14t/threading.py:1044* # loader thread
+    8:      lib/python3.14t/threading.py:1082*
+    7:      lib/python3.14t/threading.py:1024*
+    6:             app/resources/init.py:1384|
+    5:             app/resources/init.py:1326|
+    4:       talon/scripting/dispatch.py:132 | # 'ready' user.palette_feed.palette_feed:start_server()
+    3: user/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    2:       user/palette_feed/server.py:128 | thread.start()
+    1:      lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:43.885  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+    8:                                     lib/python3.14t/threading.py:1044* # cron thread
+    7:                                     lib/python3.14t/threading.py:1082*
+    6:                                     lib/python3.14t/threading.py:1024*
+    5:                                                    talon/cron.py:155 |
+    4:                                          talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.trillium.plugin.parrot.parrot_integration:Cron.interval.<locals>.call()
+    3:                                                    talon/cron.py:183 |
+    2: user/trillium_talon/trillium/plugin/parrot/parrot_model_talon.py:140 | ).start()
+    1:                                     lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:44.826  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:                              lib/python3.14t/threading.py:1044* # loader thread
+    9:                              lib/python3.14t/threading.py:1082*
+    8:                              lib/python3.14t/threading.py:1024*
+    7:                                     app/resources/init.py:1384|
+    6:                                     app/resources/init.py:1326|
+    5:                               talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.palette_feed.palette_feed:start_server()
+    4: user/trillium_talon/trillium/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    3:       user/trillium_talon/trillium/palette_feed/server.py:122 | server = PaletteHTTPServer((host, port..
+    2:       user/trillium_talon/trillium/palette_feed/server.py:82  | worker.start()
+    1:                              lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:44.830  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:                              lib/python3.14t/threading.py:1044* # loader thread
+    9:                              lib/python3.14t/threading.py:1082*
+    8:                              lib/python3.14t/threading.py:1024*
+    7:                                     app/resources/init.py:1384|
+    6:                                     app/resources/init.py:1326|
+    5:                               talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.palette_feed.palette_feed:start_server()
+    4: user/trillium_talon/trillium/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    3:       user/trillium_talon/trillium/palette_feed/server.py:122 | server = PaletteHTTPServer((host, port..
+    2:       user/trillium_talon/trillium/palette_feed/server.py:82  | worker.start()
+    1:                              lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:44.833  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:                              lib/python3.14t/threading.py:1044* # loader thread
+    9:                              lib/python3.14t/threading.py:1082*
+    8:                              lib/python3.14t/threading.py:1024*
+    7:                                     app/resources/init.py:1384|
+    6:                                     app/resources/init.py:1326|
+    5:                               talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.palette_feed.palette_feed:start_server()
+    4: user/trillium_talon/trillium/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    3:       user/trillium_talon/trillium/palette_feed/server.py:122 | server = PaletteHTTPServer((host, port..
+    2:       user/trillium_talon/trillium/palette_feed/server.py:82  | worker.start()
+    1:                              lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:44.835  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:                              lib/python3.14t/threading.py:1044* # loader thread
+    9:                              lib/python3.14t/threading.py:1082*
+    8:                              lib/python3.14t/threading.py:1024*
+    7:                                     app/resources/init.py:1384|
+    6:                                     app/resources/init.py:1326|
+    5:                               talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.palette_feed.palette_feed:start_server()
+    4: user/trillium_talon/trillium/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    3:       user/trillium_talon/trillium/palette_feed/server.py:122 | server = PaletteHTTPServer((host, port..
+    2:       user/trillium_talon/trillium/palette_feed/server.py:82  | worker.start()
+    1:                              lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:44.840  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+    9:                              lib/python3.14t/threading.py:1044* # loader thread
+    8:                              lib/python3.14t/threading.py:1082*
+    7:                              lib/python3.14t/threading.py:1024*
+    6:                                     app/resources/init.py:1384|
+    5:                                     app/resources/init.py:1326|
+    4:                               talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.palette_feed.palette_feed:start_server()
+    3: user/trillium_talon/trillium/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    2:       user/trillium_talon/trillium/palette_feed/server.py:128 | thread.start()
+    1:                              lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:44.851  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:                                       lib/python3.14t/threading.py:1044* # loader thread
+    9:                                       lib/python3.14t/threading.py:1082*
+    8:                                       lib/python3.14t/threading.py:1024*
+    7:                                              app/resources/init.py:1384|
+    6:                                              app/resources/init.py:1326|
+    5:                                        talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.phone_receiver.phone_receiver_live:start_listener()
+    4: user/trillium_talon/trillium/phone_receiver/phone_receiver_live.py:253 | _holder.server, _ = listener.start(api..
+    3:            user/trillium_talon/trillium/phone_receiver/listener.py:817 | server = ListenerServer((plan.host, po..
+    2:            user/trillium_talon/trillium/phone_receiver/listener.py:775 | worker.start()
+    1:                                       lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:44.857  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:                                       lib/python3.14t/threading.py:1044* # loader thread
+    9:                                       lib/python3.14t/threading.py:1082*
+    8:                                       lib/python3.14t/threading.py:1024*
+    7:                                              app/resources/init.py:1384|
+    6:                                              app/resources/init.py:1326|
+    5:                                        talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.phone_receiver.phone_receiver_live:start_listener()
+    4: user/trillium_talon/trillium/phone_receiver/phone_receiver_live.py:253 | _holder.server, _ = listener.start(api..
+    3:            user/trillium_talon/trillium/phone_receiver/listener.py:817 | server = ListenerServer((plan.host, po..
+    2:            user/trillium_talon/trillium/phone_receiver/listener.py:775 | worker.start()
+    1:                                       lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:44.860  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+    9:                                       lib/python3.14t/threading.py:1044* # loader thread
+    8:                                       lib/python3.14t/threading.py:1082*
+    7:                                       lib/python3.14t/threading.py:1024*
+    6:                                              app/resources/init.py:1384|
+    5:                                              app/resources/init.py:1326|
+    4:                                        talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.phone_receiver.phone_receiver_live:start_listener()
+    3: user/trillium_talon/trillium/phone_receiver/phone_receiver_live.py:253 | _holder.server, _ = listener.start(api..
+    2:            user/trillium_talon/trillium/phone_receiver/listener.py:823 | thread.start()
+    1:                                       lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:44.867  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+    9:                                               lib/python3.14t/threading.py:1044* # loader thread
+    8:                                               lib/python3.14t/threading.py:1082*
+    7:                                               lib/python3.14t/threading.py:1024*
+    6:                                                      app/resources/init.py:1384|
+    5:                                                      app/resources/init.py:1326|
+    4:                                                talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.plugin.mode_indicator.mode_indicator_state:on_ready()
+    3: user/trillium_talon/trillium/plugin/mode_indicator/mode_indicator_state.py:384 | start_worker()
+    2: user/trillium_talon/trillium/plugin/mode_indicator/mode_indicator_state.py:371 | _worker.start()
+    1:                                               lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.172  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+    9:                             lib/python3.14t/threading.py:1044* # loader thread
+    8:                             lib/python3.14t/threading.py:1082*
+    7:                             lib/python3.14t/threading.py:1024*
+    6:                                    app/resources/init.py:1384|
+    5:                                    app/resources/init.py:1326|
+    4:                              talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.plugin.twitch.twitch_irc:on_ready()
+    3: user/trillium_talon/trillium/plugin/twitch/twitch_irc.py:284 | client.start()
+    2: user/trillium_talon/trillium/plugin/twitch/twitch_irc.py:60  | self._thread.start()
+    1:                             lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.668 DEBUG init: Dispatched launch events at 10.8154s, done at 16.1285s
+2026-12-22 20:23:45.670  WARN init: [!] 75 warning(s) during startup
+2026-12-22 20:23:45.670  WARN _py_warnings: app/resources/init.py:567: DeprecationWarning: importing 'talon.skia' is deprecated: import from 'skia' directly
+
+2026-12-22 20:23:45.670  WARN _py_warnings: app/resources/init.py:567: DeprecationWarning: talon.imgui is deprecated. Use talon.egui instead.
+
+2026-12-22 20:23:45.670  WARN _py_warnings: app/resources/init.py:567: DeprecationWarning: talon.experimental.textarea is deprecated - use talon.egui
+
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+    9:            lib/python3.14t/threading.py:1044* # cron thread
+    8:            lib/python3.14t/threading.py:1082*
+    7:            lib/python3.14t/threading.py:1024*
+    6:                           talon/cron.py:155 |
+    5:                 talon/scripting/rctx.py:236 | # 'cron' user.parrot_tester.wizard_controller:_auto_scan_on_startup()
+    4: user/parrot_tester/wizard_controller.py:96  | _bridge.run_scan_recordings(cfg.record..
+    3:     user/parrot_tester/wizard_bridge.py:107 | self._launch(
+    2:     user/parrot_tester/wizard_bridge.py:215 | self._thread.start()
+    1:            lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   11:                         lib/python3.14t/threading.py:1044* # cron thread
+   10:                         lib/python3.14t/threading.py:1082*
+    9:                         lib/python3.14t/threading.py:1024*
+    8:                                        talon/cron.py:155 |
+    7:                              talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:refresh_names()
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:          lib/python3.14t/concurrent/futures/_base.py:624 |
+    3:         lib/python3.14t/concurrent/futures/thread.py:215 |
+    2:         lib/python3.14t/concurrent/futures/thread.py:237 |
+    1:                         lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   11:                         lib/python3.14t/threading.py:1044* # cron thread
+   10:                         lib/python3.14t/threading.py:1082*
+    9:                         lib/python3.14t/threading.py:1024*
+    8:                                        talon/cron.py:155 |
+    7:                              talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:refresh_names()
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:          lib/python3.14t/concurrent/futures/_base.py:624 |
+    3:         lib/python3.14t/concurrent/futures/thread.py:215 |
+    2:         lib/python3.14t/concurrent/futures/thread.py:237 |
+    1:                         lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   11:                         lib/python3.14t/threading.py:1044* # cron thread
+   10:                         lib/python3.14t/threading.py:1082*
+    9:                         lib/python3.14t/threading.py:1024*
+    8:                                        talon/cron.py:155 |
+    7:                              talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:refresh_names()
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:          lib/python3.14t/concurrent/futures/_base.py:624 |
+    3:         lib/python3.14t/concurrent/futures/thread.py:215 |
+    2:         lib/python3.14t/concurrent/futures/thread.py:237 |
+    1:                         lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   11:                         lib/python3.14t/threading.py:1044* # cron thread
+   10:                         lib/python3.14t/threading.py:1082*
+    9:                         lib/python3.14t/threading.py:1024*
+    8:                                        talon/cron.py:155 |
+    7:                              talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:refresh_names()
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:          lib/python3.14t/concurrent/futures/_base.py:624 |
+    3:         lib/python3.14t/concurrent/futures/thread.py:215 |
+    2:         lib/python3.14t/concurrent/futures/thread.py:237 |
+    1:                         lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   11:                         lib/python3.14t/threading.py:1044* # cron thread
+   10:                         lib/python3.14t/threading.py:1082*
+    9:                         lib/python3.14t/threading.py:1024*
+    8:                                        talon/cron.py:155 |
+    7:                              talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:refresh_names()
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:          lib/python3.14t/concurrent/futures/_base.py:624 |
+    3:         lib/python3.14t/concurrent/futures/thread.py:215 |
+    2:         lib/python3.14t/concurrent/futures/thread.py:237 |
+    1:                         lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   11:                         lib/python3.14t/threading.py:1044* # cron thread
+   10:                         lib/python3.14t/threading.py:1082*
+    9:                         lib/python3.14t/threading.py:1024*
+    8:                                        talon/cron.py:155 |
+    7:                              talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:refresh_names()
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:          lib/python3.14t/concurrent/futures/_base.py:624 |
+    3:         lib/python3.14t/concurrent/futures/thread.py:215 |
+    2:         lib/python3.14t/concurrent/futures/thread.py:237 |
+    1:                         lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   11:                         lib/python3.14t/threading.py:1044* # cron thread
+   10:                         lib/python3.14t/threading.py:1082*
+    9:                         lib/python3.14t/threading.py:1024*
+    8:                                        talon/cron.py:155 |
+    7:                              talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:refresh_names()
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:          lib/python3.14t/concurrent/futures/_base.py:624 |
+    3:         lib/python3.14t/concurrent/futures/thread.py:215 |
+    2:         lib/python3.14t/concurrent/futures/thread.py:237 |
+    1:                         lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   12:                                     lib/python3.14t/threading.py:1044* # cron thread
+   11:                                     lib/python3.14t/threading.py:1082*
+   10:                                     lib/python3.14t/threading.py:1024*
+    9:                                                    talon/cron.py:155 |
+    8:                                          talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.trillium.plugin.parrot.parrot_integration:_retry()
+    7: user/trillium_talon/trillium/plugin/parrot/parrot_clips_talon.py:217 | _hook_settings()
+    6: user/trillium_talon/trillium/plugin/parrot/parrot_clips_talon.py:205 | ensure_configured()
+    5: user/trillium_talon/trillium/plugin/parrot/parrot_clips_talon.py:200 | apply_settings()
+    4: user/trillium_talon/trillium/plugin/parrot/parrot_clips_talon.py:153 | service.configure(
+    3:       user/trillium_talon/trillium/plugin/parrot/parrot_clips.py:533 | self._ensure_worker()
+    2:       user/trillium_talon/trillium/plugin/parrot/parrot_clips.py:563 | self._worker.start()
+    1:                                     lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   13:                                     lib/python3.14t/threading.py:1044* # cron thread
+   12:                                     lib/python3.14t/threading.py:1082*
+   11:                                     lib/python3.14t/threading.py:1024*
+   10:                                                    talon/cron.py:155 |
+    9:                                          talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.trillium.plugin.parrot.parrot_integration:_retry()
+    8: user/trillium_talon/trillium/plugin/parrot/parrot_clips_talon.py:217 | _hook_settings()
+    7: user/trillium_talon/trillium/plugin/parrot/parrot_clips_talon.py:205 | ensure_configured()
+    6: user/trillium_talon/trillium/plugin/parrot/parrot_clips_talon.py:200 | apply_settings()
+    5: user/trillium_talon/trillium/plugin/parrot/parrot_clips_talon.py:153 | service.configure(
+    4:       user/trillium_talon/trillium/plugin/parrot/parrot_clips.py:534 | self._configure_sender(trainer_url, to..
+    3:       user/trillium_talon/trillium/plugin/parrot/parrot_clips.py:555 | self.sender.start()
+    2:  user/trillium_talon/trillium/plugin/parrot/parrot_clips_send.py:122 | self._thread.start()
+    1:                                     lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:      lib/python3.14t/threading.py:1044* # loader thread
+    9:      lib/python3.14t/threading.py:1082*
+    8:      lib/python3.14t/threading.py:1024*
+    7:             app/resources/init.py:1384|
+    6:             app/resources/init.py:1326|
+    5:       talon/scripting/dispatch.py:132 | # 'ready' user.palette_feed.palette_feed:start_server()
+    4: user/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    3:       user/palette_feed/server.py:122 | server = PaletteHTTPServer((host, port..
+    2:       user/palette_feed/server.py:82  | worker.start()
+    1:      lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:      lib/python3.14t/threading.py:1044* # loader thread
+    9:      lib/python3.14t/threading.py:1082*
+    8:      lib/python3.14t/threading.py:1024*
+    7:             app/resources/init.py:1384|
+    6:             app/resources/init.py:1326|
+    5:       talon/scripting/dispatch.py:132 | # 'ready' user.palette_feed.palette_feed:start_server()
+    4: user/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    3:       user/palette_feed/server.py:122 | server = PaletteHTTPServer((host, port..
+    2:       user/palette_feed/server.py:82  | worker.start()
+    1:      lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:      lib/python3.14t/threading.py:1044* # loader thread
+    9:      lib/python3.14t/threading.py:1082*
+    8:      lib/python3.14t/threading.py:1024*
+    7:             app/resources/init.py:1384|
+    6:             app/resources/init.py:1326|
+    5:       talon/scripting/dispatch.py:132 | # 'ready' user.palette_feed.palette_feed:start_server()
+    4: user/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    3:       user/palette_feed/server.py:122 | server = PaletteHTTPServer((host, port..
+    2:       user/palette_feed/server.py:82  | worker.start()
+    1:      lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:      lib/python3.14t/threading.py:1044* # loader thread
+    9:      lib/python3.14t/threading.py:1082*
+    8:      lib/python3.14t/threading.py:1024*
+    7:             app/resources/init.py:1384|
+    6:             app/resources/init.py:1326|
+    5:       talon/scripting/dispatch.py:132 | # 'ready' user.palette_feed.palette_feed:start_server()
+    4: user/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    3:       user/palette_feed/server.py:122 | server = PaletteHTTPServer((host, port..
+    2:       user/palette_feed/server.py:82  | worker.start()
+    1:      lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+    9:      lib/python3.14t/threading.py:1044* # loader thread
+    8:      lib/python3.14t/threading.py:1082*
+    7:      lib/python3.14t/threading.py:1024*
+    6:             app/resources/init.py:1384|
+    5:             app/resources/init.py:1326|
+    4:       talon/scripting/dispatch.py:132 | # 'ready' user.palette_feed.palette_feed:start_server()
+    3: user/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    2:       user/palette_feed/server.py:128 | thread.start()
+    1:      lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+    8:                                     lib/python3.14t/threading.py:1044* # cron thread
+    7:                                     lib/python3.14t/threading.py:1082*
+    6:                                     lib/python3.14t/threading.py:1024*
+    5:                                                    talon/cron.py:155 |
+    4:                                          talon/scripting/rctx.py:236 | # 'cron' user.trillium_talon.trillium.plugin.parrot.parrot_integration:Cron.interval.<locals>.call()
+    3:                                                    talon/cron.py:183 |
+    2: user/trillium_talon/trillium/plugin/parrot/parrot_model_talon.py:140 | ).start()
+    1:                                     lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:                              lib/python3.14t/threading.py:1044* # loader thread
+    9:                              lib/python3.14t/threading.py:1082*
+    8:                              lib/python3.14t/threading.py:1024*
+    7:                                     app/resources/init.py:1384|
+    6:                                     app/resources/init.py:1326|
+    5:                               talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.palette_feed.palette_feed:start_server()
+    4: user/trillium_talon/trillium/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    3:       user/trillium_talon/trillium/palette_feed/server.py:122 | server = PaletteHTTPServer((host, port..
+    2:       user/trillium_talon/trillium/palette_feed/server.py:82  | worker.start()
+    1:                              lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:                              lib/python3.14t/threading.py:1044* # loader thread
+    9:                              lib/python3.14t/threading.py:1082*
+    8:                              lib/python3.14t/threading.py:1024*
+    7:                                     app/resources/init.py:1384|
+    6:                                     app/resources/init.py:1326|
+    5:                               talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.palette_feed.palette_feed:start_server()
+    4: user/trillium_talon/trillium/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    3:       user/trillium_talon/trillium/palette_feed/server.py:122 | server = PaletteHTTPServer((host, port..
+    2:       user/trillium_talon/trillium/palette_feed/server.py:82  | worker.start()
+    1:                              lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:                              lib/python3.14t/threading.py:1044* # loader thread
+    9:                              lib/python3.14t/threading.py:1082*
+    8:                              lib/python3.14t/threading.py:1024*
+    7:                                     app/resources/init.py:1384|
+    6:                                     app/resources/init.py:1326|
+    5:                               talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.palette_feed.palette_feed:start_server()
+    4: user/trillium_talon/trillium/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    3:       user/trillium_talon/trillium/palette_feed/server.py:122 | server = PaletteHTTPServer((host, port..
+    2:       user/trillium_talon/trillium/palette_feed/server.py:82  | worker.start()
+    1:                              lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:                              lib/python3.14t/threading.py:1044* # loader thread
+    9:                              lib/python3.14t/threading.py:1082*
+    8:                              lib/python3.14t/threading.py:1024*
+    7:                                     app/resources/init.py:1384|
+    6:                                     app/resources/init.py:1326|
+    5:                               talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.palette_feed.palette_feed:start_server()
+    4: user/trillium_talon/trillium/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    3:       user/trillium_talon/trillium/palette_feed/server.py:122 | server = PaletteHTTPServer((host, port..
+    2:       user/trillium_talon/trillium/palette_feed/server.py:82  | worker.start()
+    1:                              lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+    9:                              lib/python3.14t/threading.py:1044* # loader thread
+    8:                              lib/python3.14t/threading.py:1082*
+    7:                              lib/python3.14t/threading.py:1024*
+    6:                                     app/resources/init.py:1384|
+    5:                                     app/resources/init.py:1326|
+    4:                               talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.palette_feed.palette_feed:start_server()
+    3: user/trillium_talon/trillium/palette_feed/palette_feed.py:170 | _holder.server, _ = server.start(
+    2:       user/trillium_talon/trillium/palette_feed/server.py:128 | thread.start()
+    1:                              lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:                                       lib/python3.14t/threading.py:1044* # loader thread
+    9:                                       lib/python3.14t/threading.py:1082*
+    8:                                       lib/python3.14t/threading.py:1024*
+    7:                                              app/resources/init.py:1384|
+    6:                                              app/resources/init.py:1326|
+    5:                                        talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.phone_receiver.phone_receiver_live:start_listener()
+    4: user/trillium_talon/trillium/phone_receiver/phone_receiver_live.py:253 | _holder.server, _ = listener.start(api..
+    3:            user/trillium_talon/trillium/phone_receiver/listener.py:817 | server = ListenerServer((plan.host, po..
+    2:            user/trillium_talon/trillium/phone_receiver/listener.py:775 | worker.start()
+    1:                                       lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+   10:                                       lib/python3.14t/threading.py:1044* # loader thread
+    9:                                       lib/python3.14t/threading.py:1082*
+    8:                                       lib/python3.14t/threading.py:1024*
+    7:                                              app/resources/init.py:1384|
+    6:                                              app/resources/init.py:1326|
+    5:                                        talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.phone_receiver.phone_receiver_live:start_listener()
+    4: user/trillium_talon/trillium/phone_receiver/phone_receiver_live.py:253 | _holder.server, _ = listener.start(api..
+    3:            user/trillium_talon/trillium/phone_receiver/listener.py:817 | server = ListenerServer((plan.host, po..
+    2:            user/trillium_talon/trillium/phone_receiver/listener.py:775 | worker.start()
+    1:                                       lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+    9:                                       lib/python3.14t/threading.py:1044* # loader thread
+    8:                                       lib/python3.14t/threading.py:1082*
+    7:                                       lib/python3.14t/threading.py:1024*
+    6:                                              app/resources/init.py:1384|
+    5:                                              app/resources/init.py:1326|
+    4:                                        talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.phone_receiver.phone_receiver_live:start_listener()
+    3: user/trillium_talon/trillium/phone_receiver/phone_receiver_live.py:253 | _holder.server, _ = listener.start(api..
+    2:            user/trillium_talon/trillium/phone_receiver/listener.py:823 | thread.start()
+    1:                                       lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+    9:                                               lib/python3.14t/threading.py:1044* # loader thread
+    8:                                               lib/python3.14t/threading.py:1082*
+    7:                                               lib/python3.14t/threading.py:1024*
+    6:                                                      app/resources/init.py:1384|
+    5:                                                      app/resources/init.py:1326|
+    4:                                                talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.plugin.mode_indicator.mode_indicator_state:on_ready()
+    3: user/trillium_talon/trillium/plugin/mode_indicator/mode_indicator_state.py:384 | start_worker()
+    2: user/trillium_talon/trillium/plugin/mode_indicator/mode_indicator_state.py:371 | _worker.start()
+    1:                                               lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _thread: User script started a thread: user
+User threads do not have resource tracking or autoreload support.
+    9:                             lib/python3.14t/threading.py:1044* # loader thread
+    8:                             lib/python3.14t/threading.py:1082*
+    7:                             lib/python3.14t/threading.py:1024*
+    6:                                    app/resources/init.py:1384|
+    5:                                    app/resources/init.py:1326|
+    4:                              talon/scripting/dispatch.py:132 | # 'ready' user.trillium_talon.trillium.plugin.twitch.twitch_irc:on_ready()
+    3: user/trillium_talon/trillium/plugin/twitch/twitch_irc.py:284 | client.start()
+    2: user/trillium_talon/trillium/plugin/twitch/twitch_irc.py:60  | self._thread.start()
+    1:                             lib/python3.14t/threading.py:1005|
+2026-12-22 20:23:45.670  WARN _py_warnings: /Users/captain/.talon/user/talon_hud/theme.py:64: DeprecationWarning: Image.from_file() is deprecated, use Image.load()
+  self.image_dict[filename[:filename_len - 4]] = skia.Image.from_file(abspath)
+
+2026-12-22 20:23:45.670  WARN _py_warnings: /Users/captain/.talon/user/trillium/mouse-clock/src/clock_ring.py:12: DeprecationWarning: from talon.ui import Point2d is deprecated, use `from skia import Point2d`
+  from talon.ui import Point2d
+
+2026-12-22 20:23:45.670  WARN _py_warnings: /Users/captain/.talon/user/trillium/mouse-clock/src/hats_info.py:6: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.670  WARN _py_warnings: /Users/captain/.talon/user/trillium/mouse-clock/src/settings_overlay_draw.py:13: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.670  WARN _py_warnings: /Users/captain/.talon/user/trillium_obs/streaming/application_window_mask_overlay.py:13: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.670  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/utils/overlay_kit.py:15: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.670  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/core/overlay_kit/primitives.py:21: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.670  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/core/overlay_kit/primitives.py:21: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.670  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/utils/overlay_kit.py:15: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.670  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/core/system/activity_draw.py:5: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.670  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/core/system/logs/logs_draw.py:5: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.670  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/core/windows_and_tabs/window_bump_overlay.py:5: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.670  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/cursorless_scope_support/scope_support_overlay.py:18: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.670  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/obs/obs_scene_overlay.py:7: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.670  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/recall/recall_overlay_flash.py:9: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.670  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/recall/recall_overlay_shared.py:7: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.670  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/recall/recall_overlay_help.py:9: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.671  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/recall/recall_overlay_highlight.py:9: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.671  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/recall/recall_overlay_labels.py:9: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.671  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/recall/recall_overlay_draw.py:9: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.671  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/recall/recall_overlay_prompt.py:9: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.671  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/recall/recall_overlay_status.py:9: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/plugin/smooth_scroll/smooth_scroll_panel.py:5: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/follow_on_hints/follow_on_hints.py:18: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/friction/friction_overlay.py:11: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/herdr_links/links_overlay.py:13: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/hex_grid/hex_grid.py:5: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/memory/memory_overlay.py:12: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/command_surfacer/command_surfacer_draw.py:10: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/contexthud/contexthud.py:27: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/microphone_selection/microphone_selection_draw.py:5: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/mode_indicator/mode_indicator.py:13: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/mode_indicator/sysmon_graph.py:4: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/prose_overlay/ui/render/draw.py:37: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/prose_overlay/ui/render/help.py:31: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/prose_overlay/ui/render/history_panel.py:12: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/sidecar/sidecar_list_overlay.py:5: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/speak_history/speak_history_overlay.py:12: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/speak_review/speak_review_overlay.py:12: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/plugin/whisper_last/whisper_show_draw.py:5: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/quota_panel/quota_panel.py:18: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.702  WARN _py_warnings: /Users/captain/.talon/user/trillium_talon/trillium/window_history/window_overlay.py:15: DeprecationWarning: from talon.ui import Rect is deprecated, use `from skia import Rect`
+  from talon.ui import Rect
+
+2026-12-22 20:23:45.703  WARN init: skipped path due to . (dot) in the file path: user/trillium_talon/trillium/core/discord/discord_mac_mic.mac.py
+2026-12-22 20:23:45.703  WARN _py_warnings: talon/scripting/rctx.py:236: ResourceWarning: unclosed file <_io.TextIOWrapper name=26 encoding='utf-8'>
+
+2026-12-22 20:23:45.703  WARN _py_warnings: talon/cron.py:141: ResourceWarning: unclosed file <_io.TextIOWrapper name=19 encoding='utf-8'>
+
+2026-12-22 20:23:45.703  WARN _py_warnings: talon/cron.py:141: ResourceWarning: unclosed file <_io.TextIOWrapper name=20 encoding='utf-8'>
+
+2026-12-22 20:23:45.703 ERROR init: [!] 6 error(s) during startup (shown earlier in log)
+2026-12-22 20:23:45.703  INFO init: Startup warnings displayed at 16.1302s
