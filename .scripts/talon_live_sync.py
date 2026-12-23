@@ -187,11 +187,12 @@ def move(repo, p):
 
 
 STAMP = re.compile(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+ +([A-Z]+) ")
-# The beta logs "DEBUG init: Talon Version" and "ERROR debug: <module> (...) import failed"; the public release drops
-# the "init: " and "debug: " and logs no launch or startup-summary lines.
+# The beta writes "DEBUG init: Talon Version", "DEBUG init: Dispatched launch events", "ERROR init: [!] 5 error(s)
+# during startup" and "ERROR debug: <module> (...) import failed". The public release (0.4.0) writes the same lines
+# without the "init: " and "debug: ", and "WARNING" where the beta writes "WARN".
 BOOT = re.compile(r" DEBUG (?:init: )?Talon Version: ")
-BOOT_DONE = re.compile(r" init: Dispatched launch events")
-STARTUP = re.compile(r" init: \[!\] (\d+) (error|warning)\(s\) during startup")
+BOOT_DONE = re.compile(r" DEBUG (?:init: )?Dispatched launch events")
+STARTUP = re.compile(r" (?:init: )?\[!\] (\d+) (error|warning)\(s\) during startup")
 IMPORT_FAILED = re.compile(r" ERROR (?:debug: )?(\S+) \(.*\) import failed")
 DRAW = re.compile(r"draw|canvas|skia", re.IGNORECASE)
 
@@ -281,7 +282,9 @@ def previous_boot(log, offset):
 def verify(log, offset, settle, quiet=45):
     """Wait for the new boot, watch `settle` more seconds, and compare it with the previous boot.
 
-    A boot with no launch line (the public release) counts as loaded `quiet` seconds after it starts.
+    A boot that logs no launch line `quiet` seconds after it starts is read as it stands, with `finished` false. Both
+    releases log the line; public 0.4.0 boots where a user script's 'ready' callback stalled ("[watchdog] ...
+    (stalled)") never did.
     """
     previous = previous_boot(log, offset)
     deadline, seen = time.time() + 120, None

@@ -1,0 +1,32 @@
+2026-10-17 01:36:05.300 DEBUG Talon Version: 0.4.0
+2026-10-17 01:36:05.706 ERROR user.parrot_tester.parrot_tester (/Users/captain/.talon/user/parrot_tester/parrot_tester.py) import failed
+ImportError: cannot import name 'ParrotFrame' from 'talon.experimental.parrot' (unknown location)
+2026-10-17 01:36:05.722 ERROR user.parrot_tester.ui.page_patterns (/Users/captain/.talon/user/parrot_tester/ui/page_patterns.py) import failed
+ImportError: cannot import name 'ParrotFrame' from 'talon.experimental.parrot' (unknown location)
+2026-10-17 01:36:05.729 ERROR user.parrot_tester.ui.page_stats (/Users/captain/.talon/user/parrot_tester/ui/page_stats.py) import failed
+ImportError: cannot import name 'ParrotFrame' from 'talon.experimental.parrot' (unknown location)
+2026-10-17 01:36:05.905 ERROR user.talon-gaze-ocr.gaze_ocr_talon (/Users/captain/.talon/user/talon-gaze-ocr/gaze_ocr_talon.py) import failed
+NotImplementedError
+2026-10-17 01:36:06.493 ERROR user.trillium_talon.core.mouse_grid.mouse_grid (/Users/captain/.talon/user/trillium_talon/core/mouse_grid/mouse_grid.py) import failed
+ModuleNotFoundError: No module named 'skia'
+2026-10-17 01:36:06.802 ERROR user.trillium_talon.trillium.mouse_grid_centroid.centroid_mouse_grid (/Users/captain/.talon/user/trillium_talon/trillium/mouse_grid_centroid/centroid_mouse_grid.py) import failed
+ModuleNotFoundError: No module named 'skia'
+2026-10-17 01:36:06.871 ERROR user.trillium_talon.trillium.plugin.parrot.parrot_integration (/Users/captain/.talon/user/trillium_talon/trillium/plugin/parrot/parrot_integration.py) import failed
+ImportError: cannot import name 'ParrotSystem' from 'talon.experimental.parrot' (unknown location)
+2026-10-17 01:36:06.892 ERROR user.trillium_talon.trillium.plugin.speak_history.speak_history (/Users/captain/.talon/user/trillium_talon/trillium/plugin/speak_history/speak_history.py) import failed
+ModuleNotFoundError: No module named 'speakd'
+2026-10-17 01:36:07.466 DEBUG Dispatched launch events at 2.7064s, done at 3.0874s
+2026-10-17 01:36:07.467 WARNING [!] 183 warning(s) during startup
+2026-10-17 01:36:07.471 ERROR [!] 8 error(s) during startup (shown earlier in log)
+2026-10-17 01:36:07.562 ERROR cb error topic="draw" cb=on_draw
+   10:                                                      talon/canvas.py:134|
+    9:                                          talon/scripting/dispatch.py:180|
+    8:                                          talon/scripting/dispatch.py:171|
+    7: ------------------------------------------------------------------------# [stack splice]
+    6:                                              talon/scripting/rctx.py:233| # 'draw' user.trillium_talon.trillium.plugin.mode_indicator.mode_indicator:on_draw()
+    5: user/trillium_talon/trillium/plugin/mode_indicator/mode_indicator.py:267| on_draw_for_screen(c, ui.main_screen()..
+    4:                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    3: user/trillium_talon/trillium/plugin/mode_indicator/mode_indicator.py:456| c.paint.shader = None
+    2:                                                                           ^^^^^^^^^^^^^^
+    1:                                                  talon/skia/paint.py:132|
+AttributeError: 'NoneType' object has no attribute 'handle'

@@ -1,0 +1,96 @@
+2026-12-22 15:22:10.781 DEBUG Talon Version: 0.4.0
+2026-12-22 15:22:11.204 ERROR user.parrot_tester.parrot_tester (/Users/captain/.talon/user/parrot_tester/parrot_tester.py) import failed
+ImportError: cannot import name 'ParrotFrame' from 'talon.experimental.parrot' (unknown location)
+2026-12-22 15:22:11.224 ERROR user.parrot_tester.ui.page_patterns (/Users/captain/.talon/user/parrot_tester/ui/page_patterns.py) import failed
+ImportError: cannot import name 'ParrotFrame' from 'talon.experimental.parrot' (unknown location)
+2026-12-22 15:22:11.232 ERROR user.parrot_tester.ui.page_stats (/Users/captain/.talon/user/parrot_tester/ui/page_stats.py) import failed
+ImportError: cannot import name 'ParrotFrame' from 'talon.experimental.parrot' (unknown location)
+2026-12-22 15:22:11.422 ERROR user.talon-gaze-ocr.gaze_ocr_talon (/Users/captain/.talon/user/talon-gaze-ocr/gaze_ocr_talon.py) import failed
+NotImplementedError
+2026-12-22 15:22:12.376 ERROR user.trillium_talon.core.app_switcher.app_switcher (/Users/captain/.talon/user/trillium_talon/core/app_switcher/app_switcher.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 15:22:12.482 ERROR user.trillium_talon.core.help.help (/Users/captain/.talon/user/trillium_talon/core/help/help.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 15:22:12.490 ERROR user.trillium_talon.core.help.help_scope (/Users/captain/.talon/user/trillium_talon/core/help/help_scope.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 15:22:12.504 ERROR user.trillium_talon.core.homophones.homophones (/Users/captain/.talon/user/trillium_talon/core/homophones/homophones.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 15:22:12.556 ERROR user.trillium_talon.core.mouse_grid.mouse_grid (/Users/captain/.talon/user/trillium_talon/core/mouse_grid/mouse_grid.py) import failed
+ModuleNotFoundError: No module named 'skia'
+2026-12-22 15:22:12.636 ERROR user.trillium_talon.core.text.phrase_history (/Users/captain/.talon/user/trillium_talon/core/text/phrase_history.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 15:22:12.857 ERROR    10:                          talon/scripting/talon_script.py:721|
+[The below error was raised while handling the above exception(s)]
+2026-12-22 15:22:12.861 ERROR Failed to parse value in "user.trillium_talon.lang.rust.code_macro_like.talon-list" for "macro rules"
+  "macro_rules!,{,}"
+2026-12-22 15:22:12.901 ERROR user.trillium_talon.lang.tags.functions_common (/Users/captain/.talon/user/trillium_talon/lang/tags/functions_common.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 15:22:12.963 ERROR user.trillium_talon.plugin.breaking_changes_notice.notice (/Users/captain/.talon/user/trillium_talon/plugin/breaking_changes_notice/notice.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 15:22:12.974 ERROR user.trillium_talon.plugin.command_history.command_history (/Users/captain/.talon/user/trillium_talon/plugin/command_history/command_history.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 15:22:12.983 ERROR user.trillium_talon.plugin.configuration_ui.configuration (/Users/captain/.talon/user/trillium_talon/plugin/configuration_ui/configuration.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 15:22:12.996 ERROR user.trillium_talon.plugin.configuration_ui.pages (/Users/captain/.talon/user/trillium_talon/plugin/configuration_ui/pages.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 15:22:13.033 ERROR user.trillium_talon.plugin.mouse.mouse_scroll (/Users/captain/.talon/user/trillium_talon/plugin/mouse/mouse_scroll.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 15:22:13.145 ERROR user.trillium_talon.plugin.subtitles.on_phrase (/Users/captain/.talon/user/trillium_talon/plugin/subtitles/on_phrase.py) import failed
+ModuleNotFoundError: No module named 'skia'
+2026-12-22 15:22:13.438 ERROR user.trillium_talon.trillium.mouse_grid_centroid.centroid_mouse_grid (/Users/captain/.talon/user/trillium_talon/trillium/mouse_grid_centroid/centroid_mouse_grid.py) import failed
+ModuleNotFoundError: No module named 'skia'
+2026-12-22 15:22:13.644 ERROR user.trillium_talon.trillium.plugin.parrot.parrot_integration (/Users/captain/.talon/user/trillium_talon/trillium/plugin/parrot/parrot_integration.py) import failed
+ImportError: cannot import name 'ParrotDelegate' from 'talon.experimental.parrot' (unknown location)
+2026-12-22 15:22:13.652 ERROR user.trillium_talon.trillium.plugin.parrot.parrot_reload (/Users/captain/.talon/user/trillium_talon/trillium/plugin/parrot/parrot_reload.py) import failed
+ImportError: cannot import name 'ParrotDelegate' from 'talon.experimental.parrot' (unknown location)
+2026-12-22 15:22:14.945 DEBUG Dispatched launch events at 3.7578s, done at 4.7187s
+2026-12-22 15:22:14.950 WARNING [!] 188 warning(s) during startup
+2026-12-22 15:22:14.974 ERROR [!] 22 error(s) during startup (shown earlier in log)
+2026-12-22 18:14:00.527 DEBUG Talon Version: 0.4.0
+2026-12-22 18:14:00.897 ERROR user.parrot_tester.parrot_tester (/Users/captain/.talon/user/parrot_tester/parrot_tester.py) import failed
+ImportError: cannot import name 'ParrotFrame' from 'talon.experimental.parrot' (unknown location)
+2026-12-22 18:14:00.919 ERROR user.parrot_tester.ui.page_patterns (/Users/captain/.talon/user/parrot_tester/ui/page_patterns.py) import failed
+ImportError: cannot import name 'ParrotFrame' from 'talon.experimental.parrot' (unknown location)
+2026-12-22 18:14:00.927 ERROR user.parrot_tester.ui.page_stats (/Users/captain/.talon/user/parrot_tester/ui/page_stats.py) import failed
+ImportError: cannot import name 'ParrotFrame' from 'talon.experimental.parrot' (unknown location)
+2026-12-22 18:14:01.123 ERROR user.talon-gaze-ocr.gaze_ocr_talon (/Users/captain/.talon/user/talon-gaze-ocr/gaze_ocr_talon.py) import failed
+NotImplementedError
+2026-12-22 18:14:01.792 ERROR user.trillium_talon.core.app_switcher.app_switcher (/Users/captain/.talon/user/trillium_talon/core/app_switcher/app_switcher.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 18:14:01.841 ERROR user.trillium_talon.core.help.help (/Users/captain/.talon/user/trillium_talon/core/help/help.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 18:14:01.847 ERROR user.trillium_talon.core.help.help_scope (/Users/captain/.talon/user/trillium_talon/core/help/help_scope.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 18:14:01.855 ERROR user.trillium_talon.core.homophones.homophones (/Users/captain/.talon/user/trillium_talon/core/homophones/homophones.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 18:14:01.900 ERROR user.trillium_talon.core.mouse_grid.mouse_grid (/Users/captain/.talon/user/trillium_talon/core/mouse_grid/mouse_grid.py) import failed
+ModuleNotFoundError: No module named 'skia'
+2026-12-22 18:14:01.955 ERROR user.trillium_talon.core.text.phrase_history (/Users/captain/.talon/user/trillium_talon/core/text/phrase_history.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 18:14:02.073 ERROR    10:                          talon/scripting/talon_script.py:721|
+[The below error was raised while handling the above exception(s)]
+2026-12-22 18:14:02.076 ERROR Failed to parse value in "user.trillium_talon.lang.rust.code_macro_like.talon-list" for "macro rules"
+  "macro_rules!,{,}"
+2026-12-22 18:14:02.108 ERROR user.trillium_talon.lang.tags.functions_common (/Users/captain/.talon/user/trillium_talon/lang/tags/functions_common.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 18:14:02.155 ERROR user.trillium_talon.plugin.breaking_changes_notice.notice (/Users/captain/.talon/user/trillium_talon/plugin/breaking_changes_notice/notice.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 18:14:02.166 ERROR user.trillium_talon.plugin.command_history.command_history (/Users/captain/.talon/user/trillium_talon/plugin/command_history/command_history.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 18:14:02.172 ERROR user.trillium_talon.plugin.configuration_ui.configuration (/Users/captain/.talon/user/trillium_talon/plugin/configuration_ui/configuration.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 18:14:02.183 ERROR user.trillium_talon.plugin.configuration_ui.pages (/Users/captain/.talon/user/trillium_talon/plugin/configuration_ui/pages.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 18:14:02.208 ERROR user.trillium_talon.plugin.mouse.mouse_scroll (/Users/captain/.talon/user/trillium_talon/plugin/mouse/mouse_scroll.py) import failed
+ModuleNotFoundError: No module named 'egui'
+2026-12-22 18:14:02.277 ERROR user.trillium_talon.plugin.subtitles.on_phrase (/Users/captain/.talon/user/trillium_talon/plugin/subtitles/on_phrase.py) import failed
+ModuleNotFoundError: No module named 'skia'
+2026-12-22 18:14:02.498 ERROR user.trillium_talon.trillium.mouse_grid_centroid.centroid_mouse_grid (/Users/captain/.talon/user/trillium_talon/trillium/mouse_grid_centroid/centroid_mouse_grid.py) import failed
+ModuleNotFoundError: No module named 'skia'
+2026-12-22 18:14:02.668 ERROR user.trillium_talon.trillium.plugin.parrot.parrot_integration (/Users/captain/.talon/user/trillium_talon/trillium/plugin/parrot/parrot_integration.py) import failed
+ImportError: cannot import name 'ParrotDelegate' from 'talon.experimental.parrot' (unknown location)
+2026-12-22 18:14:02.675 ERROR user.trillium_talon.trillium.plugin.parrot.parrot_reload (/Users/captain/.talon/user/trillium_talon/trillium/plugin/parrot/parrot_reload.py) import failed
+ImportError: cannot import name 'ParrotDelegate' from 'talon.experimental.parrot' (unknown location)
+2026-12-22 18:14:03.542 DEBUG Dispatched launch events at 2.9785s, done at 3.5332s
+2026-12-22 18:14:03.544 WARNING [!] 189 warning(s) during startup
+2026-12-22 18:14:03.575 ERROR [!] 22 error(s) during startup (shown earlier in log)

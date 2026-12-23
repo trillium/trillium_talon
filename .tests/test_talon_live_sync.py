@@ -2,7 +2,8 @@
 
 Intent (the repository owner's standing rule for this repo): after a merge, each Mac's live Talon checkout is brought
 to the new main without discarding uncommitted work, Talon restarts, and its boot is checked. The git cases run real
-repositories; the boot cases read trimmed real talon.log boots from before and after a broken main reached a Mac.
+repositories; the boot cases read trimmed real talon.log boots from before and after a broken main reached a Mac, and
+from a Mac running the public Talon release.
 """
 
 import importlib.util
@@ -254,10 +255,48 @@ def test_a_module_that_stopped_importing_is_named(tmp_path, layout):
     assert boot["draw_errors"] == []
 
 
-def test_a_boot_logged_by_the_public_talon_release_is_read(tmp_path):
-    """The public release logs no launch or startup-summary lines and drops the beta's 'init: ' and 'debug: '."""
+def test_a_public_release_boot_is_compared_with_the_boot_before(tmp_path):
+    """Bug fixed: on a Mac running public Talon 0.4.0 the sync printed finished false and null error counts for these
+    two boots, because it looked for the beta's 'init: ' before the launch and startup-summary lines."""
     log = tmp_path / "talon.log"
-    shutil.copy(FIXTURES / "talon_2026-12-13_boot_public_release.log", log)
+    shutil.copy(FIXTURES / "talon_2026-12-22_public_boots.log", log)
+    offset = log.read_bytes().index(b"2026-12-22 18:14:00.527 DEBUG Talon Version")
+
+    boot = sync.verify(log, offset, settle=0, quiet=0)
+
+    assert boot["finished"]
+    assert (boot["errors"], boot["warnings"], boot["previous_boot_errors"]) == (
+        22,
+        189,
+        22,
+    )
+    assert boot["new_import_failures"] == []
+    # The macro rules parse error comes before the launch line, so it is a startup error, not a runtime one.
+    assert boot["runtime_errors"] == []
+
+
+def test_an_error_after_a_public_release_boots_launch_is_a_runtime_error(tmp_path):
+    """Bug fixed: on public Talon the sync never saw the launch line, so it classed no error as a runtime error. On
+    this boot the mode indicator's draw callback failed 90 ms after launch."""
+    log = tmp_path / "talon.log"
+    shutil.copy(FIXTURES / "talon_2026-10-17_public_boot_draw_error.log", log)
+    draw = '2026-10-17 01:36:07.562 ERROR cb error topic="draw" cb=on_draw'
+
+    boot = sync.verify(log, 0, settle=0, quiet=0)
+
+    assert boot["finished"] and boot["errors"] == 8
+    assert boot["runtime_errors"] == [draw]
+    assert boot["draw_errors"] == [draw]
+
+
+def test_a_public_release_boot_that_never_launched_is_read_unfinished(tmp_path):
+    """A user script's 'ready' callback (talon-axkit's notification monitor) stalled, so this boot never logged its
+    launch line.
+
+    Import failures are read in the public release's form, without the beta's 'debug: '.
+    """
+    log = tmp_path / "talon.log"
+    shutil.copy(FIXTURES / "talon_2026-12-13_public_boot_stalled.log", log)
 
     boot = sync.verify(log, 0, settle=0, quiet=0)
 
