@@ -1,7 +1,7 @@
 """Event emitter for Sidecar's re-entry card (inbox-8ckg).
 
 Talon only reports what happened; Sidecar builds and shows the card (sidecar docs/events.md).
-Two events, both POST /v1/events, fire-and-forget on a daemon thread:
+Two events, both POST /v1/events, fire-and-forget on one sender thread:
   agent.switch  {agent, tab_id?}   a voice tab switch
   voice.phrase  {text}             each spoken phrase
 
@@ -10,13 +10,18 @@ Never delays or breaks a switch: every error is swallowed. The token is read fro
 
 import contextlib
 import json
-import threading
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 URL = "http://127.0.0.1:8791/v1/events"
 TOKEN_FILE = Path.home() / ".config/sidecar/token"
 TIMEOUT = 2
+
+# One sender thread, started once: an event comes with every spoken phrase, and
+# Talon logs a stack-trace warning for every thread a user script starts. _post
+# calls no Talon API, so it does not matter which callback starts the thread.
+_sender = ThreadPoolExecutor(max_workers=1, thread_name_prefix="reentry-card")
 
 
 def _post(body):
@@ -36,9 +41,10 @@ def _post(body):
 
 
 def emit(body):
-    """Send one event without blocking the caller."""
+    """Send one event without blocking the caller. Events are sent in the order
+    they were emitted."""
     with contextlib.suppress(Exception):
-        threading.Thread(target=_post, args=(body,), daemon=True).start()
+        _sender.submit(_post, body)
 
 
 def on_switch(key, tab_id=None):

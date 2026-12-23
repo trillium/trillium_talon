@@ -15,9 +15,10 @@ Talon hot path (use `get_tabs(allow_fetch=False)` there).
 import json
 import re
 import subprocess
+import threading
 import time
 import unicodedata
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 
 HERDR = "herdr"
 HOST_APP = "WezTerm"
@@ -59,6 +60,28 @@ MAX_MISSES = 3
 
 _cache = {}  # host-key -> {"at": float, "tabs": list}
 _misses = {}  # host-key -> consecutive failed refreshes
+
+
+def _start_pool(workers):
+    """A pool whose threads all start now, while this module loads.
+
+    One pool serves every refresh because Talon logs a stack-trace warning for
+    every thread a user script starts, and a refresh runs every 10 s. A thread
+    keeps the Talon resource context of the code that started it, so started
+    lazily these would belong to whichever cron tick came first; started here
+    they share this module's context, which goes only when the module reloads
+    and makes a new pool. Each start task waits at the barrier, so every submit
+    finds no idle thread and starts the next one."""
+    pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="herdr-tabs")
+    gate = threading.Barrier(workers)
+    for _ in range(workers):
+        pool.submit(gate.wait, TIMEOUT)
+    return pool
+
+
+_pool = _start_pool(1 + len(HOSTS))
+_legs = {}  # host-key -> Future of that host's latest refresh
+_legs_lock = threading.Lock()
 
 
 def herdr_cmd(args, host=None):
@@ -199,13 +222,26 @@ def focus_tab(label, host=None):
 # --- multi-host: local + HOSTS merged, labels unique across all of them ---
 
 
+def start_refresh(hosts=None):
+    """Start refreshing local + every host on the shared pool and return at once
+    with their futures. A host whose previous refresh is still running is not
+    asked again, so an unreachable one (TIMEOUT seconds a try) never queues
+    behind itself or holds a worker the other hosts need."""
+    legs = [None, *(HOSTS if hosts is None else hosts)]
+    with _legs_lock:
+        for host in legs:
+            leg = _legs.get(host or "")
+            if leg is None or leg.done():
+                _legs[host or ""] = _pool.submit(refresh, host)
+        return [_legs[host or ""] for host in legs]
+
+
 def refresh_all(hosts=None):
-    """Refresh local + every host in parallel (bounded by TIMEOUT; unreachable
-    hosts just count a miss). Returns merge_tabs() of the caches."""
+    """Refresh local + every host in parallel and wait for them (bounded by
+    TIMEOUT; unreachable hosts just count a miss). Returns merge_tabs() of the
+    caches."""
     hosts = list(HOSTS if hosts is None else hosts)
-    legs = [None, *hosts]
-    with ThreadPoolExecutor(max_workers=len(legs)) as pool:
-        list(pool.map(refresh, legs))
+    wait(start_refresh(hosts))
     return merge_tabs(hosts)
 
 

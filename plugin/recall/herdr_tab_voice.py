@@ -1,8 +1,8 @@
 """Talon glue for herdr_tabs: the `herdr_tab_names` dynamic list + focus action.
 
-The list is rebuilt from `herdr tab list` on local + herdr_tabs.HOSTS by a cron job. The cron callback is the
-only place that runs the subprocess; the voice action resolves from the cache. Saved recall window names/aliases WIN on a clash, so
-today's recall behaviour is unchanged.
+The list is rebuilt from `herdr tab list` on local + herdr_tabs.HOSTS by a cron job. The cron job only starts those
+calls on herdr_tabs' worker pool and never waits on them; the voice action resolves from the cache. Saved recall window
+names/aliases WIN on a clash, so today's recall behaviour is unchanged.
 """
 
 import socket
@@ -19,6 +19,8 @@ ctx = Context()
 mod.list("herdr_tab_names", desc="Spoken forms of herdr tab labels")
 
 REFRESH_INTERVAL = "10s"
+# A local `herdr tab list` is back well within this; a slower machine's tabs join at the next tick's rebuild.
+APPLY_DELAY = "1s"
 
 
 def _blocked_names():
@@ -50,12 +52,24 @@ def _apply(merged):
 
 
 def refresh_names():
-    """Cron tick (every REFRESH_INTERVAL, never on the voice path): one
-    `herdr tab list` with a short timeout, then rebuild the list."""
+    """Cron tick (every REFRESH_INTERVAL, never on the voice path): start one
+    `herdr tab list` per machine in the background, and rebuild the list from
+    the caches APPLY_DELAY later. It never waits on them: a slow or unreachable
+    machine takes up to herdr_tabs.TIMEOUT seconds, and waiting would hold
+    Talon's cron thread and every cron job behind it."""
     try:
-        _apply(herdr_tabs.refresh_all())
+        herdr_tabs.start_refresh()
     except Exception as e:
         print(f"[herdr_tab_voice] refresh failed: {e}")
+    cron.after(APPLY_DELAY, apply_cached)
+
+
+def apply_cached():
+    """Rebuild the list from the tab caches; runs no subprocess."""
+    try:
+        _apply(herdr_tabs.merge_tabs())
+    except Exception as e:
+        print(f"[herdr_tab_voice] list rebuild failed: {e}")
 
 
 def _viewing_remote():
