@@ -162,7 +162,10 @@ def plan(repo, accept=()):
     here = out(repo, "diff", "--name-only", "--no-renames", "HEAD", tree).splitlines()
     on_remote = bool(out(repo, "branch", "-r", "--contains", head))
     base = out(repo, "merge-base", head, target)
-    blocked, kept, take = [], [], []
+    # Reported and never pushed: the rescue branch is as public as origin, and the ignore rules cover private files.
+    in_the_way = ignored_in_the_way(repo, ignored, target)
+    blocked = [path for path in in_the_way if path not in accept]
+    kept, take = [], []
     for path in out(
         repo, "diff", "--name-only", "--no-renames", base, tree
     ).splitlines():
@@ -187,9 +190,6 @@ def plan(repo, accept=()):
         if (theirs := blob(repo, target, path)) is not None
         and theirs == blob(repo, tree, path)
     ]
-    # Reported and never pushed: the rescue branch is as public as origin, and the ignore rules cover private files.
-    in_the_way = ignored_in_the_way(repo, ignored, target)
-    blocked += [path for path in in_the_way if path not in accept]
     # Untracked files main lacks stay in place through the move, so they alone need no rescue branch.
     dirty = any(path not in kept for path in here)
     return {
