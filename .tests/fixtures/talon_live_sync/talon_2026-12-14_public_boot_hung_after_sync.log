@@ -1,0 +1,303 @@
+2026-12-13 18:56:18.340 DEBUG Talon Version: 0.4.0
+2026-12-13 18:56:18.836 ERROR user.parrot_tester.parrot_tester (/Users/captain/.talon/user/parrot_tester/parrot_tester.py) import failed
+2026-12-13 18:56:18.852 ERROR user.parrot_tester.ui.page_patterns (/Users/captain/.talon/user/parrot_tester/ui/page_patterns.py) import failed
+2026-12-13 18:56:18.859 ERROR user.parrot_tester.ui.page_stats (/Users/captain/.talon/user/parrot_tester/ui/page_stats.py) import failed
+2026-12-13 18:56:19.068 ERROR user.talon-gaze-ocr.gaze_ocr_talon (/Users/captain/.talon/user/talon-gaze-ocr/gaze_ocr_talon.py) import failed
+2026-12-13 18:56:19.850 ERROR user.trillium_talon.core.mouse_grid.mouse_grid (/Users/captain/.talon/user/trillium_talon/core/mouse_grid/mouse_grid.py) import failed
+2026-12-13 18:56:20.420 ERROR user.trillium_talon.trillium.mouse_grid_centroid.centroid_mouse_grid (/Users/captain/.talon/user/trillium_talon/trillium/mouse_grid_centroid/centroid_mouse_grid.py) import failed
+2026-12-13 18:56:20.586 ERROR user.trillium_talon.trillium.plugin.parrot.parrot_integration (/Users/captain/.talon/user/trillium_talon/trillium/plugin/parrot/parrot_integration.py) import failed
+2026-12-13 18:56:20.600 ERROR user.trillium_talon.trillium.plugin.parrot.parrot_reload (/Users/captain/.talon/user/trillium_talon/trillium/plugin/parrot/parrot_reload.py) import failed
+2026-12-13 18:56:20.625 ERROR user.trillium_talon.trillium.plugin.speak_history.speak_history (/Users/captain/.talon/user/trillium_talon/trillium/plugin/speak_history/speak_history.py) import failed
+2026-12-13 18:56:22.919 WARNING [watchdog] "monitor" @2.0s
+   11:      lib/python3.11/threading.py:995 * # loader thread
+   10:      lib/python3.11/threading.py:1038*
+    9:      lib/python3.11/threading.py:975 *
+    8:          app/resources/loader.py:853 |
+    7:          app/resources/loader.py:799 |
+    6:      talon/scripting/dispatch.py:134 | # 'ready' user.talon-axkit.notification:monitor()
+    5: user/talon-axkit/notification.py:405 | MONITOR = NotificationMonitor(apps[0])
+    4: user/talon-axkit/notification.py:211 | self.update_notifications()
+    3: user/talon-axkit/notification.py:319 | for identifier, group in self.notifica..
+    2: user/talon-axkit/notification.py:224 | for group in list(window.children.find..
+    1:                  talon/mac/ui.py:869 |
+2026-12-13 18:56:24.139 WARNING [watchdog] "refresh_names" @2.0s
+   11:                          lib/python3.11/threading.py:995 * # cron thread
+   10:                          lib/python3.11/threading.py:1038*
+    9:                          lib/python3.11/threading.py:975 *
+    8:                                        talon/cron.py:153 |
+    7:                              talon/scripting/rctx.py:233 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:refresh_names()
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:           lib/python3.11/concurrent/futures/_base.py:619 |
+    3:           lib/python3.11/concurrent/futures/_base.py:317 |
+    2:           lib/python3.11/concurrent/futures/_base.py:451 |
+    1:                          lib/python3.11/threading.py:320 |
+2026-12-13 18:56:24.915 WARNING [watchdog] "monitor" @4.0s (stalled)
+2026-12-13 18:56:26.144 WARNING [watchdog] "refresh_names" @4.0s (stalled)
+2026-12-13 18:56:26.914 WARNING [watchdog] "monitor" @6.0s (stalled)
+2026-12-13 18:56:28.922 WARNING [watchdog] "monitor" @8.0s (stalled)
+2026-12-13 18:56:30.918 WARNING [watchdog] "monitor" @10.0s (stalled)
+2026-12-13 18:56:32.131 WARNING [watchdog] "Cron.interval.<locals>.call" @2.0s
+   12:                          lib/python3.11/threading.py:995 * # cron thread
+   11:                          lib/python3.11/threading.py:1038*
+   10:                          lib/python3.11/threading.py:975 *
+    9:                                        talon/cron.py:153 |
+    8:                              talon/scripting/rctx.py:233 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:Cron.interval.<locals>.call()
+    7:                                        talon/cron.py:181 |
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:           lib/python3.11/concurrent/futures/_base.py:619 |
+    3:           lib/python3.11/concurrent/futures/_base.py:317 |
+    2:           lib/python3.11/concurrent/futures/_base.py:451 |
+    1:                          lib/python3.11/threading.py:320 |
+2026-12-13 18:56:32.917 WARNING [watchdog] "monitor" @12.0s (stalled)
+2026-12-13 18:56:34.129 WARNING [watchdog] "Cron.interval.<locals>.call" @4.0s (stalled)
+2026-12-13 18:56:34.918 WARNING [watchdog] "monitor" @14.0s (stalled)
+2026-12-13 18:56:36.922 WARNING [watchdog] "monitor" @16.0s (stalled)
+2026-12-13 18:56:38.915 WARNING [watchdog] "monitor" @18.0s (stalled)
+2026-12-13 18:56:40.915 WARNING [watchdog] "monitor" @20.0s (stalled)
+2026-12-13 18:56:42.136 WARNING [watchdog] "Cron.interval.<locals>.call" @2.0s
+   12:                          lib/python3.11/threading.py:995 * # cron thread
+   11:                          lib/python3.11/threading.py:1038*
+   10:                          lib/python3.11/threading.py:975 *
+    9:                                        talon/cron.py:153 |
+    8:                              talon/scripting/rctx.py:233 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:Cron.interval.<locals>.call()
+    7:                                        talon/cron.py:181 |
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:           lib/python3.11/concurrent/futures/_base.py:619 |
+    3:           lib/python3.11/concurrent/futures/_base.py:317 |
+    2:           lib/python3.11/concurrent/futures/_base.py:451 |
+    1:                          lib/python3.11/threading.py:320 |
+2026-12-13 18:56:42.918 WARNING [watchdog] "monitor" @22.0s (stalled)
+2026-12-13 18:56:44.134 WARNING [watchdog] "Cron.interval.<locals>.call" @4.0s (stalled)
+2026-12-13 18:56:44.917 WARNING [watchdog] "monitor" @24.0s (stalled)
+2026-12-13 18:56:46.919 WARNING [watchdog] "monitor" @26.0s (stalled)
+2026-12-13 18:56:48.923 WARNING [watchdog] "monitor" @28.0s (stalled)
+2026-12-13 18:56:50.924 WARNING [watchdog] "monitor" @30.0s (stalled)
+2026-12-13 18:56:52.134 WARNING [watchdog] "Cron.interval.<locals>.call" @2.0s
+   12:                          lib/python3.11/threading.py:995 * # cron thread
+   11:                          lib/python3.11/threading.py:1038*
+   10:                          lib/python3.11/threading.py:975 *
+    9:                                        talon/cron.py:153 |
+    8:                              talon/scripting/rctx.py:233 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:Cron.interval.<locals>.call()
+    7:                                        talon/cron.py:181 |
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:           lib/python3.11/concurrent/futures/_base.py:619 |
+    3:           lib/python3.11/concurrent/futures/_base.py:317 |
+    2:           lib/python3.11/concurrent/futures/_base.py:451 |
+    1:                          lib/python3.11/threading.py:320 |
+2026-12-13 18:56:52.924 WARNING [watchdog] "monitor" @32.0s (stalled)
+2026-12-13 18:56:54.131 WARNING [watchdog] "Cron.interval.<locals>.call" @4.0s (stalled)
+2026-12-13 18:56:54.914 WARNING [watchdog] "monitor" @34.0s (stalled)
+2026-12-13 18:56:56.924 WARNING [watchdog] "monitor" @36.0s (stalled)
+2026-12-13 18:56:58.921 WARNING [watchdog] "monitor" @38.0s (stalled)
+2026-12-13 18:57:00.921 WARNING [watchdog] "monitor" @40.0s (stalled)
+2026-12-13 18:57:02.133 WARNING [watchdog] "Cron.interval.<locals>.call" @2.0s
+   12:                          lib/python3.11/threading.py:995 * # cron thread
+   11:                          lib/python3.11/threading.py:1038*
+   10:                          lib/python3.11/threading.py:975 *
+    9:                                        talon/cron.py:153 |
+    8:                              talon/scripting/rctx.py:233 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:Cron.interval.<locals>.call()
+    7:                                        talon/cron.py:181 |
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:           lib/python3.11/concurrent/futures/_base.py:619 |
+    3:           lib/python3.11/concurrent/futures/_base.py:317 |
+    2:           lib/python3.11/concurrent/futures/_base.py:451 |
+    1:                          lib/python3.11/threading.py:320 |
+2026-12-13 18:57:02.922 WARNING [watchdog] "monitor" @42.0s (stalled)
+2026-12-13 18:57:04.143 WARNING [watchdog] "Cron.interval.<locals>.call" @4.0s (stalled)
+2026-12-13 18:57:04.918 WARNING [watchdog] "monitor" @44.0s (stalled)
+2026-12-13 18:57:06.914 WARNING [watchdog] "monitor" @46.0s (stalled)
+2026-12-13 18:57:08.914 WARNING [watchdog] "monitor" @48.0s (stalled)
+2026-12-13 18:57:10.921 WARNING [watchdog] "monitor" @50.0s (stalled)
+2026-12-13 18:57:12.141 WARNING [watchdog] "Cron.interval.<locals>.call" @2.0s
+   12:                          lib/python3.11/threading.py:995 * # cron thread
+   11:                          lib/python3.11/threading.py:1038*
+   10:                          lib/python3.11/threading.py:975 *
+    9:                                        talon/cron.py:153 |
+    8:                              talon/scripting/rctx.py:233 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:Cron.interval.<locals>.call()
+    7:                                        talon/cron.py:181 |
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:           lib/python3.11/concurrent/futures/_base.py:619 |
+    3:           lib/python3.11/concurrent/futures/_base.py:317 |
+    2:           lib/python3.11/concurrent/futures/_base.py:451 |
+    1:                          lib/python3.11/threading.py:320 |
+2026-12-13 18:57:12.917 WARNING [watchdog] "monitor" @52.0s (stalled)
+2026-12-13 18:57:14.140 WARNING [watchdog] "Cron.interval.<locals>.call" @4.0s (stalled)
+2026-12-13 18:57:14.915 WARNING [watchdog] "monitor" @54.0s (stalled)
+2026-12-13 18:57:16.916 WARNING [watchdog] "monitor" @56.0s (stalled)
+2026-12-13 18:57:18.920 WARNING [watchdog] "monitor" @58.0s (stalled)
+2026-12-13 18:57:20.921 WARNING [watchdog] "monitor" @60.0s (stalled)
+2026-12-13 18:57:22.138 WARNING [watchdog] "Cron.interval.<locals>.call" @2.0s
+   12:                          lib/python3.11/threading.py:995 * # cron thread
+   11:                          lib/python3.11/threading.py:1038*
+   10:                          lib/python3.11/threading.py:975 *
+    9:                                        talon/cron.py:153 |
+    8:                              talon/scripting/rctx.py:233 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:Cron.interval.<locals>.call()
+    7:                                        talon/cron.py:181 |
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:           lib/python3.11/concurrent/futures/_base.py:619 |
+    3:           lib/python3.11/concurrent/futures/_base.py:317 |
+    2:           lib/python3.11/concurrent/futures/_base.py:451 |
+    1:                          lib/python3.11/threading.py:320 |
+2026-12-13 18:57:22.917 WARNING [watchdog] "monitor" @62.0s (stalled)
+2026-12-13 18:57:24.137 WARNING [watchdog] "Cron.interval.<locals>.call" @4.0s (stalled)
+2026-12-13 18:57:24.923 WARNING [watchdog] "monitor" @64.0s (stalled)
+2026-12-13 18:57:26.917 WARNING [watchdog] "monitor" @66.0s (stalled)
+2026-12-14 14:41:14.612 DEBUG Talon Version: 0.4.0
+2026-12-14 14:41:15.027 ERROR user.parrot_tester.parrot_tester (/Users/captain/.talon/user/parrot_tester/parrot_tester.py) import failed
+2026-12-14 14:41:15.045 ERROR user.parrot_tester.ui.page_patterns (/Users/captain/.talon/user/parrot_tester/ui/page_patterns.py) import failed
+2026-12-14 14:41:15.053 ERROR user.parrot_tester.ui.page_stats (/Users/captain/.talon/user/parrot_tester/ui/page_stats.py) import failed
+2026-12-14 14:41:15.245 ERROR user.talon-gaze-ocr.gaze_ocr_talon (/Users/captain/.talon/user/talon-gaze-ocr/gaze_ocr_talon.py) import failed
+2026-12-14 14:41:16.003 ERROR user.trillium_talon.core.mouse_grid.mouse_grid (/Users/captain/.talon/user/trillium_talon/core/mouse_grid/mouse_grid.py) import failed
+2026-12-14 14:41:16.416 ERROR user.trillium_talon.trillium.mouse_grid_centroid.centroid_mouse_grid (/Users/captain/.talon/user/trillium_talon/trillium/mouse_grid_centroid/centroid_mouse_grid.py) import failed
+2026-12-14 14:41:16.511 ERROR user.trillium_talon.trillium.plugin.parrot.parrot_integration (/Users/captain/.talon/user/trillium_talon/trillium/plugin/parrot/parrot_integration.py) import failed
+2026-12-14 14:41:16.517 ERROR user.trillium_talon.trillium.plugin.parrot.parrot_reload (/Users/captain/.talon/user/trillium_talon/trillium/plugin/parrot/parrot_reload.py) import failed
+2026-12-14 14:41:18.820 WARNING [watchdog] "monitor" @2.0s
+   11:      lib/python3.11/threading.py:995 * # loader thread
+   10:      lib/python3.11/threading.py:1038*
+    9:      lib/python3.11/threading.py:975 *
+    8:          app/resources/loader.py:853 |
+    7:          app/resources/loader.py:799 |
+    6:      talon/scripting/dispatch.py:134 | # 'ready' user.talon-axkit.notification:monitor()
+    5: user/talon-axkit/notification.py:405 | MONITOR = NotificationMonitor(apps[0])
+    4: user/talon-axkit/notification.py:211 | self.update_notifications()
+    3: user/talon-axkit/notification.py:319 | for identifier, group in self.notifica..
+    2: user/talon-axkit/notification.py:224 | for group in list(window.children.find..
+    1:                  talon/mac/ui.py:869 |
+2026-12-14 14:41:20.216 WARNING [watchdog] "refresh_names" @2.0s
+   11:                          lib/python3.11/threading.py:995 * # cron thread
+   10:                          lib/python3.11/threading.py:1038*
+    9:                          lib/python3.11/threading.py:975 *
+    8:                                        talon/cron.py:153 |
+    7:                              talon/scripting/rctx.py:233 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:refresh_names()
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:           lib/python3.11/concurrent/futures/_base.py:619 |
+    3:           lib/python3.11/concurrent/futures/_base.py:317 |
+    2:           lib/python3.11/concurrent/futures/_base.py:451 |
+    1:                          lib/python3.11/threading.py:320 |
+2026-12-14 14:41:20.817 WARNING [watchdog] "monitor" @4.0s (stalled)
+2026-12-14 14:41:22.216 WARNING [watchdog] "refresh_names" @4.0s (stalled)
+2026-12-14 14:41:22.813 WARNING [watchdog] "monitor" @6.0s (stalled)
+2026-12-14 14:41:24.812 WARNING [watchdog] "monitor" @8.0s (stalled)
+2026-12-14 14:41:26.812 WARNING [watchdog] "monitor" @10.0s (stalled)
+2026-12-14 14:41:28.215 WARNING [watchdog] "Cron.interval.<locals>.call" @2.0s
+   12:                          lib/python3.11/threading.py:995 * # cron thread
+   11:                          lib/python3.11/threading.py:1038*
+   10:                          lib/python3.11/threading.py:975 *
+    9:                                        talon/cron.py:153 |
+    8:                              talon/scripting/rctx.py:233 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:Cron.interval.<locals>.call()
+    7:                                        talon/cron.py:181 |
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:           lib/python3.11/concurrent/futures/_base.py:619 |
+    3:           lib/python3.11/concurrent/futures/_base.py:317 |
+    2:           lib/python3.11/concurrent/futures/_base.py:451 |
+    1:                          lib/python3.11/threading.py:320 |
+2026-12-14 14:41:28.812 WARNING [watchdog] "monitor" @12.0s (stalled)
+2026-12-14 14:41:30.224 WARNING [watchdog] "Cron.interval.<locals>.call" @4.0s (stalled)
+2026-12-14 14:41:30.816 WARNING [watchdog] "monitor" @14.0s (stalled)
+2026-12-14 14:41:32.815 WARNING [watchdog] "monitor" @16.0s (stalled)
+2026-12-14 14:41:34.811 WARNING [watchdog] "monitor" @18.0s (stalled)
+2026-12-14 14:41:36.819 WARNING [watchdog] "monitor" @20.0s (stalled)
+2026-12-14 14:41:38.222 WARNING [watchdog] "Cron.interval.<locals>.call" @2.0s
+   12:                          lib/python3.11/threading.py:995 * # cron thread
+   11:                          lib/python3.11/threading.py:1038*
+   10:                          lib/python3.11/threading.py:975 *
+    9:                                        talon/cron.py:153 |
+    8:                              talon/scripting/rctx.py:233 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:Cron.interval.<locals>.call()
+    7:                                        talon/cron.py:181 |
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:           lib/python3.11/concurrent/futures/_base.py:619 |
+    3:           lib/python3.11/concurrent/futures/_base.py:317 |
+    2:           lib/python3.11/concurrent/futures/_base.py:451 |
+    1:                          lib/python3.11/threading.py:320 |
+2026-12-14 14:41:38.817 WARNING [watchdog] "monitor" @22.0s (stalled)
+2026-12-14 14:41:40.223 WARNING [watchdog] "Cron.interval.<locals>.call" @4.0s (stalled)
+2026-12-14 14:41:40.816 WARNING [watchdog] "monitor" @24.0s (stalled)
+2026-12-14 14:41:42.813 WARNING [watchdog] "monitor" @26.0s (stalled)
+2026-12-14 14:41:44.811 WARNING [watchdog] "monitor" @28.0s (stalled)
+2026-12-14 14:41:46.814 WARNING [watchdog] "monitor" @30.0s (stalled)
+2026-12-14 14:41:48.220 WARNING [watchdog] "Cron.interval.<locals>.call" @2.0s
+   12:                          lib/python3.11/threading.py:995 * # cron thread
+   11:                          lib/python3.11/threading.py:1038*
+   10:                          lib/python3.11/threading.py:975 *
+    9:                                        talon/cron.py:153 |
+    8:                              talon/scripting/rctx.py:233 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:Cron.interval.<locals>.call()
+    7:                                        talon/cron.py:181 |
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:           lib/python3.11/concurrent/futures/_base.py:619 |
+    3:           lib/python3.11/concurrent/futures/_base.py:317 |
+    2:           lib/python3.11/concurrent/futures/_base.py:451 |
+    1:                          lib/python3.11/threading.py:320 |
+2026-12-14 14:41:48.812 WARNING [watchdog] "monitor" @32.0s (stalled)
+2026-12-14 14:41:50.218 WARNING [watchdog] "Cron.interval.<locals>.call" @4.0s (stalled)
+2026-12-14 14:41:50.816 WARNING [watchdog] "monitor" @34.0s (stalled)
+2026-12-14 14:41:52.821 WARNING [watchdog] "monitor" @36.0s (stalled)
+2026-12-14 14:41:54.811 WARNING [watchdog] "monitor" @38.0s (stalled)
+2026-12-14 14:41:56.819 WARNING [watchdog] "monitor" @40.0s (stalled)
+2026-12-14 14:41:58.215 WARNING [watchdog] "Cron.interval.<locals>.call" @2.0s
+   12:                          lib/python3.11/threading.py:995 * # cron thread
+   11:                          lib/python3.11/threading.py:1038*
+   10:                          lib/python3.11/threading.py:975 *
+    9:                                        talon/cron.py:153 |
+    8:                              talon/scripting/rctx.py:233 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:Cron.interval.<locals>.call()
+    7:                                        talon/cron.py:181 |
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:           lib/python3.11/concurrent/futures/_base.py:619 |
+    3:           lib/python3.11/concurrent/futures/_base.py:317 |
+    2:           lib/python3.11/concurrent/futures/_base.py:451 |
+    1:                          lib/python3.11/threading.py:320 |
+2026-12-14 14:41:58.812 WARNING [watchdog] "monitor" @42.0s (stalled)
+2026-12-14 14:42:00.216 WARNING [watchdog] "Cron.interval.<locals>.call" @4.0s (stalled)
+2026-12-14 14:42:00.813 WARNING [watchdog] "monitor" @44.0s (stalled)
+2026-12-14 14:42:02.820 WARNING [watchdog] "monitor" @46.0s (stalled)
+2026-12-14 14:42:04.815 WARNING [watchdog] "monitor" @48.0s (stalled)
+2026-12-14 14:42:06.819 WARNING [watchdog] "monitor" @50.0s (stalled)
+2026-12-14 14:42:08.219 WARNING [watchdog] "Cron.interval.<locals>.call" @2.0s
+   12:                          lib/python3.11/threading.py:995 * # cron thread
+   11:                          lib/python3.11/threading.py:1038*
+   10:                          lib/python3.11/threading.py:975 *
+    9:                                        talon/cron.py:153 |
+    8:                              talon/scripting/rctx.py:233 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:Cron.interval.<locals>.call()
+    7:                                        talon/cron.py:181 |
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:           lib/python3.11/concurrent/futures/_base.py:619 |
+    3:           lib/python3.11/concurrent/futures/_base.py:317 |
+    2:           lib/python3.11/concurrent/futures/_base.py:451 |
+    1:                          lib/python3.11/threading.py:320 |
+2026-12-14 14:42:08.816 WARNING [watchdog] "monitor" @52.0s (stalled)
+2026-12-14 14:42:10.215 WARNING [watchdog] "Cron.interval.<locals>.call" @4.0s (stalled)
+2026-12-14 14:42:10.811 WARNING [watchdog] "monitor" @54.0s (stalled)
+2026-12-14 14:42:12.812 WARNING [watchdog] "monitor" @56.0s (stalled)
+2026-12-14 14:42:14.812 WARNING [watchdog] "monitor" @58.0s (stalled)
+2026-12-14 14:42:16.813 WARNING [watchdog] "monitor" @60.0s (stalled)
+2026-12-14 14:42:18.224 WARNING [watchdog] "Cron.interval.<locals>.call" @2.0s
+   12:                          lib/python3.11/threading.py:995 * # cron thread
+   11:                          lib/python3.11/threading.py:1038*
+   10:                          lib/python3.11/threading.py:975 *
+    9:                                        talon/cron.py:153 |
+    8:                              talon/scripting/rctx.py:233 | # 'cron' user.trillium_talon.plugin.recall.herdr_tab_voice:Cron.interval.<locals>.call()
+    7:                                        talon/cron.py:181 |
+    6: user/trillium_talon/plugin/recall/herdr_tab_voice.py:56  | _apply(herdr_tabs.refresh_all())
+    5:      user/trillium_talon/plugin/recall/herdr_tabs.py:208 | list(pool.map(refresh, legs))
+    4:           lib/python3.11/concurrent/futures/_base.py:619 |
+    3:           lib/python3.11/concurrent/futures/_base.py:317 |
+    2:           lib/python3.11/concurrent/futures/_base.py:451 |
+    1:                          lib/python3.11/threading.py:320 |
+2026-12-14 14:42:18.819 WARNING [watchdog] "monitor" @62.0s (stalled)
+2026-12-14 14:42:20.226 WARNING [watchdog] "Cron.interval.<locals>.call" @4.0s (stalled)
+2026-12-14 14:42:20.815 WARNING [watchdog] "monitor" @64.0s (stalled)
+2026-12-14 14:42:22.819 WARNING [watchdog] "monitor" @66.0s (stalled)
+2026-12-14 14:42:24.819 WARNING [watchdog] "monitor" @68.0s (stalled)
+2026-12-14 14:42:26.821 WARNING [watchdog] "monitor" @70.0s (stalled)

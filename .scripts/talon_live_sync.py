@@ -8,8 +8,9 @@ Run on each Mac that runs Talon after a merge (docs/live-sync.md). Stdlib only.
 2. Move: switch to origin/main only when main already carries every local change (same bytes, or
    only formatting differs) and would overwrite no git-ignored local file with other contents.
    Anything else is reported as blocked and the checkout stays as it is.
-3. Restart Talon (when it is running, or with --start) and read talon.log: startup errors, modules
-   that failed to import and were fine on the previous boot, and errors from drawing code.
+3. Restart Talon (when it is running, or with --start) and read talon.log: whether the boot launched
+   (and which callback stalled it when not), startup errors, modules that failed to import and were
+   fine on the previous boot, and errors from drawing code.
 
 Prints one JSON summary. Exit 0 when the checkout is on main and the boot is clean, 1 otherwise.
 """
@@ -247,29 +248,54 @@ BOOT_DONE = re.compile(r" DEBUG (?:init: )?Dispatched launch events")
 STARTUP = re.compile(r" (?:init: )?\[!\] (\d+) (error|warning)\(s\) during startup")
 IMPORT_FAILED = re.compile(r" ERROR (?:debug: )?(\S+) \(.*\) import failed")
 DRAW = re.compile(r"draw|canvas|skia", re.IGNORECASE)
+# Talon's watchdog warns once a callback has run 2 s ("[watchdog] "monitor" @2.0s", with its stack) and every 2 s after
+# that with " (stalled)" and no stack. The stack's "# loader thread" and "# 'ready' user.x.y:monitor()" lines name
+# where it runs.
+WATCHDOG = re.compile(r'\[watchdog\] "([^"]+)" @([\d.]+)s( \(stalled\))?')
+THREAD = re.compile(r"# (\w+) thread\s*$")
+DISPATCH = re.compile(r"# '([^']+)' (\S+\(\))")
 
 
 def read_boot(lines):
     """Read one boot: the log lines from its 'Talon Version' line on.
 
     ERROR entries other than import failures are kept with whether they came after 'Dispatched launch events'
-    (runtime) and whether the entry or its traceback names drawing code (a draw error).
+    (runtime) and whether the entry or its traceback names drawing code (a draw error). `stalled` lists each callback
+    the watchdog called stalled before that line, longest first.
     """
     boot = {"errors": None, "warnings": None, "import_failures": []}
     errors, done, entry = [], False, None
+    stalls, latest, watch = [], {}, None
     for line in lines:
         stamp = STAMP.match(line)
         if not stamp:  # a traceback line of the entry above
             if entry is not None and DRAW.search(line):
                 entry["draw"] = True
+            if watch is not None and (m := THREAD.search(line)):
+                watch["thread"] = m.group(1)
+            # Nested dispatches each log a line; keep the one whose callback the watchdog named, else the innermost.
+            elif (
+                watch is not None
+                and (m := DISPATCH.search(line))
+                and not (watch["callback"] or "").endswith(f":{watch['name']}()")
+            ):
+                watch["event"], watch["callback"] = m.groups()
             continue
-        entry = None
+        entry = watch = None
         if BOOT_DONE.search(line):
             done = True
         elif m := STARTUP.search(line):
             boot["errors" if m.group(2) == "error" else "warnings"] = int(m.group(1))
         elif m := IMPORT_FAILED.search(line):
             boot["import_failures"].append(m.group(1))
+        elif not done and (m := WATCHDOG.search(line)):
+            name, seconds, stalled = m.group(1), float(m.group(2)), bool(m.group(3))
+            if stalled and name in latest:
+                latest[name].update(seconds=seconds, stalled=True)
+            else:
+                watch = latest[name] = {"name": name, "seconds": seconds}
+                watch.update(stalled=stalled, thread=None, event=None, callback=None)
+                stalls.append(watch)
         elif stamp.group(1) == "ERROR":
             entry = {"line": line.strip()[:300], "draw": bool(DRAW.search(line))}
             entry["runtime"] = done
@@ -277,6 +303,17 @@ def read_boot(lines):
     boot["finished"] = done
     boot["draw_errors"] = [e["line"] for e in errors if e["draw"]]
     boot["runtime_errors"] = [e["line"] for e in errors if e["runtime"]]
+    longest = {}
+    for s in stalls:
+        if s["stalled"]:
+            key = (s["callback"] or s["name"], s["event"], s["thread"])
+            longest[key] = max(longest.get(key, 0.0), s["seconds"])
+    boot["stalled"] = [
+        {"callback": callback, "event": event, "thread": thread, "seconds": seconds}
+        for (callback, event, thread), seconds in sorted(
+            longest.items(), key=lambda item: -item[1]
+        )
+    ]
     return boot
 
 
@@ -400,6 +437,26 @@ def verify(log, offset, settle, quiet=45):
     return boot
 
 
+def verdict(boot):
+    """The summary's `result` for a boot verify() read: "live", or that it needs a look.
+
+    A boot that never logged its launch line is not live whatever else it shows, and the reason names the callback
+    that stalled longest, as the watchdog last reported it.
+    """
+    if boot.get("read") and not boot["finished"]:
+        why = "the boot needs a look: Talon logged no launch line"
+        if boot["stalled"]:
+            s = boot["stalled"][0]
+            why += f"; the '{s['event']}' callback" if s["event"] else "; the callback"
+            why += f" {s['callback']} stalled {s['seconds']:g} s"
+            why += f" on the {s['thread']} thread" if s["thread"] else ""
+        return why
+    clean = (
+        boot.get("read") and not boot["new_import_failures"] and not boot["draw_errors"]
+    )
+    return "live" if clean else "the boot needs a look"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--repo", default=str(DEFAULT_REPO))
@@ -445,12 +502,8 @@ def main(argv=None):
         offset = log.stat().st_size if log.exists() else 0
         if (not p["current"] or args.start) and restart(args.start):
             summary["boot"] = boot = verify(log, offset, args.settle)
-            clean = (
-                boot.get("read")
-                and not boot["new_import_failures"]
-                and not boot["draw_errors"]
-            )
-            summary["result"] = "live" if clean else "the boot needs a look"
+            summary["result"] = verdict(boot)
+            clean = summary["result"] == "live"
         else:
             summary["result"] = (
                 "already current; Talon not restarted"
