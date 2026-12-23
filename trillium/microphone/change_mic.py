@@ -1,4 +1,5 @@
 import subprocess
+from pathlib import Path
 
 from talon import Context, Module, actions, app, imgui
 
@@ -11,9 +12,12 @@ from talon import Context, Module, actions, app, imgui
 #     'USB Audio CODEC '
 # ]
 
+OSW = Path("/Users/trilliumsmith/.local/bin/osw")
+HANDY = Path("/Applications/Handy.app/Contents/MacOS/handy")
+
 mod = Module()
 ctx = Context()
-# The OpenSuperWhisper sync below shells out to a Mac-only binary, so this context is macOS-only.
+# The OpenSuperWhisper and Handy syncs below shell out to Mac-only binaries, so this context is macOS-only.
 # Other operating systems get Talon's own set_microphone; per-OS behaviour lives in override files
 # next to this one (for example change_mic_linux.py).
 ctx.matches = r"""
@@ -45,21 +49,29 @@ def announce_microphone(mic: str):
     # cron.after("3s", gui.hide)
 
 
+def _run_if_installed(program: Path, *args: str):
+    # Popen raises for a missing program, which would fail the voice command on a Mac without that app.
+    if program.is_file():
+        subprocess.Popen(
+            [str(program), *args],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+
 # Hook the built-in action itself rather than duplicating the OpenSuperWhisper
-# sync at every call site (change_mic.py's own commands, plus
+# and Handy syncs at every call site (change_mic.py's own commands, plus
 # microphone_selection_overlay.py's "microphone pick <N>" picker) — this way
-# ANY caller of actions.sound.set_microphone, present or future, stays in
-# sync with OpenSuperWhisper. Previously only announce_microphone() above did
-# this, so switching mics via the overlay picker silently skipped it.
+# ANY caller of actions.sound.set_microphone, present or future, keeps both
+# apps in sync.
 @ctx.action_class("sound")
 class SoundActions:
     def set_microphone(name: str):
         actions.next(name)
         if name and name.lower() != "none":
-            subprocess.Popen(
-                ["/Users/trilliumsmith/.local/bin/osw", "mic", name],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+            _run_if_installed(OSW, "mic", name)
+            _run_if_installed(
+                HANDY, "mic", "default" if name == "System Default" else name
             )
 
 
