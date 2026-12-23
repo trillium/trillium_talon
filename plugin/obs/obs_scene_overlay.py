@@ -119,7 +119,7 @@ def show():
         memory.Actions.memory_hide()
     except Exception:
         pass
-    load_scenes()  # Refresh from disk before showing
+    load_scenes()  # The open collection can have changed since the last look
     _overlay.show()
 
 
