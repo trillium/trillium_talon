@@ -1,0 +1,38 @@
+{
+  "_note": "Trees written by hand in the shape macOS and Chromium report: AXSystemDialog alert windows and an ARIA dialog as AXGroup with subrole AXApplicationDialog. Not yet read from a live Claude window; the live check is still owed.",
+  "alert_window": {
+    "role": "AXWindow", "subrole": "AXSystemDialog", "children": [
+      {"role": "AXStaticText", "title": "Claude wants to run a command"},
+      {"role": "AXButton", "title": "Always allow"},
+      {"role": "AXButton", "title": "Allow once"},
+      {"role": "AXButton", "title": "Cancel"}
+    ]
+  },
+  "page_with_dialog": {
+    "role": "AXWindow", "subrole": "AXStandardWindow", "children": [
+      {"role": "AXGroup", "children": [
+        {"role": "AXTextArea", "title": ""},
+        {"role": "AXButton", "title": "Send"}
+      ]},
+      {"role": "AXGroup", "subrole": "AXApplicationDialog", "children": [
+        {"role": "AXGroup", "children": [
+          {"role": "AXButton", "title": "Deny"},
+          {"role": "AXButton", "title": "Allow…"}
+        ]}
+      ]}
+    ]
+  },
+  "page_without_dialog": {
+    "role": "AXWindow", "subrole": "AXStandardWindow", "children": [
+      {"role": "AXButton", "title": "Send"},
+      {"role": "AXButton", "title": "Allow once"}
+    ]
+  },
+  "twin_buttons": {
+    "role": "AXWindow", "subrole": "AXSystemDialog", "children": [
+      {"role": "AXButton", "title": "Allow"},
+      {"role": "AXButton", "title": "Allow"},
+      {"role": "AXButton", "title": "Deny"}
+    ]
+  }
+}
