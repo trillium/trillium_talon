@@ -171,8 +171,8 @@ def test_untimed_or_stale_phrases_keep_the_whole_recording():
         rc.keep_seconds(4.576, stopped_at=100.0, phrase_start=None) is None
     )  # mimic: no word timing
     assert (
-        rc.keep_seconds(4.576, stopped_at=100.0, phrase_start=70.0) is None
-    )  # not this phrase's start
+        rc.keep_seconds(60.0, stopped_at=100.0, phrase_start=70.0) is None
+    )  # a start 30 s back is an earlier phrase's: cutting it would lose half the minute
     assert (
         rc.keep_seconds(1.0, stopped_at=100.0, phrase_start=99.2) is None
     )  # 0.05 s left, X needs 0.5 s
