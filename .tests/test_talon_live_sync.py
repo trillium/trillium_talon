@@ -67,9 +67,9 @@ CSV_MAIN = (
 CSV_PATH = "trillium/plugin/repeater/excluded_commands.csv"
 # Lines of this repository's .gitignore. Main tracks files that the first two cover, added with `git add -f`.
 IGNORES = ".beads/\ncore/system_paths-*\ntrillium/plugin/prose_overlay\n"
-PATHS_LIST = "core/system_paths-mini0.talon-list"
-PATHS_LOCAL = "list: user.system_paths\nhostname: mini0\n-\n\ndesk: /Users/me/Desktop\nwork: /Volumes/Work\n"
-PATHS_MAIN = "list: user.system_paths\nhostname: mini0\n-\n\ndesk: /Users/me/Desktop\n"
+PATHS_LIST = "core/system_paths-studio.talon-list"
+PATHS_LOCAL = "list: user.system_paths\nhostname: studio\n-\n\ndesk: /Users/me/Desktop\nwork: /Volumes/Work\n"
+PATHS_MAIN = "list: user.system_paths\nhostname: studio\n-\n\ndesk: /Users/me/Desktop\n"
 
 
 def run(cwd, *args):
