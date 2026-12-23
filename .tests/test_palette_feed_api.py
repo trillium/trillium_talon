@@ -570,18 +570,38 @@ class TestHttpServer:
         finally:
             idle.close()
 
-    def test_server_start_launches_a_fixed_number_of_threads(self, live):
-        def feed_threads():
-            return sorted(
-                t.name
-                for t in threading.enumerate()
-                if t.name.startswith("palette-feed")
-            )
+    def test_server_start_launches_a_fixed_number_of_threads(self, api, monkeypatch):
+        """Requests start no threads: PaletteHTTPServer keeps a fixed pool because
+        Talon logs a stack-trace warning for every thread a user script starts.
 
-        before = feed_threads()
-        for _ in range(10):
-            call(live, "GET", "/state", AUTH)
-        assert feed_threads() == before
+        It records Thread.start calls rather than comparing live threads, because
+        an earlier test's server workers can still be exiting while this runs, and
+        a per-request thread can finish before any later look at the live threads.
+        Only starts made by this server's own threads count, so a thread another
+        test left running cannot fail this one.
+        """
+        started = []
+        real_start = threading.Thread.start
+
+        def recording_start(thread):
+            started.append((threading.current_thread(), thread))
+            real_start(thread)
+
+        monkeypatch.setattr(threading.Thread, "start", recording_start)
+        srv, _ = server.start(api, "127.0.0.1", 0)
+        try:
+            server_threads = {thread for _, thread in started}
+            at_start = len(started)
+            for _ in range(10):
+                call(srv.server_address[1], "GET", "/state", AUTH)
+            started_by_requests = [
+                thread.name
+                for starter, thread in started[at_start:]
+                if starter in server_threads
+            ]
+            assert started_by_requests == []
+        finally:
+            server.stop(srv)
 
     def test_refuses_non_loopback_bind(self, backend):
         api = PaletteApi(TOKEN, backend, RateLimiter(1, 1.0))
