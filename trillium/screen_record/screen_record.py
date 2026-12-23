@@ -3,9 +3,9 @@
 Talon listens on, then put an MP4 that X accepts on the clipboard.
 
 record_core.Recorder runs ffmpeg as a child process; a 250ms cron tick polls
-it only while a recording is running or being saved. Cues: a high bell and a
-notice on start, a notice on stop, a low bell and a notice naming the file
-once it is on the clipboard. See docs/screen-record.md.
+it only while a recording is running or being saved. Cues: a high bell on
+start, a notice on stop, a low bell and a notice naming the file once it is on
+the clipboard. See docs/screen-record.md.
 """
 
 import threading
@@ -139,7 +139,9 @@ class Actions:
             return
         _start_ticking()
         play(START_SOUND)
-        _notify(f'Recording screen and mic ({mic}). Say "record stop".', duration=2)
+        # Bell only: a notice would be filmed in the video's first seconds
+        # (Talon draws notices on screen, near its centre on the MacBook).
+        print(f"[screen_record] recording screen and mic ({mic})")
 
     def screen_record_stop():
         """Stop the recording, save an MP4 for X and copy the file to the clipboard."""

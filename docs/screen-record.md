@@ -4,7 +4,7 @@
 
 | Say            | What happens                                                                                                                                  |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `record start` | A high bell and a two-second notice; recording begins about half a second later.                                                              |
+| `record start` | A high bell; recording begins about half a second later. No notice, since Talon draws notices on screen and the video would show it.          |
 | `record stop`  | A "Saving…" notice; a second or two later a low bell and a notice naming the file. The file is on the clipboard: press Cmd+V in X's post box. |
 
 The commands are macOS only and work in command mode.
