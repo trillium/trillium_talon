@@ -1,12 +1,13 @@
 """Talon side of following the trainer's installed model: settings, the once-a-minute poll, `parrot model`, `parrot model back`.
 
-The network work runs on a worker thread and leaves a verified model.next.pkl; the swap and the reload happen on the
-cron thread, so the parrot system is only ever replaced from one place and once per model.
+The network work runs on one reused worker thread and leaves a verified model.next.pkl; the swap and the reload happen
+on the cron thread, so the parrot system is only ever replaced from one place and once per model.
 """
 
 import builtins
 import logging
 import os
+import queue
 import threading
 from pathlib import Path
 
@@ -36,11 +37,46 @@ PARROT_HOME = Path(os.path.dirname(os.path.realpath(__file__)))
 TALON_ROOTS = (PARROT_HOME.parents[2],)
 TICK_SECONDS = 5
 
+
+class _Worker:
+    """One daemon thread, started by the first submit, that runs submitted calls in order.
+
+    Every poll reuses it because Talon logs a stack-trace warning for each thread a user script starts. It is not a
+    ThreadPoolExecutor because Python's exit waits for that pool's running call, so a poll waiting out an unreachable
+    trainer's timeout would hold up Talon's quit. Started from the cron thread, it holds the cron job's resource context.
+    """
+
+    def __init__(self, name):
+        self._name = name
+        self._calls = queue.SimpleQueue()
+        self._thread = None
+
+    def submit(self, fn, *args):
+        self._calls.put((fn, args))
+        # a call that raised past _poll's handlers ended the thread; the next poll gets a new one
+        if self._thread is None or not self._thread.is_alive():
+            self._thread = threading.Thread(
+                target=self._run, daemon=True, name=self._name
+            )
+            self._thread.start()
+
+    def stop(self):
+        """The thread ends once the call it is running, if any, returns."""
+        self._calls.put(None)
+
+    def _run(self):
+        while (call := self._calls.get()) is not None:
+            fn, args = call
+            fn(*args)
+
+
 _lock = threading.Lock()
 _fetching = False
 _pending = None  # upd.Installed whose verified file is waiting as model.next.pkl
 _refused = set()  # (id, patterns.json mtime): told once, not downloaded again until patterns.json changes
 _JOB_KEY = "_trillium_parrot_model_job"  # survives a hot reload of this file, so the old timer can be cancelled
+_WORKER_KEY = "_trillium_parrot_model_worker"  # likewise, so the old load's poll thread can be stopped
+_worker = _Worker("parrot-model-poll")
 _since_poll = float("inf")  # the first tick after start() polls at once
 _loaded_sha = None  # sha256 of the model.pkl the running parrot system was built from; None while no system runs
 _reload_wanted = (
@@ -135,9 +171,7 @@ def _tick():
             return
         _fetching = True
     _since_poll = 0
-    threading.Thread(
-        target=_poll, args=(updater,), daemon=True, name="parrot-model-poll"
-    ).start()
+    _worker.submit(_poll, updater)
 
 
 def _model_name(updater) -> str:
@@ -238,6 +272,12 @@ def start():
     previous = getattr(builtins, _JOB_KEY, None)
     if previous is not None:
         cron.cancel(previous)
+    # Talon has no unload hook, so the previous load's thread would wait for a call forever. It is stopped after its
+    # timer is cancelled, so no old tick submits to it again.
+    previous_worker = getattr(builtins, _WORKER_KEY, None)
+    if previous_worker is not None and previous_worker is not _worker:
+        previous_worker.stop()
+    setattr(builtins, _WORKER_KEY, _worker)
     _since_poll = float("inf")
     setattr(builtins, _JOB_KEY, cron.interval(f"{TICK_SECONDS}s", _tick))
 
