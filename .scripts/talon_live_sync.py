@@ -144,6 +144,12 @@ def plan(repo, accept=()):
             blocked.append(path)
         elif local != main:
             take.append({"path": path, "why": why})
+    same = [
+        path
+        for path in here
+        if (theirs := blob(repo, target, path)) is not None
+        and theirs == blob(repo, tree, path)
+    ]
     # Untracked files main lacks stay in place through the move, so they alone need no rescue branch.
     dirty = any(path not in kept for path in here)
     return {
@@ -157,6 +163,7 @@ def plan(repo, accept=()):
         "blocked": blocked,
         "kept_untracked": kept,
         "take_main": take,
+        "same_as_main": same,
     }
 
 
@@ -174,6 +181,10 @@ def rescue(repo, p, host):
 
 
 def move(repo, p):
+    if p["same_as_main"]:
+        # Git refuses to switch over an untracked or edited file even when its bytes are main's. With main's entry in the
+        # index it keeps the file, so Talon has nothing to reload. First, so a failure here leaves every file as it was.
+        git(repo, "restore", "--staged", "--source", TARGET, "--", *p["same_as_main"])
     paths = [t["path"] for t in p["take_main"]]
     present = [path for path in paths if blob(repo, TARGET, path) is not None]
     if present:
