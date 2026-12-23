@@ -2,6 +2,8 @@ from dataclasses import dataclass
 
 from talon import Context, Module, actions, app, ctrl, settings, ui
 
+from ...trillium.voice_activity import recorder as voice_activity
+
 mod = Module()
 ctx = Context()
 
@@ -140,11 +142,13 @@ class Actions:
 class UserActions:
     def noise_trigger_pop():
         dont_click = False
+        dragged = False
 
         # Allow pop to stop drag
         if settings.get("user.mouse_enable_pop_stops_drag"):  # noqa: SIM102
             if actions.user.mouse_drag_end():
                 dont_click = True
+                dragged = True
 
         # Allow pop to stop scroll
         if settings.get("user.mouse_enable_pop_stops_scroll"):  # noqa: SIM102
@@ -152,6 +156,7 @@ class UserActions:
                 dont_click = True
 
         if dont_click:
+            voice_activity.sound("pop", "click" if dragged else "scroll")
             return
 
         # Otherwise respect the mouse_enable_pop_click setting
@@ -171,5 +176,6 @@ class UserActions:
             and not actions.tracking.control_zoom_enabled()
         )
 
+        voice_activity.sound("pop", "click" if should_click else "none")
         if should_click:
             actions.mouse_click()

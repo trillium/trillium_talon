@@ -26,6 +26,7 @@ not tag: user.deep_sleep
 parrot(cluck):
     user.mouse_wake()
     user.talon_mode()
+    user.voice_activity_sound("cluck", "wake")
 
 ^(welcome back)+$:
     user.mouse_wake()

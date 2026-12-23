@@ -7,6 +7,7 @@ Sub-modules export plain functions — they do NOT register their own hooks.
 from talon import Module, actions, speech_system
 from talon.grammar import Phrase
 
+from ...voice_activity import recorder as voice_activity
 from . import then_mimic
 from .abort.abort import abort_update_phrase
 from .analyze_phrase.analyze_phrase import analyze_phrase
@@ -26,6 +27,8 @@ def on_pre_phrase(phrase: Phrase):
     if skip_phrase(phrase):
         return
 
+    voice_activity.before_phrase()
+
     is_aborted, text = abort_update_phrase(phrase)
 
     if not is_aborted:
@@ -36,7 +39,12 @@ def on_post_phrase(phrase: Phrase):
     # Then-mimic must run first (fires queued mimics)
     then_mimic.on_post_phrase(phrase)
 
-    if not actions.settings.get("user.analyze_phrase") or skip_phrase(phrase):
+    if skip_phrase(phrase):
+        return
+
+    voice_activity.phrase(phrase)
+
+    if not actions.settings.get("user.analyze_phrase"):
         return
 
     try:

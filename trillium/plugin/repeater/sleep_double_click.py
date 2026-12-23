@@ -10,6 +10,8 @@ import time
 
 from talon import Module, actions, settings
 
+from ...voice_activity import recorder as voice_activity
+
 mod = Module()
 
 _DEFAULT_MIN = 0.1
@@ -33,6 +35,7 @@ class Actions:
         lo, hi = _window()
         if lo <= now - time_last_click <= hi:
             time_last_click = 0.0
+            voice_activity.sound("tongue-click", "wake")
             actions.user.dictation_mode()
             return
         time_last_click = now

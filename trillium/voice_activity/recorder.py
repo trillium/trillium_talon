@@ -1,0 +1,115 @@
+"""Records voice activity from the hooks into the tail.
+
+Every function here swallows its own errors: these run inside voice commands, sounds and key
+bindings, which must keep working when the tail cannot be written.
+"""
+
+import contextlib
+import socket
+
+from talon import scope, settings
+
+from . import tail
+
+MAC = socket.gethostname().split(".")[0]
+
+_origin_override = None
+_phone_probe = None
+_spoken = None  # (modes, origin override) noted before the phrase's own commands ran
+
+
+def enabled() -> bool:
+    return bool(settings.get("user.voice_activity_enabled", True))
+
+
+def directory():
+    return tail.resolve_dir(settings.get("user.voice_activity_dir", ""))
+
+
+def write(kind: str, origin: str, when=None, **counts) -> None:
+    try:
+        if enabled():
+            tail.append(directory(), tail.event(kind, origin, MAC, when, **counts))
+    except Exception as ex:
+        print(f"[voice_activity] could not record a {kind} event: {type(ex).__name__}")
+
+
+@contextlib.contextmanager
+def origin(name: str):
+    """Tag what is recorded inside as coming from somewhere else than this Mac's mic."""
+    global _origin_override
+    before, _origin_override = _origin_override, name
+    try:
+        yield
+    finally:
+        _origin_override = before
+
+
+def set_phone_probe(probe) -> None:
+    """`probe()` is true while a phone utterance is waiting for its phrase."""
+    global _phone_probe
+    _phone_probe = probe
+
+
+def _source():
+    if _origin_override:
+        return _origin_override
+    return "phone" if _phone_probe and _phone_probe() else None
+
+
+def before_phrase() -> None:
+    # "go to sleep" or "dictation mode" has already changed the mode by post:phrase.
+    global _spoken
+    try:
+        _spoken = (set(scope.get("mode", set())), _source())
+    except Exception:
+        _spoken = None
+
+
+def phrase(spoken) -> None:
+    """One `post:phrase`: how many words and commands, never which."""
+    global _spoken
+    noted, _spoken = _spoken, None
+    try:
+        modes, source = noted or (set(scope.get("mode", set())), _source())
+        parsed = spoken.get("parsed")
+        words = spoken.get("phrase")
+        if not parsed or not words or not modes & {"command", "dictation"}:
+            return
+        starts = [getattr(w, "start", None) for w in words]
+        ends = [getattr(w, "end", None) for w in words]
+        timed = None not in starts and None not in ends
+        ms = max(0, round((ends[-1] - starts[0]) * 1000)) if timed else 0
+        # Mimicked phrases carry plain words with no audio timing.
+        from_ = source or ("mic" if timed else "mimic")
+        if "command" in modes:
+            write(
+                "command",
+                from_,
+                words=len(words),
+                commands=len(parsed),
+                ms=ms,
+                mode="command",
+            )
+        else:
+            write("dictation", from_, source="talon", words=len(words), ms=ms)
+    except Exception as ex:
+        print(f"[voice_activity] could not record a phrase: {type(ex).__name__}")
+
+
+def sound(name: str, did: str = "none") -> None:
+    try:
+        source = _source() or "mic"
+    except Exception:
+        source = "mic"
+    write("sound", source, sound=name, did=did)
+
+
+def button(trigger: str) -> None:
+    """One key binding trigger such as `f19`, `f1:repeat` or `escape:passive`."""
+    try:
+        key, *flags = str(trigger).split(":")
+    except Exception:
+        return
+    if "up" not in flags and "repeat" not in flags:
+        write("button", "key", key=key, watched="passive" in flags)

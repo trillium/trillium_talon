@@ -15,6 +15,8 @@ until the window closes; a sound, key or action can.
 
 from talon import Context, Module, actions, cron
 
+from ..voice_activity import recorder as voice_activity
+
 HOLD_TIMEOUT_S = 600
 
 mod = Module()
@@ -94,4 +96,5 @@ class Actions:
 @hold_ctx.action_class("user")
 class HoldNoiseActions:
     def noise_tongue_click():
+        voice_activity.sound("tongue-click", "finish")
         end()

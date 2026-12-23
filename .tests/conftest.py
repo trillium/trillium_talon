@@ -33,6 +33,16 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 
 
+@pytest.fixture(autouse=True)
+def voice_tail(tmp_path, monkeypatch):
+    """Every test's voice activity tail is its own folder, never the real home's."""
+    from trillium.voice_activity import tail
+
+    directory = tmp_path / "voice-activity"
+    monkeypatch.setattr(tail, "DEFAULT_DIR", directory)
+    return directory
+
+
 @pytest.fixture
 def talon_actions():
     """Provide a clean action registry for each test.

@@ -1,0 +1,140 @@
+"""Talon side of the voice activity tail: settings, sessions, key bindings, Handy polling.
+
+docs/voice-activity.md says what is recorded and what each command does.
+"""
+
+from talon import Context, Module, actions, app, cron
+
+from . import handy, panel, recorder, summary, tail
+
+mod = Module()
+ctx = Context()
+
+mod.setting(
+    "voice_activity_enabled",
+    type=bool,
+    default=True,
+    desc="Record counts of voice commands, sounds, key bindings and dictation. No words are kept.",
+)
+mod.setting(
+    "voice_activity_dir",
+    type=str,
+    default="",
+    desc="Folder for the voice activity tail. Empty means ~/.local/state/voice-activity.",
+)
+
+
+def poll_handy() -> None:
+    try:
+        if recorder.enabled():
+            handy.poll(
+                recorder.directory(),
+                write=lambda when, words, ms: recorder.write(
+                    "dictation", "handy", when, source="handy", words=words, ms=ms
+                ),
+            )
+    except Exception as ex:
+        print(f"[voice_activity] Handy history not read: {type(ex).__name__}")
+
+
+def _view(start, end, title: str) -> dict:
+    events = tail.read(recorder.directory(), start, end)
+    return {
+        "title": title,
+        "start": start,
+        "end": end,
+        "summary": summary.summarize(events),
+    }
+
+
+def session_view() -> dict:
+    """The running or newest session, or today when there has been none."""
+    found = summary.last_session(recorder.directory())
+    if found is None:
+        return today_view()
+    start, end, stream, _running = found
+    return _view(start, end, "Stream stats" if stream else "Voice stats")
+
+
+def today_view() -> dict:
+    return _view(*summary.today(), "Today's voice stats")
+
+
+def start_session(stream: bool = False) -> None:
+    found = summary.last_session(recorder.directory())
+    if found is None or not found[3]:
+        recorder.write("session", "talon", session="start", stream=stream)
+
+
+def stop_session(stream_only: bool = False) -> None:
+    """End the running session and show it. `stream_only` leaves an off-stream one running."""
+    found = summary.last_session(recorder.directory())
+    if found is None or not found[3] or (stream_only and not found[2]):
+        return
+    poll_handy()  # a take from the last few seconds belongs to this session
+    recorder.write("session", "talon", session="stop")
+    panel.show(session_view())
+
+
+@mod.action_class
+class Actions:
+    def voice_stats_start():
+        """Start counting a voice stats session"""
+        start_session()
+        actions.app.notify("Voice stats session started")
+
+    def voice_stats_stop():
+        """End the voice stats session and show its summary"""
+        stop_session()
+
+    def voice_stats_show():
+        """Show the running or newest voice stats session"""
+        poll_handy()
+        panel.show(session_view())
+
+    def voice_stats_today():
+        """Show today's voice stats"""
+        poll_handy()
+        panel.show(today_view())
+
+    def voice_stats_close():
+        """Close the voice stats panel"""
+        panel.hide()
+
+    def voice_activity_sound(name: str, did: str):
+        """Count one sound from a .talon rule that runs no sound action"""
+        recorder.sound(name, did)
+
+
+@ctx.action_class("user")
+class StreamSessions:
+    def obs_start_stream():
+        actions.next()
+        try:
+            start_session(stream=True)
+        except Exception as ex:
+            print(f"[voice_activity] stream session not started: {type(ex).__name__}")
+
+    def obs_stop_stream():
+        actions.next()
+        try:
+            stop_session(stream_only=True)
+        except Exception as ex:
+            print(f"[voice_activity] stream session not ended: {type(ex).__name__}")
+
+
+@ctx.action_class("core")
+class KeyBindings:
+    def run_hotkey(hotkey):
+        # Every key() rule runs through here, so the binding runs whatever happens above it.
+        try:
+            recorder.button(hotkey.trigger)
+        finally:
+            actions.next(hotkey)
+
+
+def _on_ready():
+    cron.interval("30s", poll_handy)
+
+
+app.register("ready", _on_ready)

@@ -11,7 +11,9 @@ _PATH = Path(__file__).parent.parent / "trillium" / "core" / "dictation_hold.py"
 
 @pytest.fixture
 def dh(talon_actions):
-    spec = importlib.util.spec_from_file_location("dictation_hold_under_test", _PATH)
+    spec = importlib.util.spec_from_file_location(
+        "trillium.core.dictation_hold_under_test", _PATH
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     modes = []

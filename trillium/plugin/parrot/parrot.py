@@ -1,5 +1,7 @@
 from talon import Context, Module, actions
 
+from ...voice_activity import recorder as voice_activity
+
 mod = Module()
 state = {}
 cron_jobs = {}
@@ -23,27 +25,34 @@ tag: user.parrot_on
 class UserActions:
     def noise_lip_pop():
         print("🎵 DETECTED: lip-pop")
+        voice_activity.sound("lip-pop")
 
     def noise_tongue_click():
         print("🎵 DETECTED: tongue-click -- repeat")
+        voice_activity.sound("tongue-click")
 
     def noise_cmere():
         print("🎵 DETECTED: kitty-cmere")
+        voice_activity.sound("kitty-cmere")
 
     def noise_suppress_clicks():
         print("🎵 DETECTED: speech (suppressing clicks)")
 
     def noise_hiss():
         print("🎵 DETECTED: hiss")
+        voice_activity.sound("hiss")
 
     def noise_piggy_oink():
         print("🎵 DETECTED: piggy-oink")
+        voice_activity.sound("piggy-oink")
 
     def noise_shh():
         print("🎵 DETECTED: shh")
+        voice_activity.sound("shh")
 
     def noise_clap():
         print("🎵 DETECTED: clap")
+        voice_activity.sound("clap")
 
 
 @mod.action_class

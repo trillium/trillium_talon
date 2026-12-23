@@ -43,6 +43,7 @@ except (
     flac = None
 
 from ..palette_feed.dispatch import run_scheduled
+from ..voice_activity import recorder as voice_activity
 from . import audio, hop, keyfile, listener, netbind, noise, snippet_ledger
 from .live import LiveInstall, active_engine
 from .metrics import Metrics
@@ -132,6 +133,7 @@ def _record_all() -> bool:
 _install = LiveInstall(_engine, _enabled, _record_all)
 _tap = PhraseTap(awake=lambda: actions.speech.enabled())
 _service = PhoneService(_install, _tap)
+voice_activity.set_phone_probe(lambda: _tap.capturing)
 _metrics = Metrics()
 
 
@@ -198,7 +200,8 @@ def _run_noise(impl, event: noise.NoiseEvent) -> None:
         classes={}, power=event.power, f0=0.0, f1=0.0, f2=0.0, ts=event.ts
     )
     ctx = _owner() or rctx.active()
-    actions.core.run_talon_script(ctx, impl.script, frame)
+    with voice_activity.origin("phone"):
+        actions.core.run_talon_script(ctx, impl.script, frame)
 
 
 # The lambdas look the names up per call, so a test (or a reload of a helper) is seen.

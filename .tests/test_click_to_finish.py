@@ -16,7 +16,9 @@ _PATH = Path(__file__).parent.parent / "trillium" / "core" / "click_to_finish.py
 
 @pytest.fixture
 def cf(talon_actions):
-    spec = importlib.util.spec_from_file_location("click_to_finish_under_test", _PATH)
+    spec = importlib.util.spec_from_file_location(
+        "trillium.core.click_to_finish_under_test", _PATH
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     keys = []
