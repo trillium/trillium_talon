@@ -366,6 +366,8 @@ There are a number of automated unit tests in the repository. These are all run 
 
 To run the test suite you just need to install the `pytest` python package in to a non-Talon Python runtime you want to use for tests (i.e. don't install in the `~/.talon/.venv directory`). You can then just run the `pytest` command from the repository root to execute all the tests.
 
+A test run must leave the checkout as it found it: `.tests/conftest.py` sends the settings files community modules write on import to a temporary folder, and a run that leaves new or changed files in the checkout fails and lists them.
+
 ## Talon documentation
 
 For official documentation on Talon's API and features, please visit https://talonvoice.com/docs/.

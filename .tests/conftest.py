@@ -7,13 +7,24 @@ These fixtures provide common test setup patterns for:
 - Screen/window geometry
 - Parrot noise simulation
 
+The session hooks at the bottom keep the checkout as the run found it: settings
+files that community modules write on import go to a temporary folder, and a run
+that still leaves new or changed files in the checkout fails, naming them.
+
 Usage in tests:
     def test_my_feature(talon_actions, mock_canvas):
         talon_actions.register("user", "my_action", lambda: "result")
         # ... test code ...
 """
 
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
 import pytest
+
+REPO = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture
@@ -163,3 +174,69 @@ def parrot_system():
     from talon.experimental.parrot import ParrotSystem
 
     return ParrotSystem()
+
+
+_STATUS_BEFORE = pytest.StashKey[frozenset[str] | None]()
+_LEFT_IN_CHECKOUT = pytest.StashKey[list[str]]()
+_SETTINGS_TMP = pytest.StashKey[Path]()
+
+
+def _checkout_status() -> frozenset[str] | None:
+    """The checkout's `git status` entries, or None where git cannot read one."""
+    try:
+        result = subprocess.run(
+            ["git", "status", "--porcelain=v1", "-z", "--untracked-files=all"],
+            cwd=REPO,
+            capture_output=True,
+            text=True,
+        )
+    except OSError:
+        return None
+    if result.returncode != 0:
+        return None
+    return frozenset(entry for entry in result.stdout.split("\0") if entry)
+
+
+def pytest_sessionstart(session):
+    # Taken before collection, because importing a test module can write files:
+    # core/keys/symbols.py writes settings/symbols.csv when it is imported.
+    session.stash[_STATUS_BEFORE] = _checkout_status()
+
+    # core/user_settings.py writes each tracked CSV's default rows into the checkout's
+    # own settings/ and private/ folders when a module using it is imported. The
+    # Resource stub never reads those files back, so pointing both folders at a
+    # temporary one changes nothing a test sees. Importing the module still creates an
+    # empty private/ folder, which .gitignore covers.
+    import core.user_settings
+
+    settings_tmp = Path(tempfile.mkdtemp(prefix="talon-tests-settings-"))
+    session.stash[_SETTINGS_TMP] = settings_tmp
+    for name in ("settings", "private"):
+        (settings_tmp / name).mkdir()
+    core.user_settings.SETTINGS_DIR = settings_tmp / "settings"
+    core.user_settings.PRIVATE_DIR = settings_tmp / "private"
+
+
+def pytest_sessionfinish(session):
+    shutil.rmtree(session.stash[_SETTINGS_TMP], ignore_errors=True)
+    before = session.stash[_STATUS_BEFORE]
+    after = _checkout_status()
+    if before is None or after is None:
+        return
+    left = sorted(after - before)
+    session.config.stash[_LEFT_IN_CHECKOUT] = left
+    if left and session.exitstatus == pytest.ExitCode.OK:
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+
+def pytest_terminal_summary(terminalreporter, config):
+    left = config.stash.get(_LEFT_IN_CHECKOUT, [])
+    if not left:
+        return
+    terminalreporter.section("files the test run left in the checkout", red=True)
+    for entry in left:
+        terminalreporter.write_line(entry, red=True)
+    terminalreporter.write_line(
+        "The test run wrote into the working tree; write test files under tmp_path instead.",
+        red=True,
+    )
