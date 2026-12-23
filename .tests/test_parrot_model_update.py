@@ -3,6 +3,7 @@
 The trainer is a real HTTP server on localhost serving the contract parrot_model_update documents; the parrot folder is a tmp copy.
 """
 
+import builtins
 import hashlib
 import importlib
 import importlib.util
@@ -273,13 +274,57 @@ def glue(monkeypatch, home, trainer):
     def run_poll():
         mod._since_poll = float("inf")
         mod._tick()
-        for t in threading.enumerate():
-            if t.name == "parrot-model-poll":
-                t.join(10)
+        polled = threading.Event()
+        # one thread runs calls in order, so this one runs after the poll
+        mod._worker.submit(polled.set)
+        assert polled.wait(10)
 
     mod.run_poll, mod.reloads, mod.notes = run_poll, reloads, notes
     yield mod
+    mod._worker.stop()
     talon.settings.set("user.parrot_model_trainer_url", "")
+
+
+def test_glue_polls_share_one_thread(glue, trainer, monkeypatch):
+    """Talon logs a stack-trace warning for every thread a user script starts. A new thread per poll put about 1,425 of
+    them in one Mac's Talon log in one day."""
+    # this Mac runs the trainer's installed model, so each poll only asks
+    glue.note_loaded()
+    trainer.install("aaaaaaaaaaaa", b"january-model", OLD_LABELS)
+    # _tick runs on this thread, as it does on Talon's cron thread
+    cron_thread = threading.current_thread()
+    started = []
+    real_start = threading.Thread.start
+
+    def recording_start(thread):
+        # the trainer's request threads are not the plugin's
+        if threading.current_thread() is cron_thread:
+            started.append(thread.name)
+        real_start(thread)
+
+    monkeypatch.setattr(threading.Thread, "start", recording_start)
+    for _ in range(5):
+        glue.run_poll()
+    assert started == ["parrot-model-poll"]
+    assert trainer.hits == ["/models/installed"] * 5
+    assert glue.reloads == [] and glue.notes == []
+
+
+def test_glue_a_reload_stops_the_previous_loads_poll_thread(glue, monkeypatch):
+    """Talon has no module-unload hook, so a reloaded file's thread would otherwise wait for a poll forever."""
+    import talon
+
+    monkeypatch.setattr(builtins, glue._JOB_KEY, None, raising=False)
+    monkeypatch.setattr(builtins, glue._WORKER_KEY, None, raising=False)
+    glue.start()
+    glue.run_poll()
+    first_load_thread = glue._worker._thread
+    monkeypatch.delitem(sys.modules, "pm_pkg.parrot_model_talon")
+    reloaded = importlib.import_module("pm_pkg.parrot_model_talon")
+    reloaded.start()
+    talon.cron.cancel(getattr(builtins, reloaded._JOB_KEY))
+    first_load_thread.join(5)
+    assert not first_load_thread.is_alive()
 
 
 def test_glue_swaps_once_and_reloads_once(glue, home, trainer):
