@@ -61,8 +61,7 @@ def _find_obs_python() -> str:
         if python and _imports_obs_client(python):
             return python
     raise FileNotFoundError(
-        "no Python here can import obsws_python; install obsws-python for one, "
-        "or set user.mode_indicator_obs_python to one that has it"
+        "no Python can import obsws_python; install obsws-python or set user.mode_indicator_obs_python"
     )
 
 
