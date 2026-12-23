@@ -219,6 +219,11 @@ class Actions:
         except Exception as e:
             actions.user.boolean_print("repeater", f"Failed to perform navigation: {e}")
 
+    def repeater_reverse_spoken():
+        """Reverse the last command, asked in words rather than with the cmere sound"""
+        with voice_activity.muted():
+            actions.user.noise_cmere()
+
     def repeater_sleep_repeat():
         """Sleep-mode repeat: consume only an ARMED override, never the last command.
 

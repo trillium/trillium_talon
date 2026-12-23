@@ -15,7 +15,7 @@ ACCENT = "aa44ffff"
 TEXT = "ccccccff"
 DIM = "888888ff"
 WIDTH = 750
-HEIGHT = 426
+HEIGHT = 434
 PAD = 32
 COLUMN = 368  # left edge of the second column, from the first
 DID_PLURALS = {
@@ -52,10 +52,10 @@ def texts(view: dict) -> list[tuple]:
         for sound, did, n in s["acted"][:2]
     ]
     more = sum(n for _, _, n in s["acted"][2:])
-    if more:
-        sounds.append(f"{more:,} more")
+    # A second line: both kinds of note together are wider than the column.
+    rest = [f"{more:,} more"] if more else []
     if s["sounds_heard"]:
-        sounds.append(f"{s['sounds_heard']:,} heard only")
+        rest.append(f"{s['sounds_heard']:,} heard only")
     takes = [_plural(s["handy_takes"], "Handy take")]
     if s["talon_dictations"]:
         takes.append(_plural(s["talon_dictations"], "Talon dictation phrase"))
@@ -90,9 +90,9 @@ def texts(view: dict) -> list[tuple]:
         (right, 262, "Button presses", f"{s['buttons']:,}",
          f"{s['buttons_watched']:,} more on keys Talon only watches"
          if s["buttons_watched"] else ""),
-        (left, 342, "Talk time", f"{s['talk_ms'] / 60000:.1f} min",
+        (left, 350, "Talk time", f"{s['talk_ms'] / 60000:.1f} min",
          f"{s['dictation_ms'] / 60000:.1f} min dictating"),
-        (right, 342, "Duet",
+        (right, 350, "Duet",
          f"{s['duet_words']:,} words" if s["duet_reported"] else "–",
          _plural(s["duet_messages"], "message") if s["duet_reported"] else "not reported"),
     ]  # fmt: skip
@@ -102,8 +102,9 @@ def texts(view: dict) -> list[tuple]:
             (value, x, y + 26, 22, TEXT, False),
             (note, x, y + 46, 13, DIM, False),
         ]
+    out.append((" · ".join(rest), left, 326, 13, DIM, False))
     footer = f"left out: {_plural(s['left_out'], 'event')} not from your microphone"
-    out.append((footer, left, 406, 12, DIM, False))
+    out.append((footer, left, 414, 12, DIM, False))
     return out
 
 

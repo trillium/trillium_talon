@@ -62,22 +62,37 @@ def summarize(events: list[dict]) -> dict:
     return out
 
 
-def last_session(directory, now: datetime | None = None, days: int = 7):
-    """`(start, end, stream, running)` of the newest session in the tail, or None."""
+def last_session(
+    directory,
+    now: datetime | None = None,
+    days: int = 7,
+    stream: bool | None = None,
+):
+    """`(start, end, stream, running)` of one session in the tail, or None.
+
+    Stream and off-stream sessions run side by side; a new start replaces the one of its own
+    kind. `stream` picks a kind. Without it a running session wins, then the newest start.
+    """
     now = now or datetime.now().astimezone()
-    start = end = None
-    stream = False
+    sessions = {}  # kind -> [start, end]
     for e in tail.read(directory, now - timedelta(days=days), now):
         if e.get("kind") != "session":
             continue
+        kind = bool(e.get("stream"))
         when = datetime.fromisoformat(e["ts"])
         if e.get("session") == "start":
-            start, end, stream = when, None, bool(e.get("stream"))
-        elif e.get("session") == "stop" and start is not None and end is None:
-            end = when
-    if start is None:
+            sessions[kind] = [when, None]
+        elif e.get("session") == "stop" and kind in sessions:
+            sessions[kind][1] = sessions[kind][1] or when
+    found = [
+        (end is None, start, end, kind)
+        for kind, (start, end) in sessions.items()
+        if stream in (None, kind)
+    ]
+    if not found:
         return None
-    return start, end or now, stream, end is None
+    running, start, end, kind = max(found, key=lambda s: s[:2])
+    return start, end or now, kind, running
 
 
 def today(now: datetime | None = None):

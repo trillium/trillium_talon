@@ -8,7 +8,7 @@ repeat that <number_small> [times]: core.repeat_command(number_small)
     core.repeat_partial_phrase(number_small or 1)
 
 # Reverse action (voice triggered version of cmere noise)
-reverse: user.noise_cmere()
+reverse: user.repeater_reverse_spoken()
 # Disabled: repeat() doesn't support arithmetic
 # reverse <number_small> times:
 #     user.noise_cmere()

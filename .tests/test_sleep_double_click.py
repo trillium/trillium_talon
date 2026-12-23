@@ -44,12 +44,19 @@ if hasattr(talon, "test_mode"):
         _click(actions, clock, 0.05)
         dictation.assert_not_called()
 
-    def test_third_click_after_double_does_not_retrigger(env):
+    def test_third_click_after_double_does_not_retrigger(env, counted_sounds):
         actions, dictation, clock = env
         _click(actions, clock, 0)
         _click(actions, clock, 0.2)
         _click(actions, clock, 0.2)
         dictation.assert_called_once_with()
+        # Intent (the ask): count sound interactions and what each did. These clicks had
+        # no armed override, so only the double click did anything.
+        assert counted_sounds() == [
+            ("tongue-click", "none"),
+            ("tongue-click", "wake"),
+            ("tongue-click", "none"),
+        ]
 
     def test_first_click_still_consumes_armed_override(env):
         actions, dictation, clock = env

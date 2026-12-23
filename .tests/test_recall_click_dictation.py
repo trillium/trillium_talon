@@ -66,9 +66,10 @@ if hasattr(talon, "test_mode"):
         )
         repeater.on_post_phrase(None)
 
-        repeater.repeat_last_repeatable()  # what noise_tongue_click calls
+        acted = repeater.repeat_last_repeatable()  # what noise_tongue_click calls
 
         dictate.assert_called_once_with()
+        assert acted is True  # the sound is counted as a repeat only then
 
     def test_trackable_command_still_clears_override(talon_actions):
         dictate = MagicMock()

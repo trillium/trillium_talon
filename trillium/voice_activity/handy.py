@@ -5,6 +5,7 @@ The database is opened read-only. Text is counted in memory and never returned o
 
 import contextlib
 import json
+import os
 import sqlite3
 import wave
 from datetime import datetime
@@ -57,7 +58,9 @@ def poll(state_dir, handy_dir=HANDY_DIR, write=None) -> None:
 
     def save():
         state_file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        state_file.write_text(json.dumps(state))
+        partial = state_file.with_suffix(".tmp")
+        partial.write_text(json.dumps(state))
+        os.replace(partial, state_file)  # a torn state file would skip takes
 
     try:
         state = json.loads(state_file.read_text())

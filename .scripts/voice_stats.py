@@ -4,7 +4,8 @@
     voice_stats.py add duet --words 120 --messages 4 [--at 2026-12-22T20:41:00-08:00]
     voice_stats.py summary --since 2026-12-22T14:00 [--until 2026-12-22T21:00]
 
-A time without an offset is this computer's local time.
+A time without an offset is this computer's local time. Counts added after a session has ended need
+--at with a time inside it, or they fall outside it.
 """
 
 import argparse
@@ -38,7 +39,11 @@ def main(argv=None) -> int:
     add.add_argument("source", choices=["duet"])
     add.add_argument("--words", type=_count, required=True)
     add.add_argument("--messages", type=_count, required=True)
-    add.add_argument("--at", type=_time)
+    add.add_argument(
+        "--at",
+        type=_time,
+        help="a time inside the session, when it has ended; the default is now",
+    )
     report = commands.add_parser("summary")
     report.add_argument("--since", type=_time, required=True)
     report.add_argument("--until", type=_time)

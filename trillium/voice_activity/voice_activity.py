@@ -29,7 +29,7 @@ def poll_handy() -> None:
         if recorder.enabled():
             handy.poll(
                 recorder.directory(),
-                write=lambda when, words, ms: recorder.write(
+                write=lambda when, words, ms: recorder.write_or_raise(
                     "dictation", "handy", when, source="handy", words=words, ms=ms
                 ),
             )
@@ -47,13 +47,15 @@ def _view(start, end, title: str) -> dict:
     }
 
 
+def _session_view(found) -> dict:
+    start, end, stream, _running = found
+    return _view(start, end, "Stream stats" if stream else "Voice stats")
+
+
 def session_view() -> dict:
     """The running or newest session, or today when there has been none."""
     found = summary.last_session(recorder.directory())
-    if found is None:
-        return today_view()
-    start, end, stream, _running = found
-    return _view(start, end, "Stream stats" if stream else "Voice stats")
+    return today_view() if found is None else _session_view(found)
 
 
 def today_view() -> dict:
@@ -61,19 +63,21 @@ def today_view() -> dict:
 
 
 def start_session(stream: bool = False) -> None:
-    found = summary.last_session(recorder.directory())
-    if found is None or not found[3]:
-        recorder.write("session", "talon", session="start", stream=stream)
+    recorder.write("session", "talon", session="start", stream=stream)
 
 
 def stop_session(stream_only: bool = False) -> None:
-    """End the running session and show it. `stream_only` leaves an off-stream one running."""
-    found = summary.last_session(recorder.directory())
-    if found is None or not found[3] or (stream_only and not found[2]):
+    """End a running session and show it. `stream_only` ends the stream's, no other."""
+    found = summary.last_session(
+        recorder.directory(), stream=True if stream_only else None
+    )
+    if found is None or not found[3]:
         return
+    stream = found[2]
     poll_handy()  # a take from the last few seconds belongs to this session
-    recorder.write("session", "talon", session="stop")
-    panel.show(session_view())
+    recorder.write("session", "talon", session="stop", stream=stream)
+    ended = summary.last_session(recorder.directory(), stream=stream)
+    panel.show(_session_view(ended))
 
 
 @mod.action_class

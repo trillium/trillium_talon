@@ -10,8 +10,8 @@ from pathlib import Path
 
 DEFAULT_DIR = Path.home() / ".local" / "state" / "voice-activity"
 
-# The only fields a line may carry besides ts, mac, kind and origin. Anything else is dropped
-# here, so no caller can put words, command names, app or window names into the tail.
+# The only fields a line may carry besides ts, mac, kind and origin; others are dropped here.
+# Only the names are limited: a caller passes counts and fixed labels, never recognized text.
 FIELDS = {
     "command": ("words", "commands", "ms", "mode"),
     "sound": ("sound", "did"),

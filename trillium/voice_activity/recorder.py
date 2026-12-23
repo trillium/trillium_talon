@@ -14,6 +14,7 @@ from . import tail
 MAC = socket.gethostname().split(".")[0]
 
 _origin_override = None
+_muted = False
 _phone_probe = None
 _spoken = None  # (modes, origin override) noted before the phrase's own commands ran
 
@@ -26,10 +27,15 @@ def directory():
     return tail.resolve_dir(settings.get("user.voice_activity_dir", ""))
 
 
+def write_or_raise(kind: str, origin: str, when=None, **counts) -> None:
+    """For a caller that retries: its place must not move past an unwritten event."""
+    if enabled():
+        tail.append(directory(), tail.event(kind, origin, MAC, when, **counts))
+
+
 def write(kind: str, origin: str, when=None, **counts) -> None:
     try:
-        if enabled():
-            tail.append(directory(), tail.event(kind, origin, MAC, when, **counts))
+        write_or_raise(kind, origin, when, **counts)
     except Exception as ex:
         print(f"[voice_activity] could not record a {kind} event: {type(ex).__name__}")
 
@@ -43,6 +49,18 @@ def origin(name: str):
         yield
     finally:
         _origin_override = before
+
+
+@contextlib.contextmanager
+def muted():
+    """No phrase or sound is counted inside: what runs there was already counted, or was
+    spoken rather than made as a sound. Sessions and key bindings still record."""
+    global _muted
+    before, _muted = _muted, True
+    try:
+        yield
+    finally:
+        _muted = before
 
 
 def set_phone_probe(probe) -> None:
@@ -70,11 +88,13 @@ def phrase(spoken) -> None:
     """One `post:phrase`: how many words and commands, never which."""
     global _spoken
     noted, _spoken = _spoken, None
+    if _muted:
+        return
     try:
         modes, source = noted or (set(scope.get("mode", set())), _source())
         parsed = spoken.get("parsed")
         words = spoken.get("phrase")
-        if not parsed or not words or not modes & {"command", "dictation"}:
+        if not parsed or not words:
             return
         starts = [getattr(w, "start", None) for w in words]
         ends = [getattr(w, "end", None) for w in words]
@@ -82,22 +102,24 @@ def phrase(spoken) -> None:
         ms = max(0, round((ends[-1] - starts[0]) * 1000)) if timed else 0
         # Mimicked phrases carry plain words with no audio timing.
         from_ = source or ("mic" if timed else "mimic")
-        if "command" in modes:
+        if "dictation" in modes and "command" not in modes:
+            write("dictation", from_, source="talon", words=len(words), ms=ms)
+        else:
             write(
                 "command",
                 from_,
                 words=len(words),
                 commands=len(parsed),
                 ms=ms,
-                mode="command",
+                mode="sleep" if "sleep" in modes else "command",
             )
-        else:
-            write("dictation", from_, source="talon", words=len(words), ms=ms)
     except Exception as ex:
         print(f"[voice_activity] could not record a phrase: {type(ex).__name__}")
 
 
 def sound(name: str, did: str = "none") -> None:
+    if _muted:
+        return
     try:
         source = _source() or "mic"
     except Exception:

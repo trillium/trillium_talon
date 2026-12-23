@@ -74,3 +74,11 @@ def test_non_pi_always_plain_enter(cf, monkeypatch):
     _focus(monkeypatch, "zsh")
     cf._submit()
     assert cf.keys == ["enter"]
+
+
+def test_pondering_sounds_are_counted_by_what_they_did(cf, monkeypatch, counted_sounds):
+    # Intent (the ask): count sound interactions and what each did.
+    monkeypatch.setattr(cf, "_submit_and_exit", lambda: None)
+    cf.PonderingNoiseActions.noise_tongue_click()
+    cf.PonderingNoiseActions.noise_cmere()
+    assert counted_sounds() == [("tongue-click", "finish"), ("kitty-cmere", "none")]
