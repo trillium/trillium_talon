@@ -183,6 +183,42 @@ def test_work_main_already_carries_is_saved_then_the_checkout_moves_to_main(
     assert show(world, rescue, ".beads.gate.lock") == b""
 
 
+def test_files_already_identical_to_mains_stay_untouched_through_the_move(
+    world, capsys
+):
+    """Bug fixed: files tried live before they were merged, then landed on main unchanged, made git refuse the switch
+    ("untracked working tree files would be overwritten by checkout") after another file had already taken main's
+    version."""
+    live = world["live"]
+    tried_live = {
+        "trillium/screen_record/screen_record.talon": "screen record start: user.screen_record_start()\n",
+        "core/keys/keys.talon": KEYS_TALON_NEW,
+    }
+    for path, data in tried_live.items():
+        write(live, path, data)
+    write(live, "core/keys/keys.py", KEYS_PY_LOCAL)
+    before = {path: (live / path).stat() for path in tried_live}
+    land_on_main(
+        world,
+        "land what was tried live",
+        {**tried_live, "core/keys/keys.py": KEYS_PY_MAIN},
+    )
+
+    code, summary = sync_live(world, capsys)
+
+    assert code == 0, summary
+    assert run(live, "rev-parse", "HEAD") == run(world["origin"], "rev-parse", "main")
+    assert run(live, "status", "--porcelain", "--untracked-files=all") == ""
+    for path, data in tried_live.items():
+        now = (live / path).stat()
+        assert (live / path).read_text() == data
+        # Git replaces a file it writes, which Talon would hot-reload.
+        assert (now.st_ino, now.st_mtime_ns) == (
+            before[path].st_ino,
+            before[path].st_mtime_ns,
+        )
+
+
 def test_work_main_lacks_is_saved_and_the_checkout_is_left_as_it_was(world, capsys):
     live = world["live"]
     head = run(live, "rev-parse", "HEAD")
