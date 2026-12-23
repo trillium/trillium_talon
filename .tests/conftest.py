@@ -6,6 +6,7 @@ These fixtures provide common test setup patterns for:
 - Settings management
 - Screen/window geometry
 - Parrot noise simulation
+- Stand-in tools that run a Python body as a child process
 
 The session hooks at the bottom keep the checkout as the run found it: settings
 files that community modules write on import go to a temporary folder, and a run
@@ -17,8 +18,10 @@ Usage in tests:
         # ... test code ...
 """
 
+import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -174,6 +177,34 @@ def parrot_system():
     from talon.experimental.parrot import ParrotSystem
 
     return ParrotSystem()
+
+
+@pytest.fixture
+def python_tool():
+    """Make an executable at `path` that runs the Python source `body` with this
+    test's own interpreter, passing on its arguments and stdin.
+
+    The file is a /bin/sh launcher, never a `#!<sys.executable>` line: the kernel ends a
+    shebang's interpreter path at its first space, so an interpreter under a folder such
+    as macOS's "Application Support" cannot start the script (macOS answers EACCES).
+    The launcher's `exec` makes the Python body the launched process itself, so a
+    runner's kill reaches it and leaves no orphan.
+
+    Usage:
+        def test_runner(tmp_path, python_tool):
+            tool = python_tool(tmp_path / "fake-tool", "print('{}')")
+    """
+
+    def make(path, body):
+        source = path.with_name(path.name + ".py")
+        source.write_text(body)
+        path.write_text(
+            f'#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(source))} "$@"\n'
+        )
+        path.chmod(0o755)
+        return str(path)
+
+    return make
 
 
 _STATUS_BEFORE = pytest.StashKey[frozenset[str] | None]()
