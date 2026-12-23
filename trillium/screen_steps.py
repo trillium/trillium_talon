@@ -41,10 +41,8 @@ def _poll() -> None:
     if proc.returncode != 0:
         err = (proc.stderr.read() if proc.stderr else "").strip()
         print(f"[screen_steps] herdr agent prompt {agent} failed: {err}")
-        app.notify(
-            f"Screen steps: no herdr agent named '{agent}'. "
-            "Name the MacBook's agent with `herdr agent rename`."
-        )
+        hint = "Name the MacBook's agent with `herdr agent rename`."
+        app.notify(f"Screen steps: no herdr agent named '{agent}'. {hint}")
 
 
 @mod.action_class

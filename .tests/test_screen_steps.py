@@ -18,11 +18,12 @@ def herdr(monkeypatch, tmp_path, python_tool, talon_cron, talon_settings):
     status.write_text("0")
     tool = python_tool(
         tmp_path / "herdr",
-        "import json, sys\n"
-        f"json.dump(sys.argv[1:], open({str(log)!r}, 'w'))\n"
-        f"code = int(open({str(status)!r}).read())\n"
-        "sys.stderr.write('no such agent' if code else '')\n"
-        "sys.exit(code)\n",
+        f"""import json, sys
+json.dump(sys.argv[1:], open({str(log)!r}, 'w'))
+code = int(open({str(status)!r}).read())
+sys.stderr.write('no such agent' if code else '')
+sys.exit(code)
+""",
     )
     talon_settings.set("user.screen_steps_agent", "macbook-agent")
     monkeypatch.setattr(screen_steps, "HERDR", tool)
@@ -43,10 +44,17 @@ def test_command_prompts_the_named_agent_with_screen_steps(herdr, talon_cron):
     log, _ = herdr
     screen_steps.Actions.screen_steps_start()
     run_to_end(talon_cron)
-    assert json.loads(log.read_text()) == ["agent", "prompt", "macbook-agent", "screen steps"]
+    assert json.loads(log.read_text()) == [
+        "agent",
+        "prompt",
+        "macbook-agent",
+        "screen steps",
+    ]
 
 
-def test_missing_agent_notifies_instead_of_failing_silently(herdr, talon_cron, monkeypatch):
+def test_missing_agent_notifies_instead_of_failing_silently(
+    herdr, talon_cron, monkeypatch
+):
     _, status = herdr
     status.write_text("1")
     shown = []
