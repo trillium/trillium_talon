@@ -1,4 +1,4 @@
-"""Talon side of parrot clips: settings, 'parrot missed [<sound>]', kill switch."""
+"""Talon side of parrot clips: settings, 'parrot missed [<sound>]', 'parrot practice <sound>', kill switch."""
 
 import contextlib
 import logging
@@ -75,12 +75,12 @@ mod.setting(
     "parrot_clips_teach_seconds",
     type=float,
     default=60.0,
-    desc="How long 'parrot teach new' keeps every sound as one batch",
+    desc="How long 'parrot teach new' and 'parrot practice' keep every sound as one batch",
 )
 
 mod.tag(
     "parrot_practicing",
-    desc="A 'parrot teach new' batch is open: sounds are recorded but run no action",
+    desc="A 'parrot teach new' or 'parrot practice' batch is open: sounds are recorded but run no action",
 )
 
 mod.list(
@@ -101,6 +101,10 @@ SOUNDS = {
 }
 ctx.lists["user.parrot_missed_sound"] = SOUNDS
 
+SPOKEN = {label: name for name, label in reversed(SOUNDS.items())}
+REPORT_GRACE_S = 2.5  # an event opened just before the time limit can run 2 s past it
+
+_practice_report = [None]  # (batch, cron job) of the running practice batch
 _runtime_off = [False]  # voice kill switch, on top of the setting
 _sample_rate = [16000]
 
@@ -228,6 +232,23 @@ def start(sample_rate: int) -> None:
         logging.exception("[parrot_clips] could not defer configure")
 
 
+def _report_practice(batch: str, sound: str) -> None:
+    count = service.practice_counts.get(batch, 0)
+    noun = "clip" if count == 1 else "clips"
+    actions.user.notify(f"practice: kept {count} {SPOKEN.get(sound, sound)} {noun}", 1)
+
+
+def _schedule_report(batch: str, sound: str, seconds: float) -> None:
+    job = cron.after(f"{int(seconds * 1000)}ms", lambda: _report_practice(batch, sound))
+    _practice_report[0] = (batch, job)
+
+
+def _cancel_report(batch: str) -> None:
+    if _practice_report[0] and _practice_report[0][0] == batch:
+        cron.cancel(_practice_report[0][1])
+        _practice_report[0] = None
+
+
 @mod.action_class
 class Actions:
     def parrot_missed(sound: str = ""):
@@ -272,6 +293,52 @@ class Actions:
         _only_record_sounds(service.teach_seconds)
         seconds = int(_get("user.parrot_clips_teach_seconds"))
         actions.user.notify(f"teaching: make the new sound for {seconds} s", 1)
+
+    def parrot_practice(sound: str):
+        """Keep every sound made in the next minute as labeled clips of one sound"""
+        ensure_configured()
+        batch = service.start_practice(sound)
+        if batch is None:
+            actions.user.notify("parrot clips are off", 1)
+            return
+        seconds = service.teach_seconds
+        _only_record_sounds(seconds)
+        _schedule_report(batch, sound, seconds + REPORT_GRACE_S)
+        actions.user.notify(
+            f"practice: make the {SPOKEN.get(sound, sound)} sound for {int(seconds)} s",
+            1,
+        )
+
+    def parrot_practice_stop():
+        """End the running practice batch early and show its count"""
+        stopped = service.stop_practice()
+        if stopped is None:
+            actions.user.notify("no practice running", 1)
+            return
+        _give_sounds_back()
+        _cancel_report(stopped[0])
+        _schedule_report(*stopped, 0.5)  # after the worker saves what is queued
+
+    def parrot_practice_discard():
+        """Mark the last practice batch as not to be used for training"""
+        ensure_configured()
+        if not service.enabled:
+            actions.user.notify("parrot clips are off", 1)
+            return
+        if service.last_practice is None:
+            actions.user.notify("no practice batch to discard", 1)
+            return
+        # Only a practice batch still running gives the sounds back, even if the discard then
+        # fails; a later "parrot teach new" batch keeps them.
+        if service.stop_practice() is not None:
+            _give_sounds_back()
+        discarded = service.discard_practice()
+        if discarded is None:
+            actions.user.notify("discard did not go through, say it again", 1)
+            return
+        batch, sound = discarded
+        _cancel_report(batch)
+        actions.user.notify(f"discarded the {SPOKEN.get(sound, sound)} practice", 1)
 
     def parrot_clips_on():
         """Turn parrot clip capture on"""

@@ -27,6 +27,17 @@ Tests: `.tests/test_parrot_clips.py`, `.tests/test_parrot_clips_send.py`.
   clears 2 s after the minute, when a sound begun inside it can no longer fire, or with clips off. A new file with
   `parrot(...)` lines needs `and not tag: user.parrot_practicing` too. Talon's built-in pop noise is not a parrot pattern and
   is not switched off.
+- **`parrot practice <sound>`** (the same names as `parrot missed`) is a teach batch with the label known: every sound event
+  in the next `user.parrot_clips_teach_seconds` is kept with `kind: "practice"`, `intended` set to the sound and a `batch`
+  id, under `practice/<batch>/`. While the batch is open the sounds run none of their actions (no repeat, no pondering): the tag
+  `user.parrot_practicing` switches off `parrot.talon` and the two `repeater_sleep*.talon` files, and detection goes on, so
+  clips still record what fired. The tag clears on stop, discard or clips off, and otherwise 2 s after the time limit,
+  just before the count. Whichever of "parrot teach new" and "parrot practice" was said last decides when it clears.
+  An event where `suppress_clicks` fired (talking) stays an ordinary clip. The count is shown
+  when the time is up. **`parrot practice stop`** ends it early; the sound events of the spoken "stop" itself are kept in the
+  batch if they were already saved and `suppress_clicks` did not fire on them. **`parrot practice discard`** marks every clip
+  of the last batch `discarded: true`, stops unsent ones from going, and tells the trainer. It only knows batches started
+  since Talon last loaded the clip keeper.
 - `parrot clips off` / `parrot clips on`, or `user.parrot_clips_enabled`, is the kill switch. Off frees the ring.
 
 ## Store: `~/.talon/parrot_clips/` (`user.parrot_clips_dir`)
@@ -37,12 +48,15 @@ unlabeled/<id>.wav        'parrot missed' with no sound, to name later
 _auto/<id>.wav            trimmed segment of automatic event clips (not yet labeled)
 _source/<folder>/<id>.wav untouched source window (re-trim from this)
 _meta/<id>.json           sidecar
+_outbox/<id>.json         records waiting to go without audio (see below)
+_fired_audio.json         today's count of fired clips sent with audio, per pattern
 ```
 
 Sidecar fields: `source_wav, segment_wav, start_ms, end_ms` (relative to the source: from the sound event for a `parrot missed` clip that overlaps one, else the loudest energy onset/offset),
 `candidates` (all segments, loudest first), `segment_from` (`event` | `energy`), `confirmed` (false until a review step adjusts start/end), `label`, `intended`,
 `intended_but_missed`, `detected_label`, `probabilities` (top 3), `power`, `fired` (patterns), `suppressed`
-(`{pattern: throttled | waiting_detect_after}`), `linked_clip`, `timestamp`, `sample_rate`, `kind` (`auto` | `missed` | `teach`), `batch`, `near_miss`, `false_fire`, `upload`, `sent_at`.
+(`{pattern: throttled | waiting_detect_after}`), `linked_clip`, `timestamp`, `sample_rate`, `kind` (`auto` | `missed` | `teach` | `practice`), `batch`, `near_miss`, `false_fire`, `upload`, `sent_at`,
+and when they apply `sidecar_only`, `discarded`.
 `parrot missed` also marks the auto clip it overlaps (`intended`, `intended_but_missed`) and copies its model view.
 Scoring those flags and a trim/review tool are out of scope.
 
@@ -51,12 +65,13 @@ Scoring those flags and a trim/review tool are out of scope.
 A **near-miss** is an automatic clip where nothing fired and a command sound (not `silence`/`background_noise*`) is in the
 top 3 at 0.2 or more, or the top label is a command sound and a trigger was held back. A trigger in `suppressed` alone
 does not count: Talon lists every throttled trigger while you talk. Near-misses (`near_miss: true`), named clips, false
-fires are pruned after plain automatic clips, and named clips (`parrot missed`, teach, intended, false fire) after near-misses,
+fires are pruned after plain automatic clips, and named clips (`parrot missed`, teach, practice, intended, false fire) after near-misses,
 so they outlive plain clips past the count and size caps (the age cap still applies). Unsent samples are plain clips.
 
 `parrot_clips_send.py` runs one background thread (never the audio callback) that POSTs JSON `{sidecar, window_wav}` to
 `<user.parrot_clips_trainer_url>/inbox`. **Empty URL (the default) means nothing leaves this Mac.** It sends, tagged by
-`upload` in the sidecar: `missed`, `near_miss`, `teach`, and `sample`, a deterministic share
+`upload` in the sidecar: `missed`, `near_miss`, `fired` (a command pattern fired; `suppress_clicks` alone does not count),
+`teach`, `practice`, and `sample`, a deterministic share
 (`user.parrot_clips_send_auto_sample`, default 0.1; 0 = none) of automatic clips where nothing fired, the trainer's
 everyday negatives. A clip flagged by `parrot wrong` goes with `false_fire` under id `<id>-wrong`, because the trainer
 keeps the first upload of an id. A bearer token is read from `user.parrot_clips_trainer_token_file`
@@ -64,6 +79,15 @@ keeps the first upload of an id. A bearer token is read from `user.parrot_clips_
 sent oldest first, before newer ones; unreachable or 5xx waits 30 s, 2 min, then 5 min; 401, 403 and 404 (token or device not set up) wait the same way; only 400 and 413 mark that one upload
 `rejected_plain`/`rejected_wrong` and are not retried. Sent clips get `sent_at` (`sent_wrong_at`). The sidecar sent leaves
 out `upload`, `sent_*`, `rejected_*` and the local wav paths.
+
+### Records without audio
+
+A `fired` clip carries its audio for the first 30 clips of each pattern per day. Past that only the sidecar goes, marked
+`sidecar_only: true`, so the trainer's count of fires stays exact; the audio stays on this Mac. A discarded practice batch
+goes as one record `{id: "<batch>-discard", kind: "discard", batch, intended, timestamp, power: 0, probabilities: [],
+fired: []}`. Both are POSTed to `/inbox` as `{sidecar}` with no `window_wav`, and only to a trainer whose `GET /health`
+answers `"sidecar_only": true`. Until then they wait in `_outbox/`, which the clip count and size caps do not touch; a
+record older than `parrot_clips_max_age_days` is dropped. A trainer without the answer is asked again after 10 minutes.
 
 ## Not degrading Talon
 
