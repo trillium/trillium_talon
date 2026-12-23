@@ -22,6 +22,9 @@ ctx.matches = "os: linux"
 WEZTERM_CLASS = "org.wezfurlong.wezterm"
 _LINUX = app.platform == "linux"
 
+# spoken form -> normalised tab label it should focus (tab must exist)
+SPOKEN_ALIASES = {"alter": "altar"}
+
 
 def _norm(label):
     return herdr_tabs._norm(label)
@@ -181,11 +184,18 @@ def _build_names():
         names[key] = label
     for key, label in herdr_tabs.unique_labels_all(merged).items():
         names.setdefault(key, label)
-    return {
+    out = {
         label: label
         for key, label in names.items()
         if key not in blocked and not recall_state.is_forbidden(key)
     }
+    # Extra spoken forms for a tab that already exists (the speech engine hears
+    # "alter" as often as "altar"): spoken -> label of an existing tab.
+    for spoken, target in SPOKEN_ALIASES.items():
+        label = names.get(target)
+        if label and target not in blocked and spoken not in out:
+            out[spoken] = label
+    return out
 
 
 def _apply_names():
@@ -240,3 +250,4 @@ class UserActions:
 if _LINUX:
     cron.interval("3s", _apply_names)
     cron.after("3s", _apply_names)
+    cron.interval("60s", herdr_tabs.refresh_hosts)

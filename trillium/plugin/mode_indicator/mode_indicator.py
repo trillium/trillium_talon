@@ -3,8 +3,9 @@ try:
 except ImportError:  # test stubs / older Talon: fall back to talon.skia.Path
     _skia_raw = None
 import contextlib
+import sys
 
-from talon import Module, app, registry, settings, skia, ui
+from talon import Module, app, cron, registry, settings, skia, ui
 from talon.canvas import Canvas
 from talon.screen import Screen
 from talon.skia.canvas import Canvas as SkiaCanvas
@@ -164,6 +165,20 @@ setting_paths = {
     "user.mode_indicator_text_y",
     "user.mode_indicator_stream_panel_left_x",
 }
+
+
+_LINUX = app.platform == "linux"
+_RODE_MODULE = __name__.rpartition(".")[0] + ".rode_battery_linux"
+
+
+def _mic_label(mic: str) -> str:
+    """The circle's two letters: RØ for a RØDE mic on Linux, else the name's first two."""
+    if not mic:
+        return ""
+    low = mic.lower()
+    if _LINUX and ("wireless go" in low or "rode" in low or "rød" in low):
+        return "RØ"
+    return mic[:2]
 
 
 def get_mode_color() -> str:
@@ -390,6 +405,23 @@ def _draw_indicator(c: SkiaCanvas, rect: Rect):
     if opp_display:
         c.draw_text(opp_display, text_col1_x, text_y_bottom)
 
+    # --- RØDE battery ticks between the mic circle and the CPU graph (Linux only) ---
+    # Read from sys.modules, not imported: editing rode_battery_linux.py then reloads
+    # only that file instead of cascading into a reload of this one.
+    rode = sys.modules.get(_RODE_MODULE) if _LINUX else None
+    if rode is not None:
+        try:
+            tick_x = circle_center_x + radius + 3
+            rode.draw_ticks(
+                c,
+                tick_x,
+                graph_start_x - 3 - tick_x,
+                rect.top + 6,
+                rect.top + bar_height - 6,
+            )
+        except Exception as e:
+            print(f"[rode_battery_linux] draw failed: {e}")
+
     # --- Draw system monitor bar graph (CPU bars + memory line) ---
     draw_graph(
         c,
@@ -455,7 +487,7 @@ def _draw_indicator(c: SkiaCanvas, rect: Rect):
         c.paint.style = c.paint.Style.FILL
         c.paint.color = text_color
         mic = _state["microphone"]
-        text = mic[:2] if mic else ""
+        text = _mic_label(mic)
         text_rect = c.paint.measure_text(text)[1]
         c.draw_text(
             text,
@@ -506,10 +538,24 @@ def on_update_settings(updated_settings: set[str]):
         rebuild_indicator()
 
 
+_started = False
+
+
 def on_ready():
+    global _started
+    if _started:
+        return
+    _started = True
     mode_indicator_state.add_listener(on_state_change)
+    # The state module notifies only on a change, so after a reload (or when it started
+    # first) the mode and microphone would stay blank until the next one.
+    on_state_change(mode_indicator_state.snapshot())
     registry.register("update_settings", on_update_settings)
     ui.register("screen_change", lambda _: rebuild_indicator())
 
 
 app.register("ready", on_ready)
+if _LINUX:
+    # The Linux build was seen leaving this module unstarted after a hot reload ("ready"
+    # did not run again); the macOS build runs a late "ready" registration at once.
+    cron.after("2s", on_ready)

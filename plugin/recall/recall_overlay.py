@@ -49,3 +49,6 @@ def hide_any():
     hide_status()
     hide_help()
     hide_prompt()
+    from .recall_list2 import hide_list2
+
+    hide_list2()

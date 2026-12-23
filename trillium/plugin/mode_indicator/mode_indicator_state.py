@@ -333,7 +333,14 @@ def start_worker():
     _worker.start()
 
 
+_started = False
+
+
 def on_ready():
+    global _started
+    if _started:
+        return
+    _started = True
     # Flush initial state (with computed values)
     _flush()
     _notify()
@@ -344,6 +351,10 @@ def on_ready():
 
 
 app.register("ready", on_ready)
+if app.platform == "linux":
+    # The Linux build was seen leaving this module unstarted after a hot reload ("ready"
+    # did not run again); the macOS build runs a late "ready" registration at once.
+    cron.after("2s", on_ready)
 
 
 @mod.action_class
