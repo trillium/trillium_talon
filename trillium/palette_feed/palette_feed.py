@@ -21,9 +21,27 @@ from talon import Module, actions, app, cron, registry, scope, settings, speech_
 from . import auth, options, server
 from .api import Config, PaletteApi
 from .auth import find_repo_root
+from .denylist import denied_by
 from .dispatch import run_scheduled
 from .limits import RateLimiter
-from .serialize import RawImpl, impl_to_raw, serialize_commands, serialize_state
+from .remote import (
+    ContextInfo,
+    RemoteCommand,
+    RepeaterDenied,
+    RepeaterUnavailable,
+    app_context_paths,
+    build_groups,
+    is_app_key,
+    remote_payload,
+)
+from .serialize import (
+    RawImpl,
+    command_id,
+    impl_to_raw,
+    pick_winner,
+    serialize_commands,
+    serialize_state,
+)
 from .simparse import NoMatch
 
 mod = Module()
@@ -83,6 +101,33 @@ def _merged_list(name: str) -> dict:
     return merged
 
 
+def _context_info(ctx) -> ContextInfo:
+    match = getattr(ctx, "_match", None)
+    walk = getattr(match, "walk", None)
+    # `walk()` yields the leaf matches outside any NOT, so a context that says
+    # `not app: x` is not taken for app x's own.
+    leaves = list(walk()) if callable(walk) else []
+    return ContextInfo(
+        path=str(getattr(ctx, "path", "")),
+        names_app=any(is_app_key(str(getattr(leaf, "key", ""))) for leaf in leaves),
+        requires_tags=frozenset(
+            str(getattr(leaf, "value", ""))
+            for leaf in leaves
+            if getattr(leaf, "key", None) == "tag"
+        ),
+        sets_tags=frozenset(getattr(ctx, "tags", None) or ()),
+    )
+
+
+def _repeater_status() -> dict:
+    try:
+        return actions.user.repeater_status()
+    except Exception as exc:
+        # Talon names a missing action in its own exception type, which it does not
+        # export; any failure here means this host has no repeater to drive.
+        raise RepeaterUnavailable() from exc
+
+
 class TalonBackend:
     def commands(self) -> dict:
         sizes: dict = {}
@@ -127,6 +172,59 @@ class TalonBackend:
             lambda job: cron.after("0ms", job),
             lambda: actions.mimic(phrase),
             EXECUTE_TIMEOUT_S,
+        )
+
+    def remote(self) -> dict:
+        # Asleep, the few `mode: all` commands still active are not the app's commands,
+        # and a phrase can match a sleep-mode rule instead (repeater/sleep_clear_commands).
+        if "command" not in self.modes():
+            winners = []
+        else:
+            winners = [pick_winner(group) for group in _group_active_commands()]
+        commands = [
+            RemoteCommand(
+                id=command_id(w.context, w.lineno, w.trigger),
+                rule=w.trigger,
+                context=w.context,
+                lineno=w.lineno,
+                code=w.code,
+            )
+            for w in winners
+        ]
+        infos = [_context_info(ctx) for ctx in registry.active_contexts()]
+        groups = build_groups(
+            commands,
+            app_context_paths(infos),
+            {info.path for info in infos if info.names_app},
+            denied_by,
+        )
+        try:
+            status = _repeater_status()
+        except RepeaterUnavailable:
+            status = None
+        return remote_payload(scope.get("app") or {}, groups, status)
+
+    def repeater(self, do: str) -> str:
+        """Run the repeater's repeat or reverse on Talon's main thread; returns its label.
+
+        The denylist is checked inside the same job that runs it, against what the
+        repeater would act on at that moment, so a voice command spoken between a check
+        and the run cannot slip a blocked command through.
+        """
+
+        def job() -> str:
+            status = _repeater_status()[do]
+            blocked = next((rule for rule in status["rules"] if denied_by(rule)), None)
+            if blocked is not None:
+                raise RepeaterDenied(blocked)
+            if do == "repeat":
+                actions.user.repeater_repeat_last()
+            else:
+                actions.user.repeater_reverse_last()
+            return status["label"]
+
+        return run_scheduled(
+            lambda scheduled: cron.after("0ms", scheduled), job, EXECUTE_TIMEOUT_S
         )
 
 

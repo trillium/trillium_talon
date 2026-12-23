@@ -12,6 +12,11 @@ from trillium.palette_feed import server
 from trillium.palette_feed.api import Config, PaletteApi
 from trillium.palette_feed.dispatch import DispatchTimeout
 from trillium.palette_feed.limits import RateLimiter
+from trillium.palette_feed.remote import (
+    RepeaterDenied,
+    RepeaterUnavailable,
+    remote_payload,
+)
 from trillium.palette_feed.serialize import RawImpl, serialize_commands
 from trillium.palette_feed.simparse import NoMatch
 
@@ -35,9 +40,46 @@ SIM_BY_PHRASE = {
 }
 
 
+def _remote_for(app, title, labels, repeat):
+    group = {
+        "title": title,
+        "context": f"user.{title.replace(' ', '_')}.talon",
+        "own": True,
+        "buttons": [
+            {"label": label, "phrase": label, "id": f"id{n}", "rule": label}
+            for n, label in enumerate(labels)
+        ],
+    }
+    return remote_payload(
+        app,
+        [group],
+        {
+            "repeat": {"label": repeat, "rules": [repeat]},
+            "reverse": {"label": "", "rules": []},
+        },
+    )
+
+
+INFINITARY_REMOTE = _remote_for(
+    {"name": "Infinitary", "bundle": "com.getinfinitary.infinitary"},
+    "infinitary actions",
+    ["card next", "card previous", "pane next"],
+    "card next",
+)
+CHROME_REMOTE = _remote_for(
+    {"name": "Google Chrome", "bundle": "com.google.Chrome"},
+    "chrome",
+    ["profile switch", "tab search"],
+    "tab search",
+)
+
+
 class FakeBackend:
     def __init__(self):
         self.executed = []
+        self.repeated = []
+        self.repeater_error = None
+        self.remote_body = INFINITARY_REMOTE
         self.mode_set = {"all", "command"}
         self.execute_error = None
         self.engine = True
@@ -75,6 +117,15 @@ class FakeBackend:
             raise self.execute_error
         self.executed.append(phrase)
 
+    def remote(self):
+        return self.remote_body
+
+    def repeater(self, do):
+        if self.repeater_error:
+            raise self.repeater_error
+        self.repeated.append(do)
+        return self.remote_body["repeater"][do]
+
     def id_of(self, rule):
         return next(c["id"] for c in self._commands["commands"] if c["rule"] == rule)
 
@@ -91,14 +142,18 @@ def api(backend):
     )
 
 
-def post(api, payload, query="", headers=AUTH, raw=None, length=None):
+def post(api, payload, query="", headers=AUTH, raw=None, length=None, path="/execute"):
     body = raw if raw is not None else json.dumps(payload).encode()
     hdrs = {
         "Content-Type": "application/json",
         **headers,
         "Content-Length": str(len(body) if length is None else length),
     }
-    return api.handle("POST", "/execute" + query, hdrs, io.BytesIO(body))
+    return api.handle("POST", path + query, hdrs, io.BytesIO(body))
+
+
+def post_repeater(api, do, query="", headers=AUTH, raw=None):
+    return post(api, {"do": do}, query, headers, raw, path="/repeater")
 
 
 class TestAuthGate:
@@ -719,3 +774,125 @@ class TestOriginCheck:
         for _ in range(3):
             assert post(api, {"phrase": "playback now"}, headers=hdrs).status == 403
         assert post(api, {"phrase": "playback now"}, headers=JSON).status == 200
+
+
+class TestRemote:
+    """`GET /remote`: the remote view's buttons, which change with the app in front."""
+
+    def test_serves_the_buttons_for_the_app_in_front(self, api):
+        resp = api.handle("GET", "/remote", AUTH)
+        assert resp.status == 200
+        assert resp.body["app"]["name"] == "Infinitary"
+        assert [b["label"] for b in resp.body["groups"][0]["buttons"]] == [
+            "card next",
+            "card previous",
+            "pane next",
+        ]
+        assert resp.body["repeater"] == {"repeat": "card next", "reverse": ""}
+
+    def test_an_unchanged_remote_is_304_and_a_new_app_is_200(self, api, backend):
+        rev = api.handle("GET", "/remote", AUTH).body["rev"]
+        assert api.handle("GET", f"/remote?rev={rev}", AUTH).status == 304
+        backend.remote_body = CHROME_REMOTE
+        resp = api.handle("GET", f"/remote?rev={rev}", AUTH)
+        assert resp.status == 200 and resp.body["app"]["name"] == "Google Chrome"
+
+    def test_a_new_last_command_is_a_new_rev(self):
+        """The Repeat button's label follows the last command, so it must redraw."""
+        assert (
+            INFINITARY_REMOTE["rev"]
+            != _remote_for(
+                {"name": "Infinitary", "bundle": "com.getinfinitary.infinitary"},
+                "infinitary actions",
+                ["card next", "card previous", "pane next"],
+                "pane next",
+            )["rev"]
+        )
+
+    def test_open_reads_serves_it_without_the_token(self, backend):
+        api = PaletteApi(TOKEN, backend, RateLimiter(100, 1.0), Config(open_reads=True))
+        assert api.handle("GET", "/remote", {}).status == 200
+
+    def test_private_reads_need_the_token(self, api):
+        assert api.handle("GET", "/remote", {}).status == 401
+
+
+class TestRepeater:
+    """`POST /repeater`: the remote's Repeat last and Reverse, through the repeater."""
+
+    def test_repeat_runs_the_repeater_and_says_what_it_repeated(self, api, backend):
+        resp = post_repeater(api, "repeat")
+        assert resp.status == 200
+        assert resp.body == {"ok": True, "did": "repeat", "label": "card next"}
+        assert backend.repeated == ["repeat"]
+
+    def test_reverse_runs_the_repeater(self, api, backend):
+        assert post_repeater(api, "reverse").status == 200
+        assert backend.repeated == ["reverse"]
+
+    @pytest.mark.parametrize("raw", [b'{"do": "undo"}', b'{"do": null}', b"[]", b"{x"])
+    def test_anything_but_repeat_or_reverse_is_400(self, api, backend, raw):
+        assert post_repeater(api, None, raw=raw).status == 400
+        assert backend.repeated == []
+
+    def test_requires_command_mode_unless_forced(self, api, backend):
+        backend.mode_set = {"all", "sleep"}
+        assert post_repeater(api, "repeat").status == 423
+        assert backend.repeated == []
+        assert post_repeater(api, "repeat", "?force=1").status == 200
+
+    def test_a_denied_command_is_403(self, api, backend):
+        backend.repeater_error = RepeaterDenied("\\bsudo\\b")
+        resp = post_repeater(api, "repeat")
+        assert resp.status == 403 and resp.body["error"] == "denied"
+
+    def test_a_host_without_the_repeater_is_503_with_a_hint(self, api, backend):
+        backend.repeater_error = RepeaterUnavailable()
+        resp = post_repeater(api, "reverse")
+        assert resp.status == 503 and resp.body["error"] == "repeater_unavailable"
+        assert "repeater" in resp.body["hint"]
+
+    def test_a_timeout_is_504_and_may_still_run(self, api, backend):
+        backend.repeater_error = DispatchTimeout()
+        resp = post_repeater(api, "repeat")
+        assert resp.status == 504 and resp.body["may_still_run"] is True
+
+    @pytest.mark.parametrize(
+        "open_reads, open_execute, expected",
+        [
+            (False, False, 401),
+            (True, False, 401),
+            (False, True, 200),
+            (True, True, 200),
+        ],
+    )
+    def test_it_is_gated_like_execute(
+        self, backend, open_reads, open_execute, expected
+    ):
+        """It runs commands, so open reads alone never open it."""
+        api = PaletteApi(
+            TOKEN,
+            backend,
+            RateLimiter(100, 1.0),
+            Config(open_reads=open_reads, open_execute=open_execute),
+        )
+        assert post_repeater(api, "repeat", headers={}).status == expected
+        assert backend.repeated == (["repeat"] if expected == 200 else [])
+
+    def test_a_foreign_origin_is_refused(self, backend):
+        api = PaletteApi(
+            None,
+            backend,
+            RateLimiter(100, 1.0),
+            Config(open_execute=True, bind_host="100.64.0.7"),
+        )
+        hdrs = {**JSON, "Host": "100.64.0.7:7399", "Origin": "https://evil.example"}
+        resp = post_repeater(api, "repeat", headers=hdrs)
+        assert resp.status == 403 and resp.body["error"] == "origin_not_allowed"
+        assert backend.repeated == []
+
+    def test_it_shares_the_execute_rate_limit(self, backend):
+        api = PaletteApi(None, backend, RateLimiter(1, 60.0), Config(open_execute=True))
+        assert post(api, {"phrase": "playback now"}, headers={}).status == 200
+        assert post_repeater(api, "repeat", headers={}).status == 429
+        assert backend.repeated == []

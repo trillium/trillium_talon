@@ -18,11 +18,15 @@
             media="(prefers-color-scheme: dark)"
         />
         <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-title" content="Talon" />
         <meta name="robots" content="noindex" />
         <meta name="referrer" content="no-referrer" />
         <title>Palette</title>
         <link rel="icon" href="data:," />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="manifest" href="/manifest.webmanifest" />
         <style>
             :root {
                 --bg: #f6f7f9;
@@ -80,7 +84,8 @@
             #app {
                 max-width: 460px;
                 margin: 0 auto;
-                padding-bottom: 28px;
+                /* clears the fixed Repeat last / Reverse bar */
+                padding-bottom: calc(116px + env(safe-area-inset-bottom));
             }
 
             /* sticky top: state header + search */
@@ -361,7 +366,7 @@
                 position: fixed;
                 left: 12px;
                 right: 12px;
-                bottom: 16px;
+                bottom: calc(108px + env(safe-area-inset-bottom));
                 max-width: 436px;
                 margin: 0 auto;
                 z-index: 20;
@@ -402,6 +407,127 @@
                 font-size: 12px;
                 color: var(--muted);
             }
+            [hidden] {
+                display: none !important;
+            }
+
+            /* view switch: Remote | Search */
+            #views {
+                display: flex;
+                gap: 6px;
+                margin-top: 8px;
+            }
+            #views button {
+                flex: 1;
+                min-height: 40px;
+            }
+            #views button[aria-selected="true"] {
+                background: var(--text);
+                color: var(--bg);
+                border-color: transparent;
+            }
+
+            /* remote view: the app's commands as big buttons */
+            #remote {
+                padding: 0 12px;
+            }
+            #remote-note {
+                margin: 10px 2px 0;
+                font-size: 14px;
+                color: var(--muted);
+            }
+            #remote h2 {
+                margin: 14px 2px 6px;
+                font-size: 13px;
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
+                color: var(--muted);
+            }
+            .pad {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+            .pad button {
+                min-height: 68px;
+                padding: 10px 8px;
+                font-size: 18px;
+                font-weight: 650;
+                line-height: 1.2;
+                border-radius: 14px;
+                background: var(--card);
+                overflow-wrap: anywhere;
+            }
+            #remote details > summary {
+                margin: 14px 2px 6px;
+                font-size: 13px;
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
+                color: var(--muted);
+                cursor: pointer;
+                min-height: 32px;
+                display: flex;
+                align-items: center;
+                list-style: none;
+            }
+            #remote details > summary::-webkit-details-marker {
+                display: none;
+            }
+            #remote details > summary::before {
+                content: "\25B8";
+                margin-right: 8px;
+                font-size: 15px;
+            }
+            #remote details[open] > summary::before {
+                content: "\25BE";
+            }
+            .pad button:active,
+            #repeatbar button:active {
+                filter: brightness(0.92);
+            }
+
+            /* always visible: Repeat last and Reverse */
+            #repeatbar {
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 10;
+                max-width: 460px;
+                margin: 0 auto;
+                display: flex;
+                gap: 10px;
+                padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+                background: var(--bg);
+                border-top: 1px solid var(--line);
+            }
+            #repeatbar button {
+                flex: 1;
+                min-width: 0;
+                min-height: 76px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 2px;
+                font-size: 19px;
+                font-weight: 700;
+                border-radius: 16px;
+            }
+            #repeat {
+                background: var(--accent);
+                color: var(--accent-ink);
+                border-color: transparent;
+            }
+            #repeatbar .sub {
+                max-width: 100%;
+                font-size: 13px;
+                font-weight: 500;
+                opacity: 0.85;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
         </style>
     </head>
     <body>
@@ -416,6 +542,25 @@
                         connecting to the palette feed&hellip;
                     </div>
                 </div>
+                <div id="views" role="tablist" aria-label="view">
+                    <button
+                        type="button"
+                        id="view-remote"
+                        role="tab"
+                        aria-selected="false"
+                    >
+                        Remote
+                    </button>
+                    <button
+                        type="button"
+                        id="view-search"
+                        role="tab"
+                        aria-selected="true"
+                    >
+                        Search
+                    </button>
+                </div>
+                <div id="searchtop">
                 <div id="searchrow">
                     <input
                         id="q"
@@ -434,8 +579,15 @@
                     <span id="count"></span
                     ><button type="button" id="refresh">Refresh</button>
                 </div>
+                </div>
             </div>
 
+            <div id="guide" aria-live="polite"></div>
+            <section id="remote" hidden aria-label="remote">
+                <p id="remote-note">loading buttons&hellip;</p>
+                <div id="remote-groups"></div>
+            </section>
+            <div id="searchview">
             <div id="intro" hidden>
                 <p>
                     <strong>Palette</strong> lists the voice commands active on
@@ -447,7 +599,6 @@
                 </p>
                 <button type="button" id="intro-dismiss">Got it</button>
             </div>
-            <div id="guide" aria-live="polite"></div>
             <div id="shortcuts"></div>
             <ul id="results"></ul>
 
@@ -455,8 +606,17 @@
                 Tap a command to run it on the Mac. Commands with a slot open a
                 small form first.
             </div>
+            </div>
         </div>
 
+        <div id="repeatbar">
+            <button type="button" id="repeat">
+                <span>Repeat last</span><span class="sub" id="repeat-sub"></span>
+            </button>
+            <button type="button" id="reverse">
+                <span>Reverse</span><span class="sub" id="reverse-sub"></span>
+            </button>
+        </div>
         <div id="toast" hidden></div>
 
         <script>
@@ -472,6 +632,12 @@
                 var MAX_RECENTS = 10;
                 var MAX_FAVORITES = 100;
                 var STATE_MS = 5000;
+                /* The remote follows the app in front, so it asks more often than the header. */
+                var REMOTE_MS = 2000;
+                /* A group a tag brings in that has more than this many buttons (Rango's 86 in
+     Chrome) starts folded, so it does not push the rest off the screen. The app's own
+     groups never fold: they are what the remote is for. */
+                var FOLD_AT = 24;
                 var DOCS = "docs/palette-feed.md";
 
                 /* ---------------- pure logic (no DOM, exercised by .tests/palette_page_check.mjs) */
@@ -775,6 +941,19 @@
                             action: { label: "Try again", kind: "retry" },
                         };
                     }
+                    if (err === "repeater_unavailable") {
+                        return {
+                            tone: "error",
+                            title: "Repeat and Reverse cannot run on " + host,
+                            steps: [
+                                payload &&
+                                typeof payload.hint === "string" &&
+                                payload.hint
+                                    ? payload.hint
+                                    : "The repeater is not loaded in this Mac's Talon.",
+                            ],
+                        };
+                    }
                     if (err === "unknown_command" || status === 404) {
                         return {
                             tone: "warn",
@@ -861,6 +1040,63 @@
                     };
                 }
 
+                function repeaterRequest(what, force) {
+                    return {
+                        url: "/repeater" + (force ? "?force=1" : ""),
+                        init: {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ do: what }),
+                            cache: "no-store",
+                        },
+                    };
+                }
+
+                /* "#remote" or "#search" wins; with neither, a home screen launch opens the
+     remote and a browser tab opens search, as it always did. */
+                function viewFor(hash, standalone) {
+                    var h = String(hash || "").replace(/^#/, "");
+                    if (h === "remote" || h === "search") return h;
+                    return standalone ? "remote" : "search";
+                }
+
+                function shouldFold(group) {
+                    return !group.own && group.buttons.length > FOLD_AT;
+                }
+
+                /* The heading of a folded group: its name and how many buttons it holds. */
+                function foldSummary(group) {
+                    var n = group.buttons.length;
+                    return group.title + " \u00b7 " + n + (n === 1 ? " button" : " buttons");
+                }
+
+                /* Why the remote shows no buttons, or null when it has some. */
+                function remoteNote(remote, modes) {
+                    if (!remote) return "loading buttons\u2026";
+                    if (remote.count > 0) return null;
+                    var app = (remote.app && remote.app.name) || "this app";
+                    if ((modes || []).indexOf("command") < 0)
+                        return (
+                            "Talon is not in command mode, so " +
+                            app +
+                            " has no active commands. Wake Talon to see its buttons."
+                        );
+                    return (
+                        "No buttons for " +
+                        app +
+                        ": none of its active commands runs without a typed value. Use Search."
+                    );
+                }
+
+                /* What a Repeat last or Reverse tap says once it ran. */
+                function repeaterResult(what, label) {
+                    if (!label)
+                        return what === "repeat"
+                            ? "Nothing to repeat yet"
+                            : "Nothing to reverse yet";
+                    return (what === "repeat" ? "Repeated: " : "Reversed: ") + label;
+                }
+
                 function stateLine(state) {
                     if (!state)
                         return {
@@ -900,6 +1136,14 @@
                     parseError: parseError,
                     fixGuide: fixGuide,
                     executeRequest: executeRequest,
+                    repeaterRequest: repeaterRequest,
+                    viewFor: viewFor,
+                    remoteNote: remoteNote,
+                    repeaterResult: repeaterResult,
+                    REMOTE_MS: REMOTE_MS,
+                    FOLD_AT: FOLD_AT,
+                    foldSummary: foldSummary,
+                    shouldFold: shouldFold,
                     stateLine: stateLine,
                     cleanRecents: cleanRecents,
                     pushRecent: pushRecent,
@@ -933,8 +1177,12 @@
                     rev: null,
                     openValues: {},
                     openPhrase: null,
+                    openRepeater: null,
                     lastState: null,
                     online: null,
+                    view: "search",
+                    remote: null,
+                    openFolds: {},
                 };
 
                 function toast(tone, title, steps) {
@@ -1197,7 +1445,9 @@
                         return;
                     }
                     if (kind === "retry" || kind === "force") {
-                        if (state.openPhrase != null) {
+                        if (state.openRepeater != null) {
+                            sendRepeater(state.openRepeater, kind === "force");
+                        } else if (state.openPhrase != null) {
                             sendPhrase(
                                 state.openPhrase.phrase,
                                 state.openPhrase.id,
@@ -1557,6 +1807,140 @@
                     form.appendChild(buttons);
                 }
 
+                /* ---------------- remote view */
+
+                function setView(view) {
+                    state.view = view;
+                    $("remote").hidden = view !== "remote";
+                    $("searchtop").hidden = view !== "search";
+                    $("searchview").hidden = view !== "search";
+                    $("view-remote").setAttribute(
+                        "aria-selected",
+                        view === "remote" ? "true" : "false",
+                    );
+                    $("view-search").setAttribute(
+                        "aria-selected",
+                        view === "search" ? "true" : "false",
+                    );
+                    if (location.hash !== "#" + view && history.replaceState)
+                        history.replaceState(null, "", "#" + view);
+                    // Search shows the Repeat and Reverse labels too, so both views load it.
+                    loadRemote();
+                }
+
+                function loadRemote() {
+                    if (document.hidden) return;
+                    var url =
+                        "/remote" +
+                        (state.remote && state.remote.rev
+                            ? "?rev=" + encodeURIComponent(state.remote.rev)
+                            : "");
+                    fetch(url, { cache: "no-store" })
+                        .then(function (r) {
+                            if (r.status === 304) return null;
+                            if (!r.ok) throw { status: r.status };
+                            return r.json();
+                        })
+                        .then(function (data) {
+                            if (!data) return;
+                            state.remote = data;
+                            renderRemote();
+                        })
+                        .catch(function (err) {
+                            if (state.remote === null)
+                                showGuide(
+                                    fixGuide(
+                                        err && err.status ? err.status : 0,
+                                        null,
+                                        { host: location.host },
+                                    ),
+                                );
+                        });
+                }
+
+                function renderRemote() {
+                    var remote = state.remote;
+                    var modes =
+                        state.lastState && state.lastState.modes
+                            ? state.lastState.modes
+                            : ["command"];
+                    var note = remoteNote(remote, modes);
+                    $("remote-note").hidden = note === null;
+                    $("remote-note").textContent = note || "";
+                    var box = $("remote-groups");
+                    box.textContent = "";
+                    var groups = (remote && remote.groups) || [];
+                    for (var g = 0; g < groups.length; g++) {
+                        var group = groups[g];
+                        var pad = el("div", "pad");
+                        for (var b = 0; b < group.buttons.length; b++)
+                            pad.appendChild(padButton(group.buttons[b]));
+                        if (shouldFold(group)) {
+                            box.appendChild(foldedGroup(group, pad));
+                        } else {
+                            box.appendChild(el("h2", null, group.title));
+                            box.appendChild(pad);
+                        }
+                    }
+                    var rep = remote && remote.repeater;
+                    $("repeat-sub").textContent = rep ? rep.repeat : "";
+                    $("reverse-sub").textContent = rep ? rep.reverse : "";
+                }
+
+                /* A redraw every few seconds must not close a fold the person opened. */
+                function foldedGroup(group, pad) {
+                    var fold = el("details");
+                    fold.appendChild(el("summary", null, foldSummary(group)));
+                    fold.appendChild(pad);
+                    fold.open = !!state.openFolds[group.context];
+                    fold.addEventListener("toggle", function () {
+                        state.openFolds[group.context] = fold.open;
+                    });
+                    return fold;
+                }
+
+                function padButton(button) {
+                    var btn = el("button", null, button.label);
+                    btn.type = "button";
+                    btn.title = button.rule;
+                    btn.addEventListener("click", function () {
+                        sendPhrase(button.phrase, button.id, false);
+                    });
+                    return btn;
+                }
+
+                function sendRepeater(what, force) {
+                    state.openRepeater = what;
+                    state.openPhrase = null;
+                    var req = repeaterRequest(what, force);
+                    fetch(req.url, req.init)
+                        .then(function (r) {
+                            return r.text().then(function (text) {
+                                if (r.ok) {
+                                    var data = parseError(text) || {};
+                                    state.openRepeater = null;
+                                    showGuide(null);
+                                    toast(
+                                        data.label ? "ok" : "warn",
+                                        repeaterResult(what, data.label),
+                                    );
+                                    loadRemote();
+                                    return null;
+                                }
+                                var guide = noteFailure(r.status, text, {
+                                    phrase: what === "repeat" ? "Repeat last" : "Reverse",
+                                    retryAfter: r.headers.get("Retry-After"),
+                                });
+                                if (r.status === 429)
+                                    toast(guide.tone, guide.title, guide.steps);
+                                return null;
+                            });
+                        })
+                        .catch(function () {
+                            noteFailure(0, null, {});
+                        });
+                }
+
                 /* ---------------- the one write */
 
                 function sendPhrase(phrase, id, force) {
@@ -1571,6 +1955,7 @@
                         return;
                     }
                     state.openPhrase = { phrase: phrase, id: id };
+                    state.openRepeater = null;
                     var req = executeRequest(phrase, id, force);
                     fetch(req.url, req.init)
                         .then(function (r) {
@@ -1585,6 +1970,7 @@
                                         "ok",
                                         "Ran: " + (data.matched_rule || phrase),
                                     );
+                                    loadRemote();
                                     return null;
                                 }
                                 var guide = noteFailure(r.status, text, {
@@ -1626,12 +2012,38 @@
                                 );
                         },
                     );
-                    document.addEventListener("visibilitychange", function () {
-                        if (!document.hidden) pollState();
+                    $("view-remote").addEventListener("click", function () {
+                        setView("remote");
                     });
+                    $("view-search").addEventListener("click", function () {
+                        setView("search");
+                    });
+                    $("repeat").addEventListener("click", function () {
+                        sendRepeater("repeat", false);
+                    });
+                    $("reverse").addEventListener("click", function () {
+                        sendRepeater("reverse", false);
+                    });
+                    window.addEventListener("hashchange", function () {
+                        setView(viewFor(location.hash, false));
+                    });
+                    document.addEventListener("visibilitychange", function () {
+                        if (document.hidden) return;
+                        pollState();
+                        loadRemote();
+                    });
+                    var standalone =
+                        window.navigator.standalone === true ||
+                        (window.matchMedia &&
+                            window.matchMedia("(display-mode: standalone)")
+                                .matches);
+                    setView(viewFor(location.hash, standalone));
                     pollState();
                     loadCommands(false);
                     setInterval(pollState, STATE_MS);
+                    setInterval(function () {
+                        if (state.view === "remote") loadRemote();
+                    }, REMOTE_MS);
                 }
 
                 var booted = false;

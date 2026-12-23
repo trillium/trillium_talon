@@ -12,7 +12,15 @@ from .denylist import denied_by
 from .dispatch import DispatchTimeout
 from .limits import BodyError, RateLimiter, parse_content_length, read_body
 from .page import CONTENT_TYPE as PAGE_CONTENT_TYPE
-from .page import html_page
+from .page import (
+    ICON_PATH,
+    MANIFEST_CONTENT_TYPE,
+    MANIFEST_PATH,
+    html_page,
+    icon_png,
+    manifest,
+)
+from .remote import RepeaterDenied, RepeaterUnavailable
 from .serialize import referenced_lists
 from .simparse import NoMatch, normalize_rule, parse_sim
 
@@ -23,6 +31,11 @@ ENGINE_INACTIVE_HINT = (
     + "from here. Start or attach the speech engine in Talon (check the Talon menu, "
     + "Speech Recognition), then tap again. Searching the command list still works."
 )
+REPEATER_UNAVAILABLE_HINT = (
+    "This Mac's Talon has no repeater loaded (user.repeater_status is missing), so "
+    + "Repeat last and Reverse cannot run. The other buttons still work."
+)
+REPEATER_ACTIONS = ("repeat", "reverse")
 _LIST_NAME = re.compile(r"^[A-Za-z0-9_.]{1,100}$")
 
 
@@ -41,6 +54,17 @@ class Backend(Protocol):
 
     def execute(self, phrase: str) -> None:
         """Run the phrase like speech; raises DispatchTimeout if it never ran."""
+        ...
+
+    def remote(self) -> dict[str, Any]:
+        """The remote view's buttons for the app in front (see remote.py)."""
+        ...
+
+    def repeater(self, do: str) -> str:
+        """Run the repeater's `repeat` or `reverse`; returns what it acted on.
+
+        Raises RepeaterDenied, RepeaterUnavailable or DispatchTimeout.
+        """
         ...
 
 
@@ -62,8 +86,11 @@ class Config:
 
 
 # GETs that `open_reads` publishes to any tailnet caller. `/` is the static phone page:
-# it carries no secrets, and without it there is nothing for the phone to load.
-_READ_PATHS = ("/", "/state", "/commands")
+# it carries no secrets, and without it there is nothing for the phone to load. The
+# manifest and icon are what a phone reads to add that page to its home screen.
+_READ_PATHS = ("/", "/state", "/commands", "/remote", MANIFEST_PATH, ICON_PATH)
+# POSTs that run something on the Mac, all opened together by `open_execute`.
+_EXECUTE_PATHS = ("/execute", "/repeater")
 
 
 def _is_read(method: str, path: str) -> bool:
@@ -71,7 +98,7 @@ def _is_read(method: str, path: str) -> bool:
 
 
 def _is_execute(method: str, path: str) -> bool:
-    return method == "POST" and path == "/execute"
+    return method == "POST" and path in _EXECUTE_PATHS
 
 
 @dataclass
@@ -152,10 +179,21 @@ class PaletteApi:
                 return Response(200, self._backend.state())
             if path == "/commands":
                 return self._commands(query, headers)
+            if path == "/remote":
+                return self._remote(query)
+            if path == MANIFEST_PATH:
+                return Response(200, content_type=MANIFEST_CONTENT_TYPE, raw=manifest())
+            if path == ICON_PATH:
+                icon = icon_png()
+                if not icon:
+                    return _error(404, "not_found")
+                return Response(200, content_type="image/png", raw=icon)
             if path.startswith("/lists/"):
                 return self._list(path[len("/lists/") :])
         elif method == "POST" and path == "/execute":
             return self._execute(query, headers, rfile)
+        elif method == "POST" and path == "/repeater":
+            return self._repeater(query, headers, rfile)
         return _error(404, "not_found")
 
     def _origin_allowed(self, origin: str, headers: Mapping[str, str]) -> bool:
@@ -187,6 +225,12 @@ class PaletteApi:
             return Response(200, {**payload, "count": len(kept), "commands": kept})
         return Response(200, payload, {"ETag": etag})
 
+    def _remote(self, query: dict[str, str]) -> Response:
+        payload = self._backend.remote()
+        if query.get("rev") == payload["rev"]:
+            return Response(304, None)
+        return Response(200, payload)
+
     def _list(self, name: str) -> Response:
         allowed = referenced_lists(self._backend.commands()["commands"])
         if not _LIST_NAME.match(name) or name not in allowed:
@@ -195,9 +239,10 @@ class PaletteApi:
             200, {"name": name, "entries": self._backend.list_entries(name)}
         )
 
-    def _execute(
-        self, query: dict[str, str], headers: dict[str, str], rfile: BinaryIO | None
-    ) -> Response:
+    def _read_post(
+        self, headers: dict[str, str], rfile: BinaryIO | None
+    ) -> bytes | Response:
+        """The checks every running POST shares, in order; the body, or the refusal."""
         origin = headers.get("origin")
         if origin is not None and not self._origin_allowed(origin, headers):
             return _error(403, "origin_not_allowed")
@@ -218,9 +263,23 @@ class PaletteApi:
             length = parse_content_length(
                 headers.get("content-length"), self._config.max_body_bytes
             )
-            raw = read_body(rfile, length) if rfile is not None else b""
+            return read_body(rfile, length) if rfile is not None else b""
         except BodyError as exc:
             return _error(exc.status, exc.code)
+
+    def _not_in_command_mode(self, query: dict[str, str]) -> bool:
+        return (
+            self._config.require_command_mode
+            and query.get("force") != "1"
+            and "command" not in self._backend.modes()
+        )
+
+    def _execute(
+        self, query: dict[str, str], headers: dict[str, str], rfile: BinaryIO | None
+    ) -> Response:
+        raw = self._read_post(headers, rfile)
+        if isinstance(raw, Response):
+            return raw
         request = _parse_execute_body(raw)
         if isinstance(request, Response):
             return request
@@ -229,11 +288,7 @@ class PaletteApi:
         blocked = denied_by(phrase)
         if blocked:
             return _error(403, "denied")
-        if (
-            self._config.require_command_mode
-            and query.get("force") != "1"
-            and "command" not in self._backend.modes()
-        ):
+        if self._not_in_command_mode(query):
             return _error(423, "not_in_command_mode")
 
         try:
@@ -277,6 +332,37 @@ class PaletteApi:
             # cannot be stopped, so the caller is told it may still run.
             return _error(504, "execute_timeout", may_still_run=True)
         return Response(200, {"ok": True, **result})
+
+    def _repeater(
+        self, query: dict[str, str], headers: dict[str, str], rfile: BinaryIO | None
+    ) -> Response:
+        raw = self._read_post(headers, rfile)
+        if isinstance(raw, Response):
+            return raw
+        do = _parse_repeater_body(raw)
+        if isinstance(do, Response):
+            return do
+        if self._not_in_command_mode(query):
+            return _error(423, "not_in_command_mode")
+        try:
+            label = self._backend.repeater(do)
+        except RepeaterDenied:
+            return _error(403, "denied")
+        except RepeaterUnavailable:
+            return _error(503, "repeater_unavailable", hint=REPEATER_UNAVAILABLE_HINT)
+        except DispatchTimeout:
+            return _error(504, "execute_timeout", may_still_run=True)
+        return Response(200, {"ok": True, "did": do, "label": label})
+
+
+def _parse_repeater_body(raw: bytes) -> str | Response:
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return _error(400, "invalid_json")
+    if not isinstance(data, dict) or data.get("do") not in REPEATER_ACTIONS:
+        return _error(400, "invalid_repeater_action")
+    return data["do"]
 
 
 def _parse_execute_body(raw: bytes) -> tuple[str, str | None] | Response:

@@ -373,6 +373,45 @@ eq(favs.length, 2, "favorites drop duplicates and malformed entries");
 eq(favs[1].kind, "literal", "a favorite missing its kind gets one");
 ok(Array.isArray(favs[1].slots), "a favorite's slots are always an array");
 eq(P.cleanFavorites({}).length, 0, "non-array favorites are dropped");
+// ---- the remote view (the ask: a home screen remote with Repeat and Reverse) ------
+eq(P.viewFor("#remote", false), "remote", "#remote opens the remote in a browser tab");
+eq(P.viewFor("#search", true), "search", "#search opens search even from the home screen");
+eq(P.viewFor("", true), "remote", "a home screen launch with no hash opens the remote");
+eq(P.viewFor("", false), "search", "a browser tab with no hash still opens search");
+const rep = P.repeaterRequest("repeat", false);
+eq(rep.url, "/repeater", "Repeat posts to /repeater");
+eq(rep.init.method, "POST", "Repeat is a POST");
+eq(JSON.parse(rep.init.body).do, "repeat", "Repeat asks for repeat");
+eq(
+    JSON.parse(P.repeaterRequest("reverse", false).init.body).do,
+    "reverse",
+    "Reverse asks for reverse",
+);
+eq(P.repeaterRequest("repeat", true).url, "/repeater?force=1", "a forced Repeat says so");
+const rango = {
+    title: "rango",
+    own: false,
+    buttons: Array.from({ length: P.FOLD_AT + 1 }, (_, n) => ({ label: "b" + n })),
+};
+ok(P.shouldFold(rango), "a big group a tag brings in starts folded");
+ok(
+    !P.shouldFold({ ...rango, own: true }),
+    "the app's own group never folds, however big",
+);
+ok(
+    !P.shouldFold({ ...rango, buttons: rango.buttons.slice(0, P.FOLD_AT) }),
+    "a tag group at the fold size stays open",
+);
+eq(P.foldSummary(rango), "rango \u00b7 25 buttons", "a folded group says how many it holds");
+eq(
+    P.remoteNote({ count: 0, app: { name: "Finder" } }, ["sleep"]),
+    "Talon is not in command mode, so Finder has no active commands. Wake Talon to see its buttons.",
+    "asleep, the remote says why it has no buttons",
+);
+eq(P.remoteNote({ count: 3 }, ["command"]), null, "with buttons there is no note");
+eq(P.repeaterResult("repeat", "card next"), "Repeated: card next", "Repeat says what it repeated");
+eq(P.repeaterResult("reverse", ""), "Nothing to reverse yet", "Reverse with nothing done says so");
+
 ok(!html.includes("Authorization"), "the page sends no Authorization header");
 ok(!html.includes("Bearer"), "the page has no bearer-token concept at all");
 ok(!/paste/i.test(html), "the page never asks anyone to paste a secret");

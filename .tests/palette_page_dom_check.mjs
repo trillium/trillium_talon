@@ -646,6 +646,176 @@ async function load({ seed = {}, broken = false } = {}) {
     for (const x of [a, b, c, e]) x.w.close();
 }
 
+// ---- the remote view: buttons that follow the app in front ----------------------
+// The ask: a home screen remote whose big buttons change with the app in front, every
+// button runs the real Talon command, Repeat last and Reverse always visible. Labels
+// are what the MacBook's Talon served for Infinitary and Chrome.
+{
+    const button = (label, n) => ({
+        label,
+        phrase: label,
+        id: "id" + String(n).padStart(8, "0"),
+        rule: label,
+    });
+    const group = (title, own, labels, from = 0) => ({
+        title,
+        own,
+        context: "user." + title.replace(/ /g, "_") + ".talon",
+        buttons: labels.map((l, i) => button(l, from + i)),
+    });
+    const INFINITARY = {
+        rev: "inf1",
+        app: { name: "Infinitary", bundle: "com.getinfinitary.infinitary" },
+        count: 9,
+        groups: [
+            group("infinitary actions", true, [
+                "choice one",
+                "choice two",
+                "choice three",
+                "choice four",
+                "card next",
+                "card previous",
+            ]),
+            group("cursorless", false, ["tutorial next", "tutorial previous", "tutorial restart"], 50),
+        ],
+        repeater: { repeat: "card next", reverse: "pondering enable" },
+    };
+    // The first 26 of the 86 Rango buttons Chrome had.
+    const RANGO = ["go input", "marker refresh", "go sound", "go playing", "go muted", "go last sound", "mute this", "unmute this", "mute next", "unmute next", "mute all", "unmute all", "pin tab this", "unpin tab this", "go root", "page next", "page last", "tab split", "tab back", "tab ahead", "tab behind", "tab close other", "tab close left", "tab close right", "tab close first", "tab close final"];
+    const CHROME = {
+        rev: "chr1",
+        app: { name: "Google Chrome", bundle: "com.google.Chrome" },
+        count: 30,
+        groups: [
+            group("chrome", true, ["profile switch", "full screen"], 100),
+            group("find", false, ["hunt next", "hunt previous"], 110),
+            group("rango", false, RANGO, 120),
+        ],
+        repeater: { repeat: "tab next", reverse: "tab (last | previous)" },
+    };
+
+    const calls = [];
+    const intervals = [];
+    let remote = INFINITARY;
+    const d = new JSDOM(pageHtml, {
+        url: "http://127.0.0.1:7399/#remote",
+        runScripts: "dangerously",
+        pretendToBeVisual: true,
+        beforeParse(w) {
+            // The poll runs on demand below instead of on a clock.
+            w.setInterval = (fn) => intervals.push(fn) && intervals.length;
+            w.fetch = (url, init = {}) => {
+                calls.push({ url, init });
+                let status = 200;
+                let body = { commands_rev: "rev1", count: COMMANDS.length, commands: COMMANDS };
+                if (url.startsWith("/state")) body = STATE;
+                else if (url.startsWith("/remote")) {
+                    if (url === "/remote?rev=" + remote.rev) status = 304;
+                    body = remote;
+                } else if (url.startsWith("/execute"))
+                    body = { ok: true, matched_rule: JSON.parse(init.body).phrase };
+                else if (url.startsWith("/repeater")) {
+                    const what = JSON.parse(init.body).do;
+                    body = { ok: true, did: what, label: remote.repeater[what] };
+                }
+                return Promise.resolve({
+                    ok: status >= 200 && status < 300,
+                    status,
+                    headers: { get: () => null },
+                    json: () => Promise.resolve(body),
+                    text: () => Promise.resolve(JSON.stringify(body)),
+                });
+            };
+        },
+    });
+    const w = d.window;
+    const D = w.document;
+    const t = (ms = 0) => new Promise((r) => w.setTimeout(r, ms));
+    await t(20);
+    D.dispatchEvent(new w.Event("DOMContentLoaded", { bubbles: true }));
+    await t(40);
+    const pads = () => [...D.querySelectorAll("#remote-groups .pad")];
+    const labels = (pad) => [...pad.querySelectorAll("button")].map((b) => b.textContent);
+    const poll = async () => {
+        for (const fn of intervals) fn();
+        await t(30);
+    };
+    const visible = (id) => {
+        for (let n = D.getElementById(id); n; n = n.parentElement)
+            if (n.hidden) return false;
+        return true;
+    };
+
+    ok(visible("remote"), "#remote opens the remote view");
+    ok(!visible("searchview"), "the remote view hides the search list");
+    eq(D.getElementById("view-remote").getAttribute("aria-selected"), "true", "the Remote tab is selected");
+    eq(
+        [...D.querySelectorAll("#remote-groups h2")].map((h) => h.textContent).join("|"),
+        "infinitary actions|cursorless",
+        "Infinitary's own group heads the remote, the tag group follows",
+    );
+    eq(
+        labels(pads()[0]).join("|"),
+        "choice one|choice two|choice three|choice four|card next|card previous",
+        "Infinitary's buttons are drawn in the order /remote gives",
+    );
+    eq(D.getElementById("repeat-sub").textContent, "card next", "Repeat says what it would repeat");
+    eq(D.getElementById("reverse-sub").textContent, "pondering enable", "Reverse says what it would do");
+
+    calls.length = 0;
+    pads()[0].querySelectorAll("button")[4].click();
+    await t(40);
+    const run = calls.find((c) => c.url.startsWith("/execute"));
+    ok(run, "tapping a remote button posts /execute");
+    if (run) {
+        eq(JSON.parse(run.init.body).phrase, "card next", "the tap sends the button's phrase");
+        eq(JSON.parse(run.init.body).id, "id00000004", "the tap sends the button's command id");
+    }
+
+    calls.length = 0;
+    D.getElementById("repeat").click();
+    await t(40);
+    const repeat = calls.find((c) => c.url.startsWith("/repeater"));
+    ok(repeat && JSON.parse(repeat.init.body).do === "repeat", "Repeat last posts repeat to /repeater");
+    ok(D.getElementById("toast").textContent.includes("Repeated: card next"), "Repeat says what it repeated");
+    calls.length = 0;
+    D.getElementById("reverse").click();
+    await t(40);
+    const reverse = calls.find((c) => c.url.startsWith("/repeater"));
+    ok(reverse && JSON.parse(reverse.init.body).do === "reverse", "Reverse posts reverse to /repeater");
+
+    calls.length = 0;
+    await poll();
+    ok(calls.some((c) => c.url === "/remote?rev=inf1"), "the poll asks for a newer remote than it has");
+    eq(labels(pads()[0])[4], "card next", "an unchanged remote (304) keeps its buttons");
+
+    remote = CHROME;
+    await poll();
+    eq(
+        [...D.querySelectorAll("#remote-groups h2")].map((h) => h.textContent).join("|"),
+        "chrome|find",
+        "Chrome in front: the remote redraws with Chrome's groups",
+    );
+    eq(labels(pads()[0]).join("|"), "profile switch|full screen", "Chrome's own buttons come first");
+    eq(D.getElementById("repeat-sub").textContent, "tab next", "Repeat follows the new last command");
+    const fold = D.querySelector("#remote-groups details");
+    ok(fold && !fold.open, "Rango's 26 buttons start folded");
+    eq(fold && fold.querySelector("summary").textContent, "rango \u00b7 26 buttons", "the fold says what it holds");
+    fold.open = true;
+    fold.dispatchEvent(new w.Event("toggle"));
+    remote = { ...CHROME, rev: "chr2", repeater: { repeat: "hunt next", reverse: "hunt previous" } };
+    await poll();
+    ok(D.querySelector("#remote-groups details").open, "a fold the person opened stays open when the remote redraws");
+
+    D.getElementById("view-search").click();
+    await t(20);
+    ok(visible("searchview"), "the Search tab shows the search list");
+    ok(!visible("remote"), "the Search tab hides the remote");
+    ok(visible("repeatbar"), "Repeat last and Reverse stay visible on the search view");
+    eq(D.getElementById("repeat-sub").textContent, "hunt next", "the search view says what Repeat would repeat");
+    w.close();
+}
+
 if (failures.length) {
     console.log(
         `FAIL ${failures.length}/${checks} checks:\n- ${failures.join("\n- ")}`,

@@ -6,7 +6,9 @@ Design and evidence: the scope report for task-jyg9w (project-7u7w).
 
 The server also serves a phone-first search page at `GET /`: one self-contained HTML
 file, no build step and no CDN, so a phone can open `http://<host>:7399/`, search every
-active command, and tap one to run it. The page holds no credential. See "Phone page"
+active command, and tap one to run it. Its **Remote** view shows big buttons for the
+commands Talon has active for the app in front, plus **Repeat last** and **Reverse**, and the
+page can be added to an iPhone home screen. The page holds no credential. See "Phone page"
 below.
 
 It listens on `127.0.0.1:7399` by default, with reads requiring a bearer token. Three
@@ -65,16 +67,20 @@ so.
 `open_reads` decides read auth and `open_execute` decides execute auth; the bind only
 decides who can reach the socket. They are independent.
 
-| `bind`                      | `open_reads`      | `open_execute`    | `GET /`, `/state`, `/commands`, `/lists/<name>` | `POST /execute` |
-| --------------------------- | ----------------- | ----------------- | ----------------------------------------------- | --------------- |
-| `127.0.0.1` (default)       | `false` (default) | `false` (default) | bearer token                                    | bearer token    |
-| `127.0.0.1`                 | `true`            | `false`           | no token                                        | bearer token    |
-| `127.0.0.1`                 | `false`           | `true`            | bearer token                                    | no token        |
-| `127.0.0.1`                 | `true`            | `true`            | no token                                        | no token        |
-| `0.0.0.0` or the tailnet IP | `false`           | `false`           | bearer token                                    | bearer token    |
-| `0.0.0.0` or the tailnet IP | `true`            | `false`           | no token                                        | bearer token    |
-| `0.0.0.0` or the tailnet IP | `false`           | `true`            | bearer token                                    | **no token**    |
-| `0.0.0.0` or the tailnet IP | `true`            | `true`            | no token                                        | **no token**    |
+| `bind`                      | `open_reads`      | `open_execute`    | reads (below) | `POST /execute`, `POST /repeater` |
+| --------------------------- | ----------------- | ----------------- | ------------- | --------------------------------- |
+| `127.0.0.1` (default)       | `false` (default) | `false` (default) | bearer token  | bearer token                      |
+| `127.0.0.1`                 | `true`            | `false`           | no token      | bearer token                      |
+| `127.0.0.1`                 | `false`           | `true`            | bearer token  | no token                          |
+| `127.0.0.1`                 | `true`            | `true`            | no token      | no token                          |
+| `0.0.0.0` or the tailnet IP | `false`           | `false`           | bearer token  | bearer token                      |
+| `0.0.0.0` or the tailnet IP | `true`            | `false`           | no token      | bearer token                      |
+| `0.0.0.0` or the tailnet IP | `false`           | `true`            | bearer token  | **no token**                      |
+| `0.0.0.0` or the tailnet IP | `true`            | `true`            | no token      | **no token**                      |
+
+The reads are `GET /`, `/state`, `/commands`, `/remote`, `/lists/<name>`,
+`/manifest.webmanifest` and `/apple-touch-icon.png`. `POST /repeater` runs commands, so it is
+opened only together with `/execute`.
 
 A token is still accepted on an open route; it is simply not required. Whether a gated
 route is fatal when there is no usable token follows from the matrix, so the token file is
@@ -136,9 +142,9 @@ same explicit configuration; `server.start` refuses any other non-loopback bind.
 
 ## Endpoints
 
-`GET /`, `GET /state`, `GET /commands` and `GET /lists/<name>` need
-`Authorization: Bearer <token>` only while `open_reads` is off. `POST /execute` needs it
-only while `open_execute` is off, and answers `401 {"ok":false,"error":"unauthorized"}`
+The reads (`GET /`, `/state`, `/commands`, `/remote`, `/lists/<name>`, the manifest and
+the icon) need `Authorization: Bearer <token>` only while `open_reads` is off.
+`POST /execute` and `POST /repeater` need it only while `open_execute` is off, and answer `401 {"ok":false,"error":"unauthorized"}`
 when the token it does need is missing, wrong, or unconfigured. That same 401 comes back for
 every gated path _before_ routing, so an unauthenticated caller still cannot tell which
 routes exist; the only routes it can see are the ones the operator opened.
@@ -150,13 +156,16 @@ curl -s http://$(tailscale ip -4):7399/state     # with open_reads: reading need
 curl -s -X POST -H 'Content-Type: application/json' -d '{"phrase":"playback now"}' http://$(tailscale ip -4):7399/execute   # with open_execute
 ```
 
-| Method and path     | What it returns                                                                                                                                                  |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /`             | The phone page: one HTML file, `text/html; charset=utf-8`, `Cache-Control: no-store`. No secrets in it, so it follows `open_reads` like the other reads.         |
-| `GET /state`        | `host`, `ts`, `rev`, `app{name,bundle}`, `window{title,filename,file_ext}`, `modes`, `tags`, `language`, `commands_rev`                                          |
-| `GET /commands`     | `commands_rev`, `count`, `commands[]`. `ETag` is the `commands_rev`. `?rev=<commands_rev>` or `If-None-Match` gives `304`. `?q=text` filters rules by substring. |
-| `GET /lists/<name>` | `{name, entries[]}` for a list used by an active rule (404 for any other name)                                                                                   |
-| `POST /execute`     | Runs `{"phrase": "...", "id": "<command id>"}`. `id` is optional.                                                                                                |
+| Method and path                                          | What it returns                                                                                                                                                  |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /`                                                  | The phone page: one HTML file, `text/html; charset=utf-8`, `Cache-Control: no-store`. No secrets in it, so it follows `open_reads` like the other reads.         |
+| `GET /state`                                             | `host`, `ts`, `rev`, `app{name,bundle}`, `window{title,filename,file_ext}`, `modes`, `tags`, `language`, `commands_rev`                                          |
+| `GET /commands`                                          | `commands_rev`, `count`, `commands[]`. `ETag` is the `commands_rev`. `?rev=<commands_rev>` or `If-None-Match` gives `304`. `?q=text` filters rules by substring. |
+| `GET /lists/<name>`                                      | `{name, entries[]}` for a list used by an active rule (404 for any other name)                                                                                   |
+| `GET /remote`                                            | The remote view's buttons for the app in front (below). `?rev=<rev>` gives `304` while nothing changed.                                                          |
+| `GET /manifest.webmanifest`, `GET /apple-touch-icon.png` | What a phone reads to add the page to its home screen: full screen, opening on `/#remote`, with a 180x180 icon.                                                  |
+| `POST /execute`                                          | Runs `{"phrase": "...", "id": "<command id>"}`. `id` is optional.                                                                                                |
+| `POST /repeater`                                         | Runs `{"do": "repeat"}` or `{"do": "reverse"}` through the repeater (below).                                                                                     |
 
 Each entry in `commands`:
 
@@ -212,6 +221,78 @@ context, mode and ranking all apply, and a stale choice fails safe with 409/422.
 The `200` means the command was matched and handed to Talon, not that its
 action succeeded.
 
+### `GET /remote`
+
+```json
+{
+  "rev": "5a1c0e9b2f3d4a61",
+  "app": { "name": "Google Chrome", "bundle": "com.google.Chrome" },
+  "count": 124,
+  "groups": [
+    {
+      "title": "chrome",
+      "context": "user.trillium_talon.apps.chrome.chrome.talon",
+      "own": true,
+      "buttons": [
+        {
+          "label": "profile switch",
+          "phrase": "profile switch",
+          "id": "…",
+          "rule": "profile switch"
+        }
+      ]
+    }
+  ],
+  "repeater": { "repeat": "tab next", "reverse": "tab (last | previous)" }
+}
+```
+
+The buttons come from the live Talon context, so they change when the app in front, its
+window or the active tags change, for any app (`trillium/palette_feed/remote.py`):
+
+1. A context is the app's own when its match names the app or what it shows: an `app`,
+   `app.*`, `win.*` or `browser.*` key outside any `not`.
+2. The tags those contexts set are the app's tags, and so are the tags set by any active
+   context that requires one of them, until nothing new is added. Chrome sets `browser`, the
+   browser context sets `user.find`, so the find commands are Chrome's too.
+3. Every winning command from those contexts is a candidate. It becomes a button only when
+   one phrase runs it with nothing typed: optional words are dropped, the first alternative
+   is taken, and a lone `<number_small>` becomes four buttons, one to four. Rules that need
+   text, a list value or any other capture stay on the search view.
+4. Two commands of one file that run the same action script share one button, and the
+   denylist removes anything `/execute` would refuse.
+5. Groups are the files: the app's own first (`own: true`), then the tag files smallest
+   first, so a big library hung off a tag (Rango's 86 buttons) sinks below the few commands
+   the tag is for. At most 240 buttons.
+
+Each button's `id` is the same id `/commands` serves, and a tap is an ordinary
+`POST /execute`, so a button runs exactly what saying its phrase would. The `id` is `null`
+only where two rules of one action take the same phrase (`slide next [<phrase>]$` and
+`^[<phrase>] slide next$`): Talon may pick either, and an id would make `/execute` refuse
+the other as a mismatch. Outside command mode the remote has no buttons, since a `mode: all`
+command's phrase can then match a sleep-mode rule instead, and the page says why.
+
+`repeater` holds what Repeat last and Reverse would act on now (`""` for nothing), or `null`
+on a host whose Talon has no repeater loaded.
+
+### `POST /repeater`
+
+Runs the existing repeater (`trillium/plugin/repeater`) on Talon's main thread:
+`repeat` is `user.repeater_repeat_last`, which does what the tongue click does, and
+`reverse` is `user.repeater_reverse_last`, which does what the cmere does. Both act on
+whatever Talon ran last, spoken or tapped (a tapped command goes through `actions.mimic`,
+so the repeater's `post:phrase` hook sees it like speech). An armed override wins, an
+excluded command is never repeated, and a command with no opposite makes Reverse
+re-launch pondering, all as for the sounds. The command history records a button press
+with sound `phone`; the parrot log, which is for mouth sounds, does not.
+
+Checks run in the `/execute` order where they apply: `401`, origin and content type, the
+shared rate limit, body limits, then `400 invalid_repeater_action`, `423
+not_in_command_mode` (`?force=1` skips it), `403 denied` if any rule it would run again is
+on the denylist (checked in the same main-thread job that runs it), `503
+repeater_unavailable` with a `hint`, and `504 execute_timeout`. Success body:
+`{"ok": true, "did": "repeat", "label": "<what it acted on>"}`.
+
 ### Denylist
 
 Edit `trillium/palette_feed/denylist.py`. It matches the phrase and the matched
@@ -231,6 +312,16 @@ credential of any kind: no token field, no `Authorization` header (its `localSto
 holds only UI state, below). It needs `open_reads` to load and `open_execute` to run
 anything. Adding a device: [`palette-setup.md`](palette-setup.md).
 
+- **Remote.** The **Remote** tab shows `/remote`'s groups as big two-column buttons,
+  refreshed every 2s while it shows (a `304` when nothing changed) and after every tap. A
+  tag group of more than 24 buttons starts folded and stays as the person left it. A home
+  screen launch opens the remote; a browser tab opens search unless the address ends in
+  `#remote`.
+- **Repeat last and Reverse.** A bar fixed at the bottom of both views, each button showing
+  what it would act on. They POST `/repeater`; failures get the same guidance as runs.
+- **Home screen.** In Safari, Share, then Add to Home Screen. The manifest and the
+  `apple-mobile-web-app-capable` tag make it open full screen on the remote, with the
+  touch icon (`trillium/palette_feed/icon.png`).
 - **Search.** The active command set is fetched once from `/commands` and ranked
   client-side: a contiguous hit beats a subsequence hit, and a shorter rule wins a tie.
   A `?rev=` round trip means a second load can answer `304`.
@@ -313,7 +404,7 @@ configured.
 ## Tests
 
 ```sh
-python -m pytest .tests/test_palette_feed_helpers.py .tests/test_palette_feed_api.py .tests/test_palette_feed_impl_shapes.py .tests/test_palette_feed_settings.py .tests/test_palette_feed_startup.py .tests/test_palette_feed_page.py -v
+python -m pytest .tests/test_palette_feed_helpers.py .tests/test_palette_feed_api.py .tests/test_palette_feed_impl_shapes.py .tests/test_palette_feed_settings.py .tests/test_palette_feed_startup.py .tests/test_palette_feed_page.py .tests/test_palette_feed_remote.py .tests/test_palette_feed_backend_remote.py .tests/test_repeater_remote.py -v
 node .tests/palette_page_check.mjs        # the page's script: search, templates, fix-guides
 # the page's DOM wiring (needs jsdom, skipped without it):
 npm install --prefix /tmp/palette-jsdom jsdom
@@ -321,9 +412,9 @@ NODE_PATH=/tmp/palette-jsdom/node_modules node .tests/palette_page_dom_check.mjs
 ```
 
 The pure modules (`auth`, `limits`, `denylist`, `dispatch`, `simparse`, `serialize`,
-`api`, `server`, `options`, `page`) import no Talon code. Only `palette_feed.py` does, so it is
-the one file with no direct unit tests: `test_palette_feed_impl_shapes.py` covers its
-`TalonBackend` over a stub registry, `test_palette_feed_settings.py` covers its setting
+`api`, `server`, `options`, `page`, `remote`) import no Talon code. Only `palette_feed.py` does,
+so it is the one file with no direct unit tests: `test_palette_feed_impl_shapes.py` and
+`test_palette_feed_backend_remote.py` cover its `TalonBackend` over a stub registry, `test_palette_feed_settings.py` covers its setting
 declarations, and the pure helpers cover everything `start_server` feeds it.
 
 `.tests/test_palette_feed_page.py` checks `GET /` as bytes over a real socket, including the
@@ -332,5 +423,5 @@ until it finds a `document`, so two node checks exercise the shipped script itse
 `.tests/palette_page_check.mjs` (no dependencies; search ranking, template filling,
 fix-guide text, request shape) and `.tests/palette_page_dom_check.mjs` (jsdom; how the page
 renders and what it sends — header from `/state`, filtering, the slot form, the one POST,
-and the fix-guide per failure). Both skip when their dependencies are missing. Neither
+the fix-guide per failure, and the remote view's buttons, folds, poll and Repeat bar). Both skip when their dependencies are missing. Neither
 covers a real phone: layout, touch and iOS behaviour are unverified by this suite.
