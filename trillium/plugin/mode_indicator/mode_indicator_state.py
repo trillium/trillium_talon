@@ -13,14 +13,15 @@ thread with cron.after, so they never block the cron thread.
 import contextlib
 import json
 import os
-import shutil
 import subprocess
-import sys
 import threading
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from talon import Module, actions, app, cron, registry, scope, settings
+
+from ....plugin.obs.obs_python import obs_python
 
 # Outside ~/.talon so Talon's file watcher never sees our own writes.
 # poll_usage.py and other external scripts write the same file.
@@ -47,7 +48,7 @@ mod.setting(
     "mode_indicator_obs_python",
     type=str,
     default="",
-    desc="Python interpreter with obsws_python installed, used to poll OBS and by the broadcast commands. Empty = python3 on PATH, then Talon's own; the broadcast commands instead search this Mac for one that has it.",
+    desc="Python interpreter with obsws_python installed, used to poll OBS and by the broadcast commands. Empty = the first Python found on this computer that has it.",
 )
 
 _state = {
@@ -264,12 +265,29 @@ except Exception:
 """
 
 
-def _obs_python() -> str:
+# OBS makes this folder the first time it runs.
+_OBS_FOLDER = Path.home() / "Library" / "Application Support" / "obs-studio"
+
+# A search that finds nothing starts every Python on the computer, far too much to
+# repeat at each 2 s poll.
+OBS_SEARCH_RETRY_SECONDS = 60
+_next_obs_search = 0.0
+_no_obs_python_logged = False
+
+
+def _obs_python() -> str | None:
+    """The Python to poll OBS with, or None where there is nothing to poll. Worker thread only."""
+    global _next_obs_search, _no_obs_python_logged
+    if not _OBS_FOLDER.is_dir() or time.monotonic() < _next_obs_search:
+        return None
     try:
-        configured = settings.get("user.mode_indicator_obs_python")
-    except Exception:
-        configured = ""
-    return configured or shutil.which("python3") or sys.executable
+        return obs_python()
+    except FileNotFoundError as e:
+        _next_obs_search = time.monotonic() + OBS_SEARCH_RETRY_SECONDS
+        if not _no_obs_python_logged:
+            _no_obs_python_logged = True
+            print(f"mode indicator: OBS status is off: {e}")
+        return None
 
 
 _OBS_OFF = {"obs_streaming": False, "obs_recording": False, "obs_scene": ""}
@@ -347,10 +365,10 @@ def _worker_loop(post=None):
     tick = 0
     while not _stop.is_set():
         try:
-            python = _obs_python() if tick % OBS_INTERVAL_TICKS == 0 else None
             results = {}
-            if python is not None:
-                results.update(_fetch_obs_status(python))
+            if tick % OBS_INTERVAL_TICKS == 0:
+                python = _obs_python()
+                results.update(_fetch_obs_status(python) if python else _OBS_OFF)
             results.update(_fetch_sysmon())
             ext = _fetch_external()
             post(lambda r=results, e=ext: (update(**r), _apply_external(e)))

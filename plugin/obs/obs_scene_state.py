@@ -1,12 +1,12 @@
 """OBS scene state: reads scene list directly from OBS config on disk."""
 
-import functools
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
-from talon import Context, Module, app, settings
+from talon import Context, Module, app
+
+from .obs_python import obs_python
 
 mod = Module()
 ctx = Context()
@@ -22,8 +22,6 @@ OBS_SCENE_FILE = (
     / "scenes"
     / "Untitled.json"
 )
-# Homebrew's and python.org's; Talon's PATH usually holds neither folder.
-_INSTALLED_PYTHONS = ("/opt/homebrew/bin/python3", "/usr/local/bin/python3")
 
 # Shared prelude injected into all OBS WebSocket scripts
 _OBS_PRELUDE = """
@@ -40,40 +38,11 @@ _scenes: list[str] = []
 _current_scene: str = ""
 
 
-def _imports_obs_client(python: str) -> bool:
-    try:
-        result = subprocess.run(
-            [python, "-c", "import obsws_python"], capture_output=True, timeout=5
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-    return result.returncode == 0
-
-
-# A failed search raises, which the cache does not keep, so installing obsws-python
-# takes effect without a Talon restart.
-@functools.cache
-def _find_obs_python() -> str:
-    """The first Python on this Mac that can import obsws_python. A Mac often has
-    several, and the python3 on Talon's PATH is usually Apple's, which cannot."""
-    pyenv = sorted(Path.home().glob(".pyenv/versions/*/bin/python3"), reverse=True)
-    for python in (shutil.which("python3"), *map(str, pyenv), *_INSTALLED_PYTHONS):
-        if python and _imports_obs_client(python):
-            return python
-    raise FileNotFoundError(
-        "no Python can import obsws_python; install obsws-python or set user.mode_indicator_obs_python"
-    )
-
-
-def _obs_python() -> str:
-    return settings.get("user.mode_indicator_obs_python", "") or _find_obs_python()
-
-
 def _run_obs_script(script: str, *args: str) -> str:
-    """Run a Python snippet via _obs_python with OBS WebSocket credentials."""
+    """Run a Python snippet via obs_python with OBS WebSocket credentials."""
     try:
         result = subprocess.run(
-            [_obs_python(), "-c", script, *args],
+            [obs_python(), "-c", script, *args],
             capture_output=True,
             text=True,
             timeout=5,
@@ -110,7 +79,7 @@ print(cl.get_current_program_scene().scene_name)
 """
     try:
         result = subprocess.run(
-            [_obs_python(), "-c", _QUERY_SCRIPT],
+            [obs_python(), "-c", _QUERY_SCRIPT],
             capture_output=True,
             text=True,
             timeout=5,
@@ -165,7 +134,7 @@ cl.set_current_program_scene(name=sys.argv[1])
 """
     try:
         subprocess.run(
-            [_obs_python(), "-c", _SWITCH_SCRIPT, name],
+            [obs_python(), "-c", _SWITCH_SCRIPT, name],
             capture_output=True,
             timeout=5,
         )
