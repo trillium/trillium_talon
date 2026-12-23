@@ -62,7 +62,14 @@ def rematch_window(info: dict) -> ui.Window:
         if a.name != app_name:
             continue
         for window in a.windows():
-            if window.rect.width <= 0 or window.rect.height <= 0:
+            # Talon raises AttributeError("Could not get window rect.") for a
+            # listed window it cannot measure; skipping it lets a later
+            # window of the same app still match.
+            try:
+                rect = window.rect
+            except AttributeError:
+                continue
+            if rect.width <= 0 or rect.height <= 0:
                 continue
             # Match by path in title
             if saved_path and saved_path in window.title:
