@@ -49,7 +49,7 @@ def announce_microphone(mic: str):
 # sync at every call site (change_mic.py's own commands, plus
 # microphone_selection_overlay.py's "microphone pick <N>" picker) — this way
 # ANY caller of actions.sound.set_microphone, present or future, stays in
-# sync with OpenSuperWhisper. Previously only announce_microphone() above did
+# sync with OpenSuperWhisper and Handy. Previously only announce_microphone() above did
 # this, so switching mics via the overlay picker silently skipped it.
 @ctx.action_class("sound")
 class SoundActions:
@@ -58,6 +58,16 @@ class SoundActions:
         if name and name.lower() != "none":
             subprocess.Popen(
                 ["/Users/trilliumsmith/.local/bin/osw", "mic", name],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            # Keep Handy listening to the same microphone as Talon.
+            subprocess.Popen(
+                [
+                    "/Applications/Handy.app/Contents/MacOS/handy",
+                    "mic",
+                    "default" if name == "System Default" else name,
+                ],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
