@@ -2,8 +2,8 @@
 
 Intent (a bug fix): ~/.talon/startup_status.json said 0 errors and success true on every Mac although each boot
 logged failed imports, because it was written from the "ready" event, before Talon prints its summary. A boot with
-errors must read success false and raise a notification. The logs are trimmed real talon.log boots: the beta on the
-MacBook (Dec 22, 2026, 8:23 PM, whose file said 0 errors), and the public release (0.4.0) on mini0.
+errors must read success false and raise a notification. The logs are trimmed real talon.log boots: a Talon beta boot
+of Dec 22, 2026 whose file said 0 errors, and public release (0.4.0) boots from another Mac.
 """
 
 import importlib
