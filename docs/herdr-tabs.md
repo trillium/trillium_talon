@@ -3,7 +3,7 @@
 Say a Herdr tab's label ("mayor", "fixer") to focus that tab and bring WezTerm forward, from any app.
 
 - `plugin/recall/herdr_tabs.py` — pure-Python resolver (cached `herdr tab list`, label -> (workspace_id, tab_id), duplicate/empty labels refused, `ssh <host> herdr ...` variant, never raises). Tests: `.tests/test_herdr_tabs.py`.
-- `plugin/recall/herdr_tab_voice.py` — `user.herdr_tab_names` list, rebuilt by a 10s cron; `user.herdr_tab_focus(label)`.
+- `plugin/recall/herdr_tab_voice.py` — `user.herdr_tab_names` list, rebuilt by a 10s cron that starts each machine's `herdr tab list` on `herdr_tabs`' worker pool and never waits on it; `user.herdr_tab_focus(label)`.
 - `plugin/recall/herdr_tab.talon` — `^{user.herdr_tab_names}$`.
 - Saved recall window names/aliases and `forbidden_recall_names` are excluded from the list, so saved windows win.
 

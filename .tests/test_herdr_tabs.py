@@ -4,6 +4,8 @@ subprocess is mocked; no real herdr/focus/open call is ever made."""
 import importlib.util
 import json
 import subprocess
+import threading
+from concurrent.futures import wait
 from pathlib import Path
 
 import pytest
@@ -265,6 +267,75 @@ def test_extra_allowed_readmits_fm_label(monkeypatch):
     monkeypatch.setattr(ht, "EXTRA_ALLOWED", ["FM-Advisor"])
     merged = ht.refresh_all([])
     assert set(ht.voice_labels(merged)) == {"fm-advisor"}
+
+
+# --- worker threads ---
+
+
+def test_threads_start_as_the_module_loads_and_never_per_refresh(monkeypatch):
+    """Talon logs a stack-trace warning for every thread a user script starts. A pool
+    made per refresh started new threads at every 10 s tick: about 57,000 warnings a
+    day in one Mac's Talon log. The pool's threads start while the module loads, one
+    for this Mac and one per enabled herdr machine, and refreshes start none."""
+
+    def run(argv, **kw):
+        if argv[1:] == ["machine", "list"]:
+            out = MACHINE_LIST
+        else:
+            remote = argv[2] if argv[1:2] == ["--machine"] else None
+            tabs = {None: TABS, "mini0-zephyr": ZEPHYR}.get(remote, [])
+            out = json.dumps({"result": {"tabs": tabs}})
+        return subprocess.CompletedProcess(argv, 0, stdout=out, stderr="")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    started = []
+    real_start = threading.Thread.start
+
+    def recording_start(thread):
+        started.append(thread.name)
+        real_start(thread)
+
+    monkeypatch.setattr(threading.Thread, "start", recording_start)
+    spec = importlib.util.spec_from_file_location("herdr_tabs_fresh_load", _PATH)
+    loaded = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(loaded)
+    try:
+        at_load = list(started)
+        for _ in range(10):
+            loaded.refresh_all()
+        # MACHINE_LIST enables three machines: this Mac's thread plus three.
+        assert len(at_load) == 4
+        assert started[len(at_load) :] == []
+        assert loaded.resolve_any("zephyr") == ("mini0-zephyr", "wK", "wK:t2")
+    finally:
+        loaded._pool.shutdown()
+
+
+class GatedRun(MultiRun):
+    """A remote leg waits for `release`, the way an unreachable machine holds its
+    `herdr --machine` call until TIMEOUT."""
+
+    def __init__(self, by_host):
+        super().__init__(by_host)
+        self.release = threading.Event()
+
+    def __call__(self, argv, **kw):
+        if "--machine" in argv:
+            self.release.wait(10)
+        return super().__call__(argv, **kw)
+
+
+def test_slow_machine_is_asked_once_while_it_is_still_answering(monkeypatch):
+    """A tick that asked an unreachable machine again while its last call still waited
+    would queue one more 5 s call per tick and take the workers the other hosts need."""
+    run = GatedRun({None: TABS, "mini0": ZEPHYR})
+    monkeypatch.setattr(ht.subprocess, "run", run)
+    first = ht.start_refresh(["mini0"])
+    second = ht.start_refresh(["mini0"])
+    run.release.set()
+    wait(first + second)
+    remote_calls = [argv for argv in run.calls if "--machine" in argv]
+    assert remote_calls == [["herdr", "--machine", "mini0", "tab", "list"]]
 
 
 # --- local next / previous ---
