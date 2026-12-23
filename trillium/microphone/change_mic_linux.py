@@ -9,7 +9,7 @@ os: linux
 
 
 def _announce(mic: str):
-    # Same effect as change_mic.announce_microphone, without the macOS-only OpenSuperWhisper sync.
+    # Same effect as change_mic.announce_microphone, without the macOS-only OpenSuperWhisper and Handy syncs.
     actions.sound.set_microphone(mic)
 
 

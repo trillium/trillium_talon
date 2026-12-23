@@ -176,7 +176,7 @@ class ImgUI:
 
     GUI = None
 
-    def open(self):
+    def open(self, **kwargs):
         def __funcwrapper(func):
             def __inner(*args, **kwargs):
                 return func(*args, **kwargs)
