@@ -32,7 +32,7 @@ def tabs(monkeypatch):
 
 def test_mate_tabs_are_listed_by_machine_this_one_first(tabs):
     assert recall_list2._columns() == [
-        ("this laptop", ["Desk"]),
+        ("this computer", ["Desk"]),
         ("mini0", ["Altar", "Zephyr"]),
         ("mini1", ["Mayor"]),
     ]
@@ -43,7 +43,7 @@ def test_the_overlay_draws_each_machine_with_its_count(tabs, mock_canvas):
     texts = [t[3] for t in mock_canvas.texts()]
     assert {
         "Firstmate tabs in herdr",
-        "this laptop (1)",
+        "this computer (1)",
         "mini0 (2)",
         "mini1 (1)",
         "Zephyr",

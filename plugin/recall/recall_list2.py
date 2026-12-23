@@ -41,15 +41,15 @@ def _is_mate(label):
 
 
 def _columns():
-    """[(machine label, [shown label, ...])] in HOSTS order, this laptop first."""
+    """[(machine label, [shown label, ...])] in HOSTS order, this computer first."""
     cols = {}
     for host, tab in herdr_tabs.merge_tabs():
         label = tab.get("label") or ""
         if _is_mate(label):
-            cols.setdefault(host or "this laptop", []).append(
+            cols.setdefault(host or "this computer", []).append(
                 herdr_tabs.clean_label(label) or label
             )
-    order = ["this laptop", *herdr_tabs.HOSTS]
+    order = ["this computer", *herdr_tabs.HOSTS]
     return [(h, sorted(cols[h], key=str.lower)) for h in order if cols.get(h)]
 
 
@@ -65,7 +65,7 @@ def _on_draw(c: SkiaCanvas):
     col_w = (panel_w - 2 * HELP_PANEL_PAD) / n
     rows = max([len(v) for _, v in cols] or [1])
     panel_h = min(
-        sr.height - 40, 2 * HELP_PANEL_PAD + HELP_HEADER_SIZE + 60 + (rows + 1) * _ROW
+        sr.height - 40, 2 * HELP_PANEL_PAD + HELP_HEADER_SIZE + 50 + rows * _ROW
     )
     px = sr.x + (sr.width - panel_w) / 2
     py = sr.y + (sr.height - panel_h) / 2
