@@ -24,12 +24,25 @@ Read `result` in its output there: some login shells end an SSH session with sta
 3. **Restarts Talon and reads the boot.** When the checkout moved and Talon is running, it calls the repo's
    `restart_talon` action through `~/.talon/bin/repl`. It waits for the new boot to finish and keeps reading
    `~/.talon/talon.log` for `--settle` seconds. Then it compares the boot with the previous one, searching
-   `talon.log.1` and later files when the log rotated since. The public Talon release logs no line marking the end
-   of a boot, so there a boot counts as loaded 45 seconds after it starts.
+   `talon.log.1` and later files when the log rotated since. A boot ends at its `Dispatched launch events` line. A
+   boot that logs none within 45 seconds of starting, such as one where a user script's `ready` callback hangs, is
+   read as it stands and reports `finished` false.
+
+The beta and the public release (0.4.0) log a boot with the same lines, but the beta puts `init: ` or `debug: `
+before the message and writes `WARN` where the public release writes `WARNING`:
+
+| Line                  | Beta                                              | Public release                              |
+| --------------------- | ------------------------------------------------- | ------------------------------------------- |
+| Boot start            | `DEBUG init: Talon Version: 0.4.0-1561-9c3d`      | `DEBUG Talon Version: 0.4.0`                |
+| Import failure        | `ERROR debug: <module> (<path>) import failed`    | `ERROR <module> (<path>) import failed`     |
+| Boot end              | `DEBUG init: Dispatched launch events at 8.3846s` | `DEBUG Dispatched launch events at 2.9785s` |
+| Talon's warning count | `WARN init: [!] 81 warning(s) during startup`     | `WARNING [!] 189 warning(s) during startup` |
+| Talon's error count   | `ERROR init: [!] 7 error(s) during startup`       | `ERROR [!] 22 error(s) during startup`      |
 
 It prints one JSON summary. `result` is `live` when no module that imported on the previous boot fails now, and no
 error after the boot came from drawing code. `boot.errors` and `boot.previous_boot_errors` give Talon's own count of
-startup errors for comparison. The exit status is 0 when the checkout is on main and the boot is clean.
+startup errors for comparison, and `boot.warnings` its count of warnings. `boot.runtime_errors` lists the errors
+logged after the boot's end. The exit status is 0 when the checkout is on main and the boot is clean.
 
 ## When it is blocked
 
