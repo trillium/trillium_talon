@@ -14,7 +14,8 @@ Read `result` in its output there: some login shells end an SSH session with sta
 
 1. **Saves local work.** If the checkout has uncommitted files, untracked files that main also has, or commits that no
    remote branch has, it pushes the whole checkout to `rescue/<host>-live-<date>-<time>` on `origin`. It builds that
-   commit in a scratch index, so the working tree is not touched. It never resets, cleans or stashes.
+   commit in a scratch index, so the working tree is not touched. It never resets, cleans or stashes. Files that
+   `.gitignore` covers are never pushed, since they can be private and `origin` is public.
 2. **Moves to main only when nothing is lost.** For every file the checkout changed since it last shared history with
    `origin/main`, main must already carry that change. It counts as carried when the bytes are the same, when only
    formatting differs (same Python syntax tree, or same text apart from whitespace). For files other than Python, it
@@ -23,6 +24,9 @@ Read `result` in its output there: some login shells end an SSH session with sta
    Two kinds of file stay in place, unwritten, through the switch: untracked files main does not have
    (`kept_untracked`), and uncommitted files that already match main byte for byte (`same_as_main`), such as a feature
    tried live before it was merged.
+   A git-ignored local file blocks the move too when main tracks a file at its path with other contents, has a folder
+   where the file is, or has a file where its folder is. Git would overwrite or delete it without a warning. These paths
+   are in `blocked` and in `ignored_in_the_way`.
 3. **Restarts Talon and reads the boot.** When the checkout moved and Talon is running, it calls the repo's
    `restart_talon` action through `~/.talon/bin/repl`. It waits for the new boot to finish and keeps reading
    `~/.talon/talon.log` for `--settle` seconds. Then it compares the boot with the previous one, searching
@@ -48,9 +52,12 @@ logged after the boot's end. The exit status is 0 when the checkout is on main a
 
 ## When it is blocked
 
-Each path in `plan.blocked` holds local work main lacks. The rescue branch keeps the checkout exactly as it was.
-Either land that work through a pull request and run the sync again, or check the file yourself. If main already
-carries it, run again with `--accept <path>` to take main's version.
+Each path in `plan.blocked` holds local work main lacks. The rescue branch keeps the checkout as it was, except for
+git-ignored files. Either land that work through a pull request and run the sync again, or check the file yourself. If
+main already carries it, run again with `--accept <path>` to take main's version.
+
+A path that is also in `plan.ignored_in_the_way` exists only on that Mac. Copy it out of the checkout before you
+accept main's version if you want to keep it.
 
 ## Options
 
