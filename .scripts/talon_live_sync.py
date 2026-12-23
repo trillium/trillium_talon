@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Bring a Mac's live Talon checkout to origin/main, restart Talon and read the boot.
+"""Bring a live Talon checkout to origin/main, restart Talon and read the boot.
 
-Run on each Mac that runs Talon after a merge (docs/live-sync.md). Stdlib only.
+Run on each computer that runs Talon after a merge (docs/live-sync.md). Stdlib only.
 
 1. Save: when the checkout holds uncommitted files, or commits no remote branch has, push them to
    rescue/<host>-live-<time> on origin. The working tree is not touched to do this.
 2. Move: switch to origin/main only when main already carries every local change (same bytes, or
    only formatting differs) and would overwrite no git-ignored local file with other contents.
    Anything else is reported as blocked and the checkout stays as it is.
-3. Restart Talon (when it is running, or with --start) and read talon.log: whether the boot launched
-   (and which callback stalled it when not), startup errors, modules that failed to import and were
-   fine on the previous boot, and errors from drawing code.
+3. Restart Talon (when it is running, or with --start on macOS) and read talon.log: whether the boot
+   launched (and which callback stalled it when not), startup errors, modules that failed to import and
+   were fine on the previous boot, and errors from drawing code.
 
 Prints one JSON summary. Exit 0 when the checkout is on main, the boot is clean and the talon-poll agent did not fail,
 1 otherwise.
@@ -34,6 +34,7 @@ from pathlib import Path, PurePosixPath
 TALON_HOME = Path.home() / ".talon"
 DEFAULT_REPO = TALON_HOME / "user" / "trillium_talon"
 TARGET = "origin/main"
+LINUX = sys.platform.startswith("linux")
 
 
 def git(repo, *args, env=None, check=True):
@@ -444,7 +445,20 @@ def sync_poll_agent(repo):
 
 
 def talon_running():
-    return subprocess.run(["pgrep", "-x", "Talon"], capture_output=True).returncode == 0
+    # The macOS app's process is named "Talon", the Linux build's "talon".
+    name = "talon" if LINUX else "Talon"
+    return subprocess.run(["pgrep", "-x", name], capture_output=True).returncode == 0
+
+
+def not_restarted(current, running):
+    """The result line when the sync leaves Talon as it is."""
+    if current:
+        return "already current; Talon not restarted"
+    if not LINUX:
+        return "moved; Talon is not running here (use --start to read a boot)"
+    if running:
+        return "moved; Talon is running and reloads changed files itself (the sync restarts Talon only on macOS)"
+    return "moved; Talon is not running here and starts on Linux only by hand"
 
 
 def restart(start):
@@ -548,7 +562,7 @@ def main(argv=None):
     ap.add_argument(
         "--start",
         action="store_true",
-        help="restart Talon even when nothing moved, starting it when it is not running",
+        help="restart Talon even when nothing moved, starting it when it is not running (macOS only)",
     )
     ap.add_argument(
         "--settle",
@@ -557,6 +571,12 @@ def main(argv=None):
         help="seconds to watch for errors after the boot",
     )
     args = ap.parse_args(argv)
+    if args.start and LINUX:
+        # The Linux build has no standard launcher: its path and the desktop session it needs
+        # differ per computer (docs/linux.md), so the sync does not guess how to start it.
+        ap.error(
+            "--start cannot start Talon on Linux; start it from the desktop session"
+        )
     repo, host = args.repo, socket.gethostname().split(".")[0].lower()
     summary = {"host": host, "repo": repo}
     try:
@@ -576,16 +596,14 @@ def main(argv=None):
         summary["poll_agent"] = sync_poll_agent(repo)
         log = TALON_HOME / "talon.log"
         offset = log.stat().st_size if log.exists() else 0
-        if (not p["current"] or args.start) and restart(args.start):
+        # Linux: the restart_talon action's launcher path is not where every computer keeps
+        # Talon, and a running Talon reloads changed files itself, so it is left alone there.
+        if not LINUX and (not p["current"] or args.start) and restart(args.start):
             summary["boot"] = boot = verify(log, offset, args.settle)
             summary["result"] = verdict(boot)
             clean = summary["result"] == "live"
         else:
-            summary["result"] = (
-                "already current; Talon not restarted"
-                if p["current"]
-                else "moved; Talon is not running here (use --start to read a boot)"
-            )
+            summary["result"] = not_restarted(p["current"], talon_running())
             clean = True
         if summary["poll_agent"].startswith("failed"):
             summary["result"] += "; the talon-poll agent needs a look"
