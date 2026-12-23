@@ -36,6 +36,7 @@ def mis(tmp_path, monkeypatch, load):
     monkeypatch.setenv("HOME", str(tmp_path))
     mod = load("trillium.plugin.mode_indicator.mode_indicator_state")
     mod.SYSMON_STATS = tmp_path / "stats.json"
+    monkeypatch.setattr(mod, "_obs_is_open", lambda: False)  # whatever this Mac runs
     yield mod
     mod._stop.set()
 
@@ -83,8 +84,8 @@ def test_external_keys_reach_listeners(mis):
     assert mis._fetch_external() is None  # unchanged mtime
 
 
-def test_obs_python_uses_setting(mis):
-    mis._OBS_FOLDER.mkdir(parents=True)
+def test_obs_python_uses_setting(mis, monkeypatch):
+    monkeypatch.setattr(mis, "_obs_is_open", lambda: True)
     talon.settings._values["user.mode_indicator_obs_python"] = "/opt/py"
     try:
         assert mis._obs_python() == "/opt/py"
@@ -93,7 +94,7 @@ def test_obs_python_uses_setting(mis):
 
 
 def test_obs_python_needs_no_pyenv(mis, tmp_path, monkeypatch):
-    mis._OBS_FOLDER.mkdir(parents=True)
+    monkeypatch.setattr(mis, "_obs_is_open", lambda: True)
     python = tmp_path / "bin" / "python3"
     python.parent.mkdir()
     python.write_text("#!/bin/sh\nexit 0\n")  # every import succeeds

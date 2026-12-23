@@ -4,7 +4,7 @@ Intent: both work on any Mac that runs OBS, whichever Python on it has the obsws
 client, and a Mac without OBS logs no OBS error at every boot. The broadcast commands
 used to name one person's pyenv folder, which exists on one Mac. The mode bar took the
 python3 on PATH, so where that one lacks the client it never showed a stream or a
-recording and logged nothing.
+recording and logged nothing, while starting a Python every 2 s, OBS open or not.
 
 The stand-in Pythons run the modules' real scripts. One that "has the client" finds a
 stand-in obsws_python, which writes down each request; `security` is a stand-in too, so
@@ -13,6 +13,7 @@ no test reads a real keychain. The scene names are from a real OBS scene collect
 
 import importlib
 import json
+import socket
 import sys
 import threading
 import types
@@ -134,11 +135,20 @@ class OneTick(threading.Event):
 
 
 @pytest.fixture
-def poll_mode_bar(load):
+def obs_port():
+    """OBS's websocket port on this Mac: connections are refused until it listens."""
+    with socket.socket() as port:
+        port.bind(("127.0.0.1", 0))
+        yield port
+
+
+@pytest.fixture
+def poll_mode_bar(load, obs_port, monkeypatch):
     """Run one OBS poll of the mode bar's worker and return what the bar then shows."""
 
     def poll():
         bar = load("trillium.plugin.mode_indicator.mode_indicator_state")
+        monkeypatch.setattr(bar, "_OBS_ADDRESS", obs_port.getsockname())
         bar._stop = OneTick()
         bar._worker_loop(post=lambda job: job())
         shown = bar.snapshot()
@@ -232,9 +242,9 @@ def test_a_mac_without_obs_logs_nothing_at_boot(mac, load_module, capsys):
 
 
 def test_the_mode_bar_shows_a_recording_with_the_python_the_commands_found(
-    mac, load_module, poll_mode_bar
+    mac, load_module, poll_mode_bar, obs_port
 ):
-    mac.add_obs()
+    obs_port.listen()
     mac.add_python(mac.bin / "python3", client=False)
     good = mac.add_pyenv("3.13.1", client=True)
     load_module().start_recording()
@@ -247,9 +257,9 @@ def test_the_mode_bar_shows_a_recording_with_the_python_the_commands_found(
 
 
 def test_the_mode_bar_says_once_that_no_python_has_the_client_and_looks_again(
-    mac, load, poll_mode_bar, monkeypatch, capsys
+    mac, load, poll_mode_bar, obs_port, monkeypatch, capsys
 ):
-    mac.add_obs()
+    obs_port.listen()
     python = mac.add_python(mac.bin / "python3", client=False)
     bar = load("trillium.plugin.mode_indicator.mode_indicator_state")
     clock = types.SimpleNamespace(now=1000.0)
@@ -272,10 +282,14 @@ def test_the_mode_bar_says_once_that_no_python_has_the_client_and_looks_again(
     assert poll_mode_bar() == (False, True, "[1080p] Webcam")
 
 
-def test_the_mode_bar_asks_nothing_on_a_mac_without_obs(mac, poll_mode_bar, capsys):
+def test_the_mode_bar_starts_no_python_until_obs_is_open(
+    mac, poll_mode_bar, obs_port, capsys
+):
     mac.add_python(mac.bin / "python3", client=True)
 
     assert poll_mode_bar() == (False, False, "")
-
     assert mac.lines(mac.pythons_run) == []
     assert capsys.readouterr().out == ""
+
+    obs_port.listen()
+    assert poll_mode_bar() == (False, True, "[1080p] Webcam")

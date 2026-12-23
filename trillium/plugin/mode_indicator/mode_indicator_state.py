@@ -13,6 +13,7 @@ thread with cron.after, so they never block the cron thread.
 import contextlib
 import json
 import os
+import socket
 import subprocess
 import threading
 import time
@@ -239,13 +240,8 @@ def _sysmon_stats_path() -> Path:
 
 
 # ── OBS streaming/recording status ──────────────────────────────────
-# TODO: This polls OBS websocket every 2s even when not streaming.
-#   Ideally we'd only poll when OBS is actually running, or switch to
-#   an event-driven approach (OBS websocket supports event subscriptions).
-#   The scene name fetch was added here for convenience but adds to the
-#   polling overhead. Consider: start/stop polling based on OBS process
-#   presence, or use a persistent websocket connection with event callbacks
-#   instead of repeated subprocess spawns.
+# Each poll starts a Python and reads the Keychain, so it runs only while OBS's
+# websocket server answers, which this process can ask for almost nothing.
 
 _OBS_POLL_SCRIPT = """
 import json, subprocess
@@ -265,8 +261,7 @@ except Exception:
 """
 
 
-# OBS makes this folder the first time it runs.
-_OBS_FOLDER = Path.home() / "Library" / "Application Support" / "obs-studio"
+_OBS_ADDRESS = ("localhost", 4455)
 
 # A search that finds nothing starts every Python on the computer, far too much to
 # repeat at each 2 s poll.
@@ -275,10 +270,18 @@ _next_obs_search = 0.0
 _no_obs_python_logged = False
 
 
+def _obs_is_open() -> bool:
+    try:
+        with socket.create_connection(_OBS_ADDRESS, timeout=1):
+            return True
+    except OSError:
+        return False
+
+
 def _obs_python() -> str | None:
-    """The Python to poll OBS with, or None where there is nothing to poll. Worker thread only."""
+    """The Python to poll OBS with, or None while there is nothing to poll. Worker thread only."""
     global _next_obs_search, _no_obs_python_logged
-    if not _OBS_FOLDER.is_dir() or time.monotonic() < _next_obs_search:
+    if time.monotonic() < _next_obs_search or not _obs_is_open():
         return None
     try:
         return obs_python()
