@@ -65,6 +65,11 @@ CSV_MAIN = (
     + b"prompt grant,Sudo grantor consent must never be the repeat target\r\n"
 )
 CSV_PATH = "trillium/plugin/repeater/excluded_commands.csv"
+# Lines of this repository's .gitignore. Main tracks files that the first two cover, added with `git add -f`.
+IGNORES = ".beads/\ncore/system_paths-*\ntrillium/plugin/prose_overlay\n"
+PATHS_LIST = "core/system_paths-studio.talon-list"
+PATHS_LOCAL = "list: user.system_paths\nhostname: studio\n-\n\ndesk: /Users/me/Desktop\nwork: /Volumes/Work\n"
+PATHS_MAIN = "list: user.system_paths\nhostname: studio\n-\n\ndesk: /Users/me/Desktop\n"
 
 
 def run(cwd, *args):
@@ -84,7 +89,7 @@ def write(repo, path, data):
 def commit(repo, message, files):
     for path, data in files.items():
         write(repo, path, data)
-    run(repo, "add", "-A")
+    run(repo, "add", "-f", "--", *files)
     run(repo, "commit", "-q", "-m", message)
 
 
@@ -108,6 +113,7 @@ def world(tmp_path, monkeypatch):
             "core/keys/keys.talon": KEYS_TALON,
             "core/keys/keys.py": KEYS_PY,
             CSV_PATH: CSV,
+            ".gitignore": IGNORES,
         },
     )
     run(upstream, "push", "-q", "origin", "main")
@@ -262,6 +268,80 @@ def test_a_checkout_whose_only_change_is_an_untracked_file_main_lacks_moves_with
     )
     assert (world["live"] / ".beads.gate.lock").exists()
     assert rescue_branches(world) == []
+
+
+@pytest.mark.parametrize(
+    ("local", "on_main"),
+    [
+        pytest.param(PATHS_LIST, PATHS_LIST, id="main has other contents at its path"),
+        pytest.param(
+            ".beads/backup", ".beads/backup/config.jsonl", id="main has a folder there"
+        ),
+        pytest.param(
+            ".beads/backup/config.jsonl", ".beads/backup", id="main has a file there"
+        ),
+    ],
+)
+def test_an_ignored_file_the_move_would_lose_is_reported_and_kept_off_origin(
+    world, capsys, local, on_main
+):
+    """Bug fixed: git overwrites or deletes an ignored file when it switches, so once main tracked something in its place the sync
+    lost it and reported success. The ignore rules cover private files, so it must not reach the public origin."""
+    live = world["live"]
+    head = run(live, "rev-parse", "HEAD")
+    write(live, local, PATHS_LOCAL)
+    write(live, CSV_PATH, CSV + CSV_ROW)
+    land_on_main(
+        world, "track an ignored path", {on_main: PATHS_MAIN, CSV_PATH: CSV_MAIN}
+    )
+
+    code, summary = sync_live(world, capsys)
+
+    assert code == 1
+    assert summary["plan"]["blocked"] == [local]
+    assert summary["plan"]["ignored_in_the_way"] == [local]
+    assert run(live, "rev-parse", "HEAD") == head
+    assert (live / local).read_text() == PATHS_LOCAL
+    [rescue] = rescue_branches(world)
+    assert show(world, rescue, CSV_PATH) == CSV + CSV_ROW
+    assert local not in run(world["origin"], "ls-tree", "-r", "--name-only", rescue)
+
+
+def test_an_ignored_link_where_main_has_a_folder_is_reported_and_kept(world, capsys):
+    """The .gitignore entry for prose_overlay is for a link to a checkout outside this one."""
+    link = world["live"] / "trillium" / "plugin" / "prose_overlay"
+    link.symlink_to(world["home"])
+    land_on_main(
+        world, "adopt the overlay", {"trillium/plugin/prose_overlay/overlay.py": ""}
+    )
+
+    code, summary = sync_live(world, capsys)
+
+    assert code == 1
+    assert summary["plan"]["blocked"] == ["trillium/plugin/prose_overlay"]
+    assert link.readlink() == world["home"]
+
+
+@pytest.mark.parametrize(
+    ("local", "accept"),
+    [(PATHS_MAIN, ()), (PATHS_LOCAL, ("--accept", PATHS_LIST))],
+    ids=["same contents as main", "accepted by hand"],
+)
+def test_an_ignored_file_identical_to_mains_or_accepted_does_not_stop_the_move(
+    world, capsys, local, accept
+):
+    write(world["live"], PATHS_LIST, local)
+    write(world["live"], ".beads/last-touched", "trillium_talon-4f2\n")
+    land_on_main(world, "track this Mac's paths", {PATHS_LIST: PATHS_MAIN})
+
+    code, summary = sync_live(world, capsys, *accept)
+
+    assert code == 0, summary
+    assert run(world["live"], "rev-parse", "HEAD") == run(
+        world["origin"], "rev-parse", "main"
+    )
+    assert (world["live"] / PATHS_LIST).read_text() == PATHS_MAIN
+    assert (world["live"] / ".beads/last-touched").exists()
 
 
 BEFORE = FIXTURES / "talon_2026-12-11_boot_before_update.log"

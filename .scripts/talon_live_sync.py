@@ -6,7 +6,8 @@ Run on each Mac that runs Talon after a merge (docs/live-sync.md). Stdlib only.
 1. Save: when the checkout holds uncommitted files, or commits no remote branch has, push them to
    rescue/<host>-live-<time> on origin. The working tree is not touched to do this.
 2. Move: switch to origin/main only when main already carries every local change (same bytes, or
-   only formatting differs). Anything else is reported as blocked and the checkout stays as it is.
+   only formatting differs) and would overwrite no git-ignored local file with other contents.
+   Anything else is reported as blocked and the checkout stays as it is.
 3. Restart Talon (when it is running, or with --start) and read talon.log: startup errors, modules
    that failed to import and were fine on the previous boot, and errors from drawing code.
 
@@ -26,7 +27,7 @@ import tempfile
 import time
 from collections import Counter
 from datetime import datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 TALON_HOME = Path.home() / ".talon"
 DEFAULT_REPO = TALON_HOME / "user" / "trillium_talon"
@@ -105,8 +106,14 @@ def carried(path, base, local, main):
     return "main-has-every-line"
 
 
-def worktree_tree(repo):
-    """The tree of HEAD plus every uncommitted and untracked (not ignored) file, built in a scratch index."""
+def names(listing):
+    """The paths in a git listing made with -z, which keeps git from quoting the unusual ones."""
+    return [os.fsdecode(name) for name in listing.stdout.split(b"\0") if name]
+
+
+def worktree(repo):
+    """The tree of HEAD plus every uncommitted and untracked file, built in a scratch index, and the ignored files it
+    leaves out."""
     with tempfile.TemporaryDirectory() as tmp:
         # Some Macs wrap git to refuse a bare `git add -A`; this one stages into the scratch index only.
         env = dict(
@@ -114,18 +121,51 @@ def worktree_tree(repo):
         )
         git(repo, "read-tree", "HEAD", env=env)
         git(repo, "add", "-A", "--", ".", env=env)
-        return git(repo, "write-tree", env=env).stdout.decode().strip()
+        ignored = git(repo, "ls-files", "-z", "-o", "-i", "--exclude-standard", env=env)
+        return git(repo, "write-tree", env=env).stdout.decode().strip(), names(ignored)
+
+
+def ignored_in_the_way(repo, ignored, target):
+    """The ignored local files that a switch to `target` would lose.
+
+    Git refuses to switch over an untracked file but overwrites an ignored one. It also deletes an ignored file where
+    `target` has a folder, and an ignored folder where `target` has a file.
+    """
+    # Folded because a Mac's disk usually takes Model.pkl and model.pkl for one file.
+    main = {
+        name.casefold(): name
+        for name in names(git(repo, "ls-tree", "-r", "-z", "--name-only", target))
+    }
+    folders = {str(parent) for name in main for parent in PurePosixPath(name).parents}
+    lost = []
+    for path in ignored:
+        here = PurePosixPath(path.casefold())
+        if str(here) in main:
+            file = Path(repo) / path
+            if file.is_symlink():
+                local = os.fsencode(os.readlink(file))
+            else:
+                # Git lists a repository nested in this one as a single folder.
+                local = file.read_bytes() if file.is_file() else None
+            if local != blob(repo, target, main[str(here)]):
+                lost.append(path)
+        elif str(here) in folders or any(str(p) in main for p in here.parents):
+            lost.append(path)
+    return lost
 
 
 def plan(repo, accept=()):
     head = out(repo, "rev-parse", "HEAD")
     target = out(repo, "rev-parse", TARGET)
     branch = out(repo, "branch", "--show-current") or None
-    tree = worktree_tree(repo)
+    tree, ignored = worktree(repo)
     here = out(repo, "diff", "--name-only", "--no-renames", "HEAD", tree).splitlines()
     on_remote = bool(out(repo, "branch", "-r", "--contains", head))
     base = out(repo, "merge-base", head, target)
-    blocked, kept, take = [], [], []
+    # Reported and never pushed: the rescue branch is as public as origin, and the ignore rules cover private files.
+    in_the_way = ignored_in_the_way(repo, ignored, target)
+    blocked = [path for path in in_the_way if path not in accept]
+    kept, take = [], []
     for path in out(
         repo, "diff", "--name-only", "--no-renames", base, tree
     ).splitlines():
@@ -161,6 +201,7 @@ def plan(repo, accept=()):
         "needs_rescue": dirty or not on_remote,
         "current": head == target and not dirty,
         "blocked": blocked,
+        "ignored_in_the_way": in_the_way,
         "kept_untracked": kept,
         "take_main": take,
         "same_as_main": same,
