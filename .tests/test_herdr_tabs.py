@@ -274,7 +274,7 @@ def test_extra_allowed_readmits_fm_label(monkeypatch):
 # --- worker threads ---
 
 
-def test_threads_start_as_the_module_loads_and_never_per_refresh(monkeypatch):
+def test_threads_start_as_the_module_loads_and_never_per_refresh(monkeypatch, tmp_path):
     """Talon logs a stack-trace warning for every thread a user script starts. A pool
     made per refresh started new threads at every 10 s tick: about 57,000 warnings a
     day in one Mac's Talon log. The pool's threads start while the module loads, one
@@ -290,6 +290,7 @@ def test_threads_start_as_the_module_loads_and_never_per_refresh(monkeypatch):
         return subprocess.CompletedProcess(argv, 0, stdout=out, stderr="")
 
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setenv("TALON_POLL_DIR", str(tmp_path))  # no agent feed: the pool path
     started = []
     real_start = threading.Thread.start
 
