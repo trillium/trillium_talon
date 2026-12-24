@@ -6,6 +6,7 @@ import logging
 from talon import Context, Module, actions, app, cron, settings
 
 from .parrot_clips import service
+from .parrot_clips_send import DEFAULT_TOKEN_FILE
 
 mod = Module()
 ctx = Context()
@@ -62,7 +63,7 @@ mod.setting(
 mod.setting(
     "parrot_clips_trainer_token_file",
     type=str,
-    default="~/.config/parrot-trainer/token",
+    default=DEFAULT_TOKEN_FILE,
     desc="File holding the trainer's bearer token, if it asks for one",
 )
 mod.setting(
@@ -119,7 +120,7 @@ DEFAULTS = {
     "user.parrot_clips_max_age_days": 30.0,
     "user.parrot_clips_max_clips": 2000,
     "user.parrot_clips_trainer_url": "",
-    "user.parrot_clips_trainer_token_file": "~/.config/parrot-trainer/token",
+    "user.parrot_clips_trainer_token_file": DEFAULT_TOKEN_FILE,
     "user.parrot_clips_send_auto_sample": 0.1,
     "user.parrot_clips_teach_seconds": 60.0,
 }

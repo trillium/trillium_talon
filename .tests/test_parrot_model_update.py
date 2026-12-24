@@ -41,6 +41,7 @@ def sha(b):
 class Trainer:
     def __init__(self):
         self.installed = None  # (id, bytes, labels, sha override)
+        self.token = None  # like parrot-trainer's `serve --token`: every request needs "Authorization: Bearer <token>"
         self.hits = []
         trainer = self
 
@@ -51,6 +52,14 @@ class Trainer:
             def do_GET(self):
                 trainer.hits.append(self.path)
                 inst = trainer.installed
+                if (
+                    trainer.token
+                    and self.headers.get("Authorization") != f"Bearer {trainer.token}"
+                ):
+                    self.send_response(401)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 if self.path == "/models/installed" and inst:
                     body = json.dumps(
                         {
@@ -248,7 +257,7 @@ _DIR = _PATH.parent
 
 
 @pytest.fixture
-def glue(monkeypatch, home, trainer):
+def glue(monkeypatch, home, trainer, tmp_path):
     import talon
 
     pkg = types.ModuleType("pm_pkg")
@@ -261,6 +270,12 @@ def glue(monkeypatch, home, trainer):
     monkeypatch.setattr(mod, "TALON_ROOTS", ())
     talon.settings.set("user.parrot_model_trainer_url", trainer.url)
     talon.settings.set("user.parrot_model_poll_seconds", 60)
+    # never the real home's token file
+    monkeypatch.setitem(
+        talon.settings._values,
+        "user.parrot_clips_trainer_token_file",
+        str(tmp_path / "no-token-file"),
+    )
     reloads, notes = [], []
     monkeypatch.setattr(mod, "reload_system", lambda: reloads.append(1))
     monkeypatch.setattr(
@@ -334,6 +349,23 @@ def test_glue_swaps_once_and_reloads_once(glue, home, trainer):
         home / "model.pkl"
     ).read_bytes() == b"january-model"  # the poll only downloads
     glue._tick()
+    glue._tick()
+    assert (home / "model.pkl").read_bytes() == b"retrained"
+    assert glue.reloads == [1]
+
+
+def test_glue_sends_the_token_file_to_a_trainer_that_requires_one(
+    glue, home, trainer, tmp_path
+):
+    """A trainer started with a token answered the updater 401, so the model it installed never swapped in."""
+    import talon
+
+    token_file = tmp_path / "token"
+    token_file.write_text("4f9c2b7e1a0d8e6c3b5a9f7d2e1c0b8a\n")
+    talon.settings.set("user.parrot_clips_trainer_token_file", str(token_file))
+    trainer.token = "4f9c2b7e1a0d8e6c3b5a9f7d2e1c0b8a"
+    trainer.install("aaaaaaaaaaaa", b"retrained", OLD_LABELS)
+    glue.run_poll()
     glue._tick()
     assert (home / "model.pkl").read_bytes() == b"retrained"
     assert glue.reloads == [1]

@@ -5,6 +5,9 @@ Talon follows the parrot trainer's installed model
 at start and every `user.parrot_model_poll_seconds` it downloads a new one, checks its sha256, checks the class names
 against this Mac's `patterns.json` and `.talon` files, and only then swaps it in and reloads the parrot system.
 `patterns.json` is never written. A model that does not fit is refused with one notification.
+When the trainer token file the clips use exists (`user.parrot_clips_trainer_token_file`, default
+`~/.config/parrot-trainer/token`), both requests carry its token as `Authorization: Bearer`, which a trainer started
+with `--token` requires; the file is read again on every poll and the token is never logged.
 
 `model.pkl` is not tracked in git: it comes from the trainer, and a Mac without one fetches the installed model when Talon
 starts. The old backups beside it (`model_backup_2026-01-04.pkl`, `model_backup_2026-01-04_1.pkl`, `october-3.pkl`) are

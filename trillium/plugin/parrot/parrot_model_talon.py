@@ -14,6 +14,7 @@ from pathlib import Path
 from talon import Module, app, cron, settings
 
 from . import parrot_model_update as upd
+from .parrot_clips_send import DEFAULT_TOKEN_FILE, read_token
 
 mod = Module()
 
@@ -95,7 +96,23 @@ def _updater():
     url = (url or "").strip()
     if not url:
         return None
-    return upd.Updater(PARROT_HOME, url, PARROT_HOME / "patterns.json", TALON_ROOTS)
+    return upd.Updater(
+        PARROT_HOME,
+        url,
+        PARROT_HOME / "patterns.json",
+        TALON_ROOTS,
+        token=read_token(_token_file()),
+    )
+
+
+def _token_file() -> str:
+    """The clip keeper's setting, not one of the updater's own: the trainer takes one token for clips and models alike."""
+    try:
+        token_file = settings.get("user.parrot_clips_trainer_token_file")
+    except KeyError:
+        # declared by parrot_clips_talon, which Talon may not have finished loading yet (see _updater)
+        token_file = None
+    return DEFAULT_TOKEN_FILE if token_file is None else token_file
 
 
 def _patterns_stamp():
