@@ -54,14 +54,20 @@ class Helix:
 
 
 class Keys:
-    """Keychain stand-in that counts reads."""
+    """Keychain stand-in that counts reads. `twitch_auth.keychain_get` answers
+    "" for an item the Keychain does not hold."""
 
-    def __init__(self):
+    def __init__(self, items=None):
         self.reads = []
+        self.items = (
+            {"twitch_client_id": "cid", "twitch_oauth_token": "oauth:tok"}
+            if items is None
+            else items
+        )
 
     def __call__(self, service):
         self.reads.append(service)
-        return {"twitch_client_id": "cid", "twitch_oauth_token": "oauth:tok"}[service]
+        return self.items.get(service, "")
 
 
 LIVE = {
@@ -99,5 +105,20 @@ def test_unauthorized_backs_off_instead_of_hammering_keychain():
     doc = tw.poll(now=lambda: 10.0)
     assert (doc["ok"], doc["error"]) == (False, "unauthorized")
     again = tw.poll(now=lambda: 20.0)
-    assert again["error"] == "auth backoff"
+    assert again["error"] == "unauthorized"
     assert helix.calls == 2  # first try + retry after refresh; none during backoff
+
+
+def test_mac_without_twitch_sign_in_says_so_through_the_backoff():
+    """Source: task "mini0 shows no Twitch status". mini0's Keychain holds no
+    Twitch items, and its file read "auth backoff", which hid that cause."""
+    keys, helix = Keys(items={}), Helix()
+    tw = pa.Twitch("trilliumsmith", request=helix, get=keys)
+    first = tw.poll(now=lambda: 1000.0)
+    during = tw.poll(now=lambda: 1030.0)
+    assert (first["ok"], first["error"]) == (False, "no credentials")
+    assert (during["ok"], during["error"]) == (False, "no credentials")
+    assert keys.reads == ["twitch_client_id", "twitch_oauth_token"]
+    tw.poll(now=lambda: 1000.0 + pa.AUTH_BACKOFF)
+    assert len(keys.reads) == 4
+    assert helix.calls == 0

@@ -129,6 +129,7 @@ class Twitch:
         self.client_id = ""
         self.bearer = ""
         self.retry_at = 0.0
+        self.retry_error = ""
 
     def _load(self, refresh=False):
         self.client_id = self.client_id or self.get("twitch_client_id")
@@ -140,6 +141,14 @@ class Twitch:
             token = self.get("twitch_oauth_token")
         self.bearer = token.removeprefix("oauth:")
 
+    def _back_off(self, doc, error):
+        """Stop asking the Keychain and Helix for AUTH_BACKOFF. Polls in that
+        window repeat `error`, so the file says why Twitch is off rather than
+        only that it is waiting."""
+        self.retry_at = doc["updated"] + AUTH_BACKOFF
+        self.retry_error = doc["error"] = error
+        return doc
+
     def poll(self, now=time.time):
         stamp = now()
         doc = {"updated": stamp, "channel": self.channel, "ok": False, "live": False}
@@ -147,15 +156,13 @@ class Twitch:
             doc["error"] = "no channel"
             return doc
         if stamp < self.retry_at:
-            doc["error"] = "auth backoff"
+            doc["error"] = self.retry_error
             return doc
         try:
             if not (self.client_id and self.bearer):
                 self._load()
             if not (self.client_id and self.bearer):
-                self.retry_at = stamp + AUTH_BACKOFF
-                doc["error"] = "no credentials"
-                return doc
+                return self._back_off(doc, "no credentials")
             url = HELIX + self.channel
             code, data = self.request(url, self.client_id, self.bearer)
             if code == 401:
@@ -163,9 +170,7 @@ class Twitch:
                 code, data = self.request(url, self.client_id, self.bearer)
             if code == 401:
                 self.bearer = ""
-                self.retry_at = stamp + AUTH_BACKOFF
-                doc["error"] = "unauthorized"
-                return doc
+                return self._back_off(doc, "unauthorized")
             if code != 200:
                 doc["error"] = f"http {code}"
                 return doc
