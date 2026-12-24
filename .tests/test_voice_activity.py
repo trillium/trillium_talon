@@ -354,8 +354,6 @@ if hasattr(talon, "test_mode"):
         )
         talon_actions.user.clear_repeat_overrides()
         monkeypatch.setattr(repeater, "last_repeatable_cmd", None)
-        monkeypatch.setattr(repeater.parrot_logger, "log_parrot_action", print)
-        monkeypatch.setattr(repeater, "log_parrot_command", lambda *a, **k: None)
         parrot.UserActions.noise_clap()
         parrot.UserActions.noise_suppress_clicks()  # that one fires on talking
         for name in ("lip_pop", "tongue_click", "cmere", "hiss", "shh", "piggy_oink"):
