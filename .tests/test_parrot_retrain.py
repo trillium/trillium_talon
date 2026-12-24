@@ -10,7 +10,6 @@ The files in fixtures/parrot_retrain are replies of parrot-trainer's own server 
 """
 
 import json
-import shutil
 import subprocess
 import threading
 import types
@@ -19,7 +18,6 @@ from pathlib import Path
 
 import pytest
 
-REPO = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).resolve().parent / "fixtures/parrot_retrain"
 NAMES = {
     "kitty_cmere_tongue_click": "kitty",
@@ -317,8 +315,8 @@ def test_the_updater_is_asked_at_once_unless_the_model_is_loaded_or_was_backed_o
     load_plugin, talon_settings, tmp_path, monkeypatch
 ):
     mod = load_plugin("trillium.plugin.parrot.parrot_model_talon")
-    real = REPO / "trillium/plugin/parrot/model_backup_2026-01-04.pkl"
-    shutil.copy(real, tmp_path / "model.pkl")
+    # the updater only hashes a model file, and the real ones are not tracked in git
+    (tmp_path / "model.pkl").write_bytes((FIXTURES / "status.json").read_bytes())
     monkeypatch.setattr(mod, "PARROT_HOME", tmp_path)
     talon_settings.set("user.parrot_model_trainer_url", "http://mini0:8750")
     loaded = mod.upd.file_sha256(tmp_path / "model.pkl")
