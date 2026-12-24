@@ -50,6 +50,22 @@ def _machine_labels():
 # Remote hosts whose tabs join the spoken list: every enabled herdr machine,
 # read once at import.
 HOSTS = _machine_labels()
+
+
+def refresh_hosts():
+    """Re-read `herdr machine list` and update HOSTS in place, so a machine saved or
+    enabled after Talon started (e.g. mini1) joins the spoken list within a minute."""
+    labels = _machine_labels()
+    if labels != HOSTS:
+        HOSTS[:] = labels
+
+
+try:  # not available when this module is imported by plain-Python tests
+    from talon import cron
+
+    cron.interval("60s", refresh_hosts)
+except ImportError:
+    pass
 # Spoken list skips transient worker tabs whose cleaned label starts with one
 # of these; EXTRA_ALLOWED re-admits specific labels (e.g. "fm-advisor").
 FM_PREFIXES = ("fm-",)

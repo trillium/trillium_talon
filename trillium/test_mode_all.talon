@@ -1,4 +1,5 @@
 mode: all
+os: mac
 -
 ^discord (mute | unmute)$: user.discord_mute()
 trillium out$:

@@ -4,9 +4,10 @@ macOS hard-codes ctrl-b in herder_panel.talon. This module only backs the
 Linux-scoped herdr_prefix_linux.talon, so nothing on macOS changes.
 """
 
+import time
 from pathlib import Path
 
-from talon import Module, actions
+from talon import Module, actions, ui
 
 try:
     import tomllib
@@ -53,6 +54,26 @@ def herdr_prefix_key() -> str:
     return herdr_prefix_lookup()[0]
 
 
+LOG = Path.home() / ".cache" / "talon" / "herdr_keys.log"
+
+
+def _window_desc() -> str:
+    try:
+        w = ui.active_window()
+        return f"{w.app.name!r} {w.title!r}"
+    except Exception as e:  # never let logging break a key press
+        return f"<window unreadable: {e}>"
+
+
+def _log(line: str) -> None:
+    try:
+        LOG.parent.mkdir(parents=True, exist_ok=True)
+        with open(LOG, "a") as f:
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {line}\n")
+    except OSError:
+        pass
+
+
 @mod.action_class
 class Actions:
     def herdr_send_prefix(letter: str = ""):
@@ -65,3 +86,25 @@ class Actions:
     def herdr_prefix_key_name() -> str:
         """Return herdr's configured prefix as a Talon key string (Linux)."""
         return herdr_prefix_key()
+
+    def herdr_send_key(key: str) -> bool:
+        """Press one key, logging window and outcome to ~/.cache/talon/herdr_keys.log (Linux)."""
+        where = _window_desc()
+        try:
+            actions.key(key)
+        except Exception as e:
+            _log(f"key {key!r} FAILED in {where}: {e!r}")
+            return False
+        _log(f"key {key!r} sent to {where}")
+        return True
+
+    def herdr_send_text(text: str) -> bool:
+        """Insert text, logged like herdr_send_key (Linux)."""
+        where = _window_desc()
+        try:
+            actions.insert(text)
+        except Exception as e:
+            _log(f"text {text!r} FAILED in {where}: {e!r}")
+            return False
+        _log(f"text {text!r} inserted into {where}")
+        return True

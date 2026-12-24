@@ -329,6 +329,23 @@ def _fetch_external():
         return None
 
 
+def _feed_usage_text() -> str:
+    """Usage text ("<7-day>%  <N>c") from the shared usage feed's cache for this user's own
+    account (first feed source). No subprocess, no vendor call. A stale reading gets a "?"
+    suffix; "" when the feed has nothing (the old text stays untouched)."""
+    try:
+        from ...quota_panel import usage_feed, usage_feed_core
+
+        src = (usage_feed.feed.sources() or [""])[0]
+        snap = usage_feed.feed.snapshot(src) if src else None
+        if snap is None:
+            return ""
+        text = usage_feed_core.usage_text(snap.report)
+        return text + "?" if text and snap.stale else text
+    except Exception:
+        return ""
+
+
 def _apply_external(ext):
     if ext is not None and ext != _external:
         _external.clear()
@@ -354,6 +371,10 @@ def _worker_loop(post=None):
                 results.update(_fetch_obs_status(python))
             results.update(_fetch_sysmon())
             ext = _fetch_external()
+            feed_text = _feed_usage_text()
+            if feed_text:
+                ext = dict(_external if ext is None else ext)
+                ext["static_percent"] = feed_text
             post(lambda r=results, e=ext: (update(**r), _apply_external(e)))
         except Exception:
             pass
@@ -372,7 +393,14 @@ def start_worker():
     _worker.start()
 
 
+_started = False
+
+
 def on_ready():
+    global _started
+    if _started:
+        return
+    _started = True
     # Flush initial state (with computed values)
     _state["week_percent"] = get_week_percent()
     _state["week_remaining"] = get_week_remaining()
@@ -386,6 +414,8 @@ def on_ready():
 
 
 app.register("ready", on_ready)
+# Hot reload: Talon does not fire "ready" again, so start ourselves if it has not fired.
+cron.after("2s", on_ready)
 
 
 @mod.action_class

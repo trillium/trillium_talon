@@ -42,6 +42,9 @@
 ^(recall list | list recalls)$:
     user.list_saved_windows()
 
+^(recall list two | recall list 2 | list recalls two)$:
+    user.recall_list_two()
+
 ^recall forget all$:
     user.forget_all_windows()
 

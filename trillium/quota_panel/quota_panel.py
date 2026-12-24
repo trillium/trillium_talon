@@ -16,7 +16,7 @@ from talon import Module, app, cron, settings, skia, ui
 from talon.canvas import Canvas
 from talon.ui import Rect
 
-from . import quota_data
+from . import quota_data, usage_feed
 from .quota_run import QuotaRunner, remote_argv
 
 
@@ -54,6 +54,12 @@ mod.setting(
     desc="Width of one subscription cell in pixels",
 )
 mod.setting(
+    "quota_panel_ui_scale",
+    type=float,
+    default=1.0,
+    desc="Multiplier for every size in the panel (text, cells, bars). 1.0 = unchanged; set per OS in a .talon file",
+)
+mod.setting(
     "quota_panel_left_x",
     type=float,
     default=0,
@@ -65,6 +71,18 @@ mod.setting(
     type=str,
     default="http://100.84.99.99:8794/fm_quota/melanie",
     desc="mini0 fm_quota receiver URL for Melanie's Claude account (read only); empty hides her cell",
+)
+mod.setting(
+    "quota_panel_legacy_local_runner",
+    type=bool,
+    default=False,
+    desc="OFF by default. If true, run quota-axi locally and read the Melanie URL directly (the old path that contacts vendors). Default reads the shared usage feed (hub cache) only.",
+)
+mod.setting(
+    "quota_panel_melanie_source",
+    type=str,
+    default="melanie",
+    desc="Usage-feed source shown as the MEL cell; empty hides it",
 )
 mod.setting(
     "quota_panel_sort_by_spend",
@@ -80,8 +98,8 @@ PANEL_FILL = "222222cc"  # same as the mode indicator's stream panel
 PANEL_BORDER = "4a4a6acc"
 TEXT = "ffffff"
 
-_runner = QuotaRunner()
-_remote_runner = QuotaRunner(argv_fn=remote_argv, name="fm_quota receiver")
+_runner = None  # legacy local quota-axi runner, created only if the legacy setting is on
+_remote_runner = None
 _remote_row = None  # quota_data.Row for Melanie after the first good read
 _remote_failed = False
 _loaded_at = time.time()
@@ -109,14 +127,26 @@ def _interval():
     return max(MIN_INTERVAL, int(_get("user.quota_panel_interval", 120)))
 
 
+def _legacy():
+    return bool(_get("user.quota_panel_legacy_local_runner", False))
+
+
 def _remote_url():
     return str(_get("user.quota_panel_melanie_url", "") or "").strip()
+
+
+def _remote_source():
+    return str(_get("user.quota_panel_melanie_source", "melanie") or "").strip()
+
+
+def _remote_on():
+    return bool(_remote_url()) if _legacy() else bool(_remote_source())
 
 
 def _display_rows():
     """Local rows plus Melanie's, ordered by spendPriority when that is on."""
     rows = list(_rows or [])
-    if _remote_url():
+    if _remote_on():
         row = _remote_row
         if row is None:
             row = quota_data.Row(quota_data.REMOTE_PROVIDER)
@@ -130,7 +160,7 @@ def _display_rows():
 
 
 def _cells(now=None):
-    wanted = _providers() + ([quota_data.REMOTE_PROVIDER] if _remote_url() else [])
+    wanted = _providers() + ([quota_data.REMOTE_PROVIDER] if _remote_on() else [])
     rows = _display_rows() if _rows is not None else None
     return quota_data.build_cells(
         rows, wanted, now or time.time(), _last_ok, _interval(), _failed
@@ -213,9 +243,29 @@ def draw_cells(c, panel, cells):
 
 def on_draw(c):
     cells = _cells()
-    panel = panel_rect(ui.main_screen().rect, len(cells))
-    _draw_frame(c, panel)
-    draw_cells(c, panel, cells)
+    rect = ui.main_screen().rect
+    ui_scale = float(_get("user.quota_panel_ui_scale", 1.0) or 1.0)
+    if ui_scale == 1.0:
+        panel = panel_rect(rect, len(cells))
+        _draw_frame(c, panel)
+        draw_cells(c, panel, cells)
+        return
+    # Same technique as the mode indicator: scale the canvas and lay out in
+    # scaled-down coordinates so the panel stays beside the (also scaled) bar.
+    c.save()
+    try:
+        c.scale(ui_scale, ui_scale)
+        scaled = Rect(
+            rect.left / ui_scale,
+            rect.top / ui_scale,
+            rect.width / ui_scale,
+            rect.height / ui_scale,
+        )
+        panel = panel_rect(scaled, len(cells))
+        _draw_frame(c, panel)
+        draw_cells(c, panel, cells)
+    finally:
+        c.restore()
 
 
 # ── Canvas lifecycle ──
@@ -282,12 +332,45 @@ def _apply_remote(result):
     _redraw()
 
 
+def _sync_from_feed():
+    """Fill rows from the shared usage feed (hub cache): no subprocess, no vendor call."""
+    global _rows, _last_ok, _failed, _remote_row, _remote_failed
+    primary = (usage_feed.feed.sources() or [""])[0]
+    snap = usage_feed.feed.snapshot(primary) if primary else None
+    hub_down = not usage_feed.feed.ok
+    if snap is not None:
+        rows = quota_data.parse(snap.report, _providers())
+        for row in rows:
+            if snap.stale:
+                row.stale = True
+                row.age = snap.age
+        _rows, _last_ok = rows, time.time()
+        _failed = hub_down          # keep the last good rows, dimmed with "!" while the hub is down
+    else:
+        _rows, _failed = None, True
+    src = _remote_source()
+    rsnap = usage_feed.feed.snapshot(src) if src else None
+    if rsnap is not None:
+        _remote_row = quota_data.parse_remote(rsnap.report)
+        _remote_row.stale = rsnap.stale
+        _remote_row.age = rsnap.age
+        _remote_failed = hub_down
+    else:
+        _remote_row, _remote_failed = None, True
+
+
 def _tick():
-    """Cron (1s): poll the runner, schedule reads, keep the canvas in sync.
-    Never blocks."""
-    global _last_start, _force
+    """Cron (1s): keep the canvas in sync and the rows current. Never blocks.
+    Default path reads the usage feed cache; the old local quota-axi path is legacy-only."""
+    global _last_start, _force, _runner, _remote_runner
     try:
         _sync_canvas()
+        if not _legacy():
+            _sync_from_feed()
+            return
+        if _runner is None:
+            _runner = QuotaRunner()
+            _remote_runner = QuotaRunner(argv_fn=remote_argv, name="fm_quota receiver")
         result = _runner.tick()
         if result is not None:
             _apply(result)
@@ -323,6 +406,10 @@ cron.interval("1s", _tick)
 cron.interval("30s", _tick_redraw)
 
 
+if _redraw not in usage_feed.listeners:
+    usage_feed.listeners.append(_redraw)   # module level so a hot reload keeps the redraw hook
+
+
 def _on_ready():
     ui.register("screen_change", _rebuild)
 
@@ -336,3 +423,4 @@ class Actions:
         """Read quota-axi again now"""
         global _force
         _force = True
+        usage_feed.refresh_now()

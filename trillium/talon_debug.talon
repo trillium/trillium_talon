@@ -1,4 +1,5 @@
 mode: command
+os: mac
 -
 
 key(cmd-ctrl-alt-shift-l):

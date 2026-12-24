@@ -169,6 +169,13 @@ def update_state(usage):
 
 
 def main():
+    # The default path no longer talks to Anthropic: Talon reads the usage feed (hub cache) instead.
+    # This vendor poller only runs if the captain opts in explicitly.
+    if os.environ.get("TALON_USAGE_LEGACY_VENDOR_POLL") != "1":
+        raise SystemExit(
+            "poll_usage.py is disabled: usage now comes from the fm_quota hub feed. "
+            "Set TALON_USAGE_LEGACY_VENDOR_POLL=1 to run this vendor poller anyway."
+        )
     while True:
         try:
             token = get_token()
