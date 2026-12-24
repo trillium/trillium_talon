@@ -1,8 +1,12 @@
-"""plugin/obs/obs_scene_state.py: which scenes the broadcast list and its letters hold.
+"""plugin/obs/obs_scene_state.py: which scenes the broadcast list, its letters and its
+spoken names hold.
 
 Intent: they are the scenes of the collection OBS has open, whatever that collection's
 file is called. The module used to read one file, Untitled.json, so on a computer whose
-OBS had moved on to another file the list kept 7 scenes while OBS had 13.
+OBS had moved on to another file the list kept 7 scenes while OBS had 13. And saying
+"broadcast" and a scene's name switches to it, also when the name holds brackets,
+digits or symbols: Talon drops a list entry that holds anything but words, which was
+every scene on that computer but one.
 
 The settings lines and the shape of the scene files are from that computer's OBS 32,
 where both files hold the name "Untitled". A letter is a place in get_scenes(). The
@@ -11,6 +15,7 @@ stand-in obsws_python answers as obs-websocket 5 does, bottom of the dock first,
 """
 
 import json
+import re
 import sys
 
 import pytest
@@ -71,7 +76,20 @@ def obs(tmp_path, monkeypatch, python_tool):
 
 
 @pytest.fixture
-def load_module(load_plugin, talon_settings):
+def spoken_forms(load_plugin, talon_actions, monkeypatch, tmp_path):
+    """The repo's own spoken-form actions, loaded as at a Talon start. The actions they
+    register and the settings files they write go when the test ends."""
+    registered = talon_actions.registered_actions["module"]
+    monkeypatch.setitem(registered, "user", dict(registered.get("user", {})))
+    user_settings = load_plugin("core.user_settings")
+    for folder in ("SETTINGS_DIR", "PRIVATE_DIR"):
+        (tmp_path / folder).mkdir()
+        monkeypatch.setattr(user_settings, folder, tmp_path / folder)
+    load_plugin("core.create_spoken_forms")
+
+
+@pytest.fixture
+def load_module(load_plugin, talon_settings, spoken_forms):
     talon_settings.set("user.mode_indicator_obs_python", sys.executable)
     return lambda: load_plugin("plugin.obs.obs_scene_state")
 
@@ -96,10 +114,10 @@ def test_with_obs_closed_the_list_is_the_file_obs_last_had_open(
         "[1080p] Starting Soon",
         "[1080p] Chat + Cam",
     ]
-    assert module.ctx.lists["user.obs_scene_names"] == {
-        "[1080p] webcam": "[1080p] Webcam",
-        "[1080p] starting soon": "[1080p] Starting Soon",
-        "[1080p] chat + cam": "[1080p] Chat + Cam",
+    assert set(module.ctx.lists["user.obs_scene_names"].values()) == {
+        "[1080p] Webcam",
+        "[1080p] Starting Soon",
+        "[1080p] Chat + Cam",
     }
 
 
@@ -142,3 +160,47 @@ def test_scenes_keep_their_letters_when_obs_adds_and_moves_scenes(obs, load_modu
         "[1080p] Screen Share",
         "[1080p] Chat + Cam",
     ]
+
+
+# A streaming Mac's two collections: the 13 scenes of Live Stream.json, in the order of
+# its file, and youtube-recording.json's one. Each name is paired with words a person
+# would say for it, the bracketed resolution included.
+LIVE_STREAM = {
+    "[1080p] Webcam": "ten eighty p webcam",
+    "[1080p] Starting Soon": "ten eighty p starting soon",
+    "[1080p] Stream Ending": "ten eighty p stream ending",
+    "[UW1440] Ultrawide Rec": "U W fourteen forty ultrawide rec",
+    "[UW1440] All Sources": "U W fourteen forty all sources",
+    "[1080p] Screen Share": "ten eighty p screen share",
+    "[1080p] Screen + Side": "ten eighty p screen plus side",
+    "Screen Pixel Pipe": "screen pixel pipe",
+    "[1080p] Screen + Side (Private)": "ten eighty p screen plus side private",
+    "[1080p] Screen + Side (Muted)": "ten eighty p screen plus side muted",
+    "[1080p] Chat + Cam": "ten eighty p chat plus cam",
+    "[1080p] Displayd UI": "ten eighty p displayd U I",
+    "[1080p] Screen + Side (Private, No Cam)": (
+        "ten eighty p screen plus side private no cam"
+    ),
+}
+YOUTUBE_RECORDING = {"Screen + Face [WIDE]": "screen plus face wide"}
+
+
+@pytest.mark.parametrize(
+    ("file_name", "collection"),
+    [("Live Stream.json", LIVE_STREAM), ("youtube-recording.json", YOUTUBE_RECORDING)],
+)
+def test_each_scene_is_said_by_its_name_whatever_characters_it_holds(
+    obs, load_module, file_name, collection
+):
+    obs.save(file_name, list(collection))
+    obs.record_open(file_name)
+    module = load_module()
+
+    module.on_ready()
+
+    spoken = module.ctx.lists["user.obs_scene_names"]
+    unsayable = [form for form in spoken if not re.fullmatch(r"[A-Za-z ]+", form)]
+    assert unsayable == []
+    assert {name: spoken.get(said) for name, said in collection.items()} == {
+        name: name for name in collection
+    }
