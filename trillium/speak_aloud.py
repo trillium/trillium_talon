@@ -1,32 +1,33 @@
 """
-say_text_background - Run '/Users/trilliumsmith/bashrc_dir/public/SAY ' command in the background
+speak_aloud - Speak text in the background with macOS `say` ("speak clip")
 """
 
 import subprocess
 
-from talon import Module, cron
+from talon import Module, app, cron
 
 mod = Module()
+
+# Samantha at 190 words a minute, the voice of the shell's SAY wrapper. Starting `say`
+# itself needs no wrapper installed, and cancel's terminate reaches the speech: a
+# wrapper's `say` child would keep speaking. A Mac without Samantha uses its default voice.
+SAY = ["say", "-v", "Samantha", "-r", "190"]
 
 _say_processes = []
 
 
 def say_background_process(text):
-    """Run /Users/trilliumsmith/bashrc_dir/public/SAY  command in the background (non-blocking) and track process"""
+    """Start `say` for the text in the background (non-blocking) and track the process"""
+    if app.platform != "mac":
+        print(f"[speak_aloud] nothing spoken: this needs macOS say, not {app.platform}")
+        return
 
     try:
-        proc = subprocess.Popen(
-            ["/Users/trilliumsmith/bashrc_dir/public/SAY", text], start_new_session=True
-        )
-        _say_processes.append(proc)
-    except FileNotFoundError:
-        try:
-            proc = subprocess.Popen(["say", text], start_new_session=True)
-            _say_processes.append(proc)
-        except Exception:
-            return
-    except Exception:
+        proc = subprocess.Popen([*SAY, text], start_new_session=True)
+    except Exception as error:
+        print(f"[speak_aloud] could not start say: {error}")
         return
+    _say_processes.append(proc)
 
     # Instead of starting a thread every time, use a timer to periodically clean up
     if not getattr(say_background_process, "_cleanup_scheduled", False):
@@ -44,7 +45,7 @@ def say_background_process(text):
 
 
 def _cleanup_say_processes():
-    """Check and clean up finished /Users/trilliumsmith/bashrc_dir/public/SAY  processes"""
+    """Check and clean up finished `say` processes"""
     global _say_processes
     for proc in _say_processes[:]:
         if proc.poll() is not None:
@@ -53,7 +54,7 @@ def _cleanup_say_processes():
 
 
 def cancel_say_processes():
-    """Terminate all running /Users/trilliumsmith/bashrc_dir/public/SAY  processes"""
+    """Terminate all running `say` processes"""
     global _say_processes
     for proc in _say_processes[:]:
         if proc.poll() is None:
@@ -65,11 +66,11 @@ def cancel_say_processes():
 @mod.action_class
 class Actions:
     def speak_aloud(text: str):
-        """Run /Users/trilliumsmith/bashrc_dir/public/SAY  with the given text in the background"""
+        """Speak the given text aloud in the background"""
         say_background_process(text)
 
     def speak_aloud_cancel():
-        """Cancel all running /Users/trilliumsmith/bashrc_dir/public/SAY  processes"""
+        """Stop all speech started by speak_aloud"""
         cancel_say_processes()
 
 
