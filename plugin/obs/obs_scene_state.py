@@ -1,10 +1,12 @@
 """OBS scene state: reads scene list directly from OBS config on disk."""
 
+import functools
 import json
+import shutil
 import subprocess
 from pathlib import Path
 
-from talon import Context, Module, app
+from talon import Context, Module, app, settings
 
 mod = Module()
 ctx = Context()
@@ -20,7 +22,8 @@ OBS_SCENE_FILE = (
     / "scenes"
     / "Untitled.json"
 )
-_SYSTEM_PYTHON = "/Users/trilliumsmith/.pyenv/versions/3.13.1/bin/python3"
+# Homebrew's and python.org's; Talon's PATH usually holds neither folder.
+_INSTALLED_PYTHONS = ("/opt/homebrew/bin/python3", "/usr/local/bin/python3")
 
 # Shared prelude injected into all OBS WebSocket scripts
 _OBS_PRELUDE = """
@@ -37,11 +40,40 @@ _scenes: list[str] = []
 _current_scene: str = ""
 
 
-def _run_obs_script(script: str, *args: str) -> str:
-    """Run a Python snippet via system Python with OBS WebSocket credentials."""
+def _imports_obs_client(python: str) -> bool:
     try:
         result = subprocess.run(
-            [_SYSTEM_PYTHON, "-c", script, *args],
+            [python, "-c", "import obsws_python"], capture_output=True, timeout=5
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0
+
+
+# A failed search raises, which the cache does not keep, so installing obsws-python
+# takes effect without a Talon restart.
+@functools.cache
+def _find_obs_python() -> str:
+    """The first Python on this Mac that can import obsws_python. A Mac often has
+    several, and the python3 on Talon's PATH is usually Apple's, which cannot."""
+    pyenv = sorted(Path.home().glob(".pyenv/versions/*/bin/python3"), reverse=True)
+    for python in (shutil.which("python3"), *map(str, pyenv), *_INSTALLED_PYTHONS):
+        if python and _imports_obs_client(python):
+            return python
+    raise FileNotFoundError(
+        "no Python can import obsws_python; install obsws-python or set user.mode_indicator_obs_python"
+    )
+
+
+def _obs_python() -> str:
+    return settings.get("user.mode_indicator_obs_python", "") or _find_obs_python()
+
+
+def _run_obs_script(script: str, *args: str) -> str:
+    """Run a Python snippet via _obs_python with OBS WebSocket credentials."""
+    try:
+        result = subprocess.run(
+            [_obs_python(), "-c", script, *args],
             capture_output=True,
             text=True,
             timeout=5,
@@ -66,7 +98,6 @@ def _fetch_current_scene() -> str:
     """Query OBS websocket for the actual current program scene."""
     import subprocess
 
-    _SYSTEM_PYTHON = "/Users/trilliumsmith/.pyenv/versions/3.13.1/bin/python3"
     _QUERY_SCRIPT = """
 import subprocess, json
 pw = subprocess.run(
@@ -79,7 +110,7 @@ print(cl.get_current_program_scene().scene_name)
 """
     try:
         result = subprocess.run(
-            [_SYSTEM_PYTHON, "-c", _QUERY_SCRIPT],
+            [_obs_python(), "-c", _QUERY_SCRIPT],
             capture_output=True,
             text=True,
             timeout=5,
@@ -94,6 +125,8 @@ print(cl.get_current_program_scene().scene_name)
 def load_scenes():
     """Read scene list from OBS config file, current scene from websocket."""
     global _scenes, _current_scene
+    if not OBS_SCENE_FILE.parent.is_dir():
+        return  # OBS has never run on this computer, so there is nothing to ask
     try:
         data = json.loads(OBS_SCENE_FILE.read_text())
         _scenes = [
@@ -120,7 +153,6 @@ def switch_scene(name: str):
     """Switch OBS scene via websocket subprocess (file is read-only for current scene)."""
     import subprocess
 
-    _SYSTEM_PYTHON = "/Users/trilliumsmith/.pyenv/versions/3.13.1/bin/python3"
     _SWITCH_SCRIPT = """
 import subprocess, sys
 pw = subprocess.run(
@@ -133,7 +165,7 @@ cl.set_current_program_scene(name=sys.argv[1])
 """
     try:
         subprocess.run(
-            [_SYSTEM_PYTHON, "-c", _SWITCH_SCRIPT, name],
+            [_obs_python(), "-c", _SWITCH_SCRIPT, name],
             capture_output=True,
             timeout=5,
         )
