@@ -3,7 +3,7 @@
 # Types:
 #   symbol  — injects into punctuation + symbol_key grammars (commands & dictation)
 #   word    — injects into dictate.replace_words (dictation text output)
-#   command — injects into vocabulary list (available in captures)
+#   command — usable wherever vocabulary words are (available in captures)
 #
 # Format: type,replacement,original
 # (replacement = what you want, original = what Talon hears)

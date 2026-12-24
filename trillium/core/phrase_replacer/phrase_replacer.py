@@ -7,12 +7,12 @@ Single CSV file to fix misrecognitions across the entire Talon pipeline:
    user.symbol_key so they work in both command and dictation grammars.
    e.g. "christa mark" → "?" everywhere
 
-2. WORD — injects into the PhraseReplacer used by dictate.replace_words
+2. WORD — adds to the PhraseReplacer used by dictate.replace_words
    so corrections apply to <phrase> captures in dictation.
    e.g. "jason" → "JSON" in dictated text
 
-3. COMMAND — injects into the vocabulary list so alternate spoken forms
-   are available in {user.vocabulary} captures (<user.text>, <user.prose>).
+3. COMMAND — fills user.misheard_phrases, the list next to user.vocabulary in
+   the captures that take vocabulary words (<user.text>, <user.prose>).
    e.g. "new cleft" → "nuke left"
 
 All types also get a pre:phrase hook for subtitle/logging correction.
@@ -24,11 +24,8 @@ Format: type,replacement,original
 import sys
 from pathlib import Path
 
-from talon import Context, Module, app, speech_system
+from talon import app, speech_system
 from talon.grammar import Phrase
-
-mod = Module()
-ctx = Context()
 
 REPLACEMENTS_FILE = Path(__file__).parent / "phrase_replacements.csv"
 
@@ -97,16 +94,21 @@ def _load_replacements():
         except Exception as e:
             print(f"[phrase_replacer] Symbol injection failed: {e}")
 
-    # --- 2. WORD: inject into dictate.replace_words pipeline ---
+    vocab_mod = _find_module("core/vocabulary/vocabulary.py")
+
+    # --- 2. WORD: add to dictate.replace_words pipeline ---
     if word_entries:
         try:
-            vocab_mod = _find_module("core/vocabulary/vocabulary.py")
-
             if vocab_mod:
-                for replacement, original in word_entries:
-                    vocab_mod.phrases_to_replace[original.lower()] = replacement
-
-                vocab_mod.phrase_replacer.update(vocab_mod.phrases_to_replace)
+                # Talon's lexicon capitalizes some names and the replacer matches case,
+                # so a row also applies as written, not only in lower case.
+                vocab_mod.set_extra_phrases_to_replace(
+                    {
+                        spoken_form: replacement
+                        for replacement, original in word_entries
+                        for spoken_form in (original.lower(), original)
+                    }
+                )
                 print(
                     f"[phrase_replacer] Injected {len(word_entries)} word replacements"
                 )
@@ -115,15 +117,21 @@ def _load_replacements():
         except Exception as e:
             print(f"[phrase_replacer] Word injection failed: {e}")
 
-    # --- 3. COMMAND: inject into vocabulary list ---
+    # --- 3. COMMAND: fill the misheard phrases list ---
     if command_entries:
         try:
-            vocab_additions = {}
-            for replacement, original in command_entries:
-                vocab_additions[original.lower()] = replacement
-
-            ctx.lists["user.vocabulary"] = vocab_additions
-            print(f"[phrase_replacer] Injected {len(command_entries)} command forms")
+            if vocab_mod:
+                vocab_mod.set_misheard_phrases(
+                    {
+                        original.lower(): replacement
+                        for replacement, original in command_entries
+                    }
+                )
+                print(
+                    f"[phrase_replacer] Injected {len(command_entries)} command forms"
+                )
+            else:
+                print("[phrase_replacer] Could not find vocabulary module")
         except Exception as e:
             print(f"[phrase_replacer] Command injection failed: {e}")
 

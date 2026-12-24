@@ -15,6 +15,13 @@ mod = Module()
 ctx = Context()
 
 mod.list("vocabulary", desc="additional vocabulary words")
+# A list of its own, because Talon does not merge the lists of two contexts: rows written
+# to user.vocabulary from Python would replace every word of vocabulary.talon-list.
+mod.list(
+    "misheard_phrases",
+    desc="phrases Talon hears by mistake, mapped to what was meant; usable wherever vocabulary is",
+)
+ctx.lists["user.misheard_phrases"] = {}
 
 # Default words that will need to be capitalized.
 # DON'T EDIT THIS. Edit settings/words_to_replace.csv instead.
@@ -47,6 +54,10 @@ _word_map_defaults = {
 }
 _word_map_defaults.update({word.lower(): word for word in _capitalize_defaults})
 phrases_to_replace = {}
+# spoken form -> written form, set by set_extra_phrases_to_replace. Kept apart from
+# phrases_to_replace because on_word_map rebuilds that from words_to_replace.csv each
+# time the file is saved.
+extra_phrases_to_replace = {}
 
 
 class PhraseReplacer:
@@ -112,6 +123,22 @@ class PhraseReplacer:
 phrase_replacer = PhraseReplacer()
 
 
+def all_phrases_to_replace() -> dict[str, str]:
+    return {**phrases_to_replace, **extra_phrases_to_replace}
+
+
+def set_extra_phrases_to_replace(phrases: dict[str, str]):
+    """Replace the entries that are added to those of words_to_replace.csv"""
+    global extra_phrases_to_replace
+    extra_phrases_to_replace = dict(phrases)
+    phrase_replacer.update(all_phrases_to_replace())
+
+
+def set_misheard_phrases(phrases: dict[str, str]):
+    """Replace the contents of the user.misheard_phrases list"""
+    ctx.lists["user.misheard_phrases"] = dict(phrases)
+
+
 # phrases_to_replace is a spoken form -> written form map, used by our
 # implementation of `dictate.replace_words` (at bottom of file) to rewrite words
 # and phrases Talon recognized. This does not change the priority with which
@@ -124,7 +151,7 @@ phrase_replacer = PhraseReplacer()
 def on_word_map(values):
     global phrases_to_replace
     phrases_to_replace = values
-    phrase_replacer.update(values)
+    phrase_replacer.update(all_phrases_to_replace())
 
     # "dictate.word_map" is used by Talon's built-in default implementation of
     # `dictate.replace_words`, but supports only single-word replacements.
@@ -243,7 +270,7 @@ class Actions:
             phrase,
             type,
             "words_to_replace.csv",
-            phrases_to_replace,
+            all_phrases_to_replace(),
             True,
         )
 

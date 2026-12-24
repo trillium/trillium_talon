@@ -133,11 +133,15 @@ def prose_clipboard(m) -> str:
     return actions.clip.text()
 
 
-@mod.capture(rule="{user.vocabulary} | <user.abbreviation> | <word>")
+@mod.capture(
+    rule="{user.vocabulary} | {user.misheard_phrases} | <user.abbreviation> | <word>"
+)
 def word(m) -> str:
     """A single word, including user-defined vocabulary."""
     if hasattr(m, "vocabulary"):
         return m.vocabulary
+    if hasattr(m, "misheard_phrases"):
+        return m.misheard_phrases
     if hasattr(m, "abbreviation"):
         return m.abbreviation
     return " ".join(actions.dictate.replace_words(actions.dictate.parse_words(m.word)))
@@ -148,6 +152,7 @@ def word(m) -> str:
         " | ".join(
             [
                 "{user.vocabulary}",
+                "{user.misheard_phrases}",
                 "<user.prose_contact>",
                 "<user.prose_spell>",
                 "<user.prose_clipboard>",
@@ -166,6 +171,7 @@ def text(m) -> str:
         " | ".join(
             [
                 "{user.vocabulary}",
+                "{user.misheard_phrases}",
                 "{user.punctuation}",
                 "{user.prose_snippets}",
                 "<user.prose_currency>",
@@ -194,6 +200,7 @@ def prose(m) -> str:
         " | ".join(
             [
                 "{user.vocabulary}",
+                "{user.misheard_phrases}",
                 "{user.punctuation}",
                 "{user.prose_snippets}",
                 "<user.prose_currency>",
@@ -218,7 +225,7 @@ def raw_prose(m) -> str:
 # For dragon, omit support for abbreviations and contacts
 @ctx_dragon.capture(
     "user.text",
-    rule="({user.vocabulary} | <phrase>)+",
+    rule="({user.vocabulary} | {user.misheard_phrases} | <phrase>)+",
 )
 def text_dragon(m) -> str:
     """A sequence of words, including user-defined vocabulary."""
@@ -232,6 +239,7 @@ def text_dragon(m) -> str:
             [
                 "<phrase>",
                 "{user.vocabulary}",
+                "{user.misheard_phrases}",
                 "{user.punctuation}",
                 "{user.prose_snippets}",
                 "<user.prose_currency>",
@@ -256,6 +264,7 @@ def prose_dragon(m) -> str:
             [
                 "<phrase>",
                 "{user.vocabulary}",
+                "{user.misheard_phrases}",
                 "{user.punctuation}",
                 "{user.prose_snippets}",
                 "<user.prose_currency>",
