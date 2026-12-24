@@ -18,6 +18,10 @@ mod.tag("brain_mode", desc="Active when capturing a brain entry")
 SPEAK = "/Users/trilliumsmith/code/speak/bin/speak"
 TIMEOUT_MS = 90_000  # 90 seconds
 
+# The ideas store's wrapper is `ideas` wherever `brain stores sync` wrote it; older setups
+# also keep `idea`, which goes first so they run what they ran before.
+IDEA_COMMANDS = ("idea", "ideas")
+
 _env = os.environ.copy()
 _env["PATH"] = ":".join(
     [
@@ -48,33 +52,41 @@ def _speak(text: str):
     )
 
 
+def _run_idea(*args: str) -> subprocess.CompletedProcess:
+    """Run the first idea-store wrapper found on PATH with `args`."""
+    for name in IDEA_COMMANDS:
+        try:
+            return subprocess.run(
+                [name, *args],
+                capture_output=True,
+                text=True,
+                timeout=10,
+                env=_env,
+            )
+        except FileNotFoundError:
+            continue
+    raise FileNotFoundError(f"none of {', '.join(IDEA_COMMANDS)} on PATH")
+
+
 def _create_issue(title: str) -> str | None:
-    """Create an idea issue and return the ID."""
+    """Create an idea issue and return its ID, or None when it was not saved."""
     try:
-        result = subprocess.run(
-            ["idea", "q", title, "-l", "brain", "-t", "task"],
-            capture_output=True,
-            text=True,
-            timeout=10,
-            env=_env,
-        )
-        if result.returncode == 0:
-            return result.stdout.strip()
+        result = _run_idea("q", title, "-l", "brain", "-t", "task")
     except Exception as e:
         print(f"[brain] idea create exception: {e}")
-    return None
+        return None
+    if result.returncode != 0:
+        print(
+            f"[brain] idea create failed with exit {result.returncode}: {result.stderr.strip()}"
+        )
+        return None
+    return result.stdout.strip() or None
 
 
 def _append_to_issue(issue_id: str, text: str):
     """Append text to an idea issue's notes."""
     with contextlib.suppress(Exception):
-        subprocess.run(
-            ["idea", "update", issue_id, "--append-notes", text],
-            capture_output=True,
-            text=True,
-            timeout=10,
-            env=_env,
-        )
+        _run_idea("update", issue_id, "--append-notes", text)
 
 
 def _on_timeout():
@@ -113,9 +125,15 @@ class Actions:
         """Start brain capture — creates the idea and enters brain mode"""
         global _current_issue_id, _last_issue_id
         issue_id = _create_issue(text)
+        if not issue_id:
+            # Brain mode would swallow the next 90 seconds of speech with no idea to
+            # append it to, so a failed capture leaves it.
+            if _active:
+                _exit_brain_mode()
+            _speak("Not saved.")
+            return
         _current_issue_id = issue_id
-        if issue_id:
-            _last_issue_id = issue_id
+        _last_issue_id = issue_id
         _enter_brain_mode()
         _speak("Captured.")
 
