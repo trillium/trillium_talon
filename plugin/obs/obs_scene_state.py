@@ -134,30 +134,36 @@ def load_scenes():
     _current_scene = live_current or _current_scene or saved_current
 
 
-def switch_scene(name: str):
-    """Switch OBS scene via websocket subprocess (file is read-only for current scene)."""
-    import subprocess
+def _failure_reason(result: subprocess.CompletedProcess) -> str:
+    """The last line of a failed script's stderr: for an uncaught error, the error and
+    its message, such as OBS refusing a scene name or OBS not listening."""
+    lines = result.stderr.strip().splitlines()
+    return lines[-1] if lines else f"exit status {result.returncode}"
 
-    _SWITCH_SCRIPT = """
-import subprocess, sys
-pw = subprocess.run(
-    ["security", "find-generic-password", "-s", "obs-websocket", "-w"],
-    capture_output=True, text=True, timeout=3,
-).stdout.strip()
-import obsws_python as obs
-cl = obs.ReqClient(host="localhost", port=4455, password=pw, timeout=2)
-cl.set_current_program_scene(name=sys.argv[1])
-"""
+
+def switch_scene(name: str):
+    """Ask OBS to switch to the named scene.
+
+    The scene becomes current only once OBS has switched. The overlay highlights the
+    current scene, and the broadcast commands skip a switch to it, so claiming a scene
+    OBS refused would show the wrong one and make saying it again do nothing.
+    """
+    global _current_scene
+    script = _OBS_PRELUDE + "cl.set_current_program_scene(name=sys.argv[1])"
     try:
-        subprocess.run(
-            [obs_python(), "-c", _SWITCH_SCRIPT, name],
+        result = subprocess.run(
+            [obs_python(), "-c", script, name],
             capture_output=True,
+            text=True,
             timeout=5,
         )
-        global _current_scene
-        _current_scene = name
     except Exception as e:
-        print(f"OBS scenes: switch error: {e}")
+        print(f"OBS scenes: could not switch to {name!r}: {e}")
+        return
+    if result.returncode != 0:
+        print(f"OBS scenes: could not switch to {name!r}: {_failure_reason(result)}")
+        return
+    _current_scene = name
 
 
 def start_stream():
