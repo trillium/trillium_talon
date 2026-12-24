@@ -257,6 +257,24 @@ def test_a_path_checked_by_hand_can_be_accepted(world, capsys):
     assert len(rescue_branches(world)) == 1
 
 
+def test_an_edited_file_main_deleted_can_be_accepted(world, capsys):
+    """Bug fixed: git rm refused a file edited here, so the sync stopped after taking main's other files."""
+    live = world["live"]
+    edited = KEYS_PY + "\n\ndef only_here():\n    return 1\n"
+    write(live, "core/keys/keys.py", edited)
+    run(world["upstream"], "rm", "-q", "core/keys/keys.py")
+    land_on_main(world, "main drops keys.py", {CSV_PATH: CSV_MAIN})
+
+    code, summary = sync_live(world, capsys, "--accept", "core/keys/keys.py")
+
+    assert code == 0, summary
+    assert run(live, "rev-parse", "HEAD") == run(world["origin"], "rev-parse", "main")
+    assert not (live / "core/keys/keys.py").exists()
+    assert run(live, "status", "--porcelain", "--untracked-files=all") == ""
+    [rescue] = rescue_branches(world)
+    assert show(world, rescue, "core/keys/keys.py") == edited.encode()
+
+
 def test_a_checkout_whose_only_change_is_an_untracked_file_main_lacks_moves_with_no_rescue(
     world, capsys
 ):

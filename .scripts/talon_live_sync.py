@@ -276,7 +276,9 @@ def move(repo, p):
         git(repo, "checkout", TARGET, "--", *present)
     for path in paths:
         if path not in present and (Path(repo) / path).exists():
-            git(repo, "rm", "-q", "--", path)
+            # A path main deleted is taken only when accepted by hand, and its local bytes are on the rescue branch by
+            # now, so -f: without it git refuses to remove a file edited here and the move stops half done.
+            git(repo, "rm", "-q", "-f", "--", path)
     keep = p["kept_on_disk"]
     if not keep:
         git(repo, "checkout", "-B", "main", TARGET)
