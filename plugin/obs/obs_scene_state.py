@@ -5,7 +5,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from talon import Context, Module, app
+from talon import Context, Module, actions, app
 
 from .obs_python import obs_python
 
@@ -130,7 +130,11 @@ def load_scenes():
     names = sorted(live, key=lambda name: position.get(name, len(saved))) or saved
     if names:
         _scenes = names
-        ctx.lists["user.obs_scene_names"] = {name.lower(): name for name in names}
+        # Talon drops a list entry holding anything but words, such as "[1080p]" or
+        # "+", so each name gets spoken forms: "ten eighty p chat plus cam".
+        ctx.lists["user.obs_scene_names"] = actions.user.create_spoken_forms_from_map(
+            {name: name for name in names}, generate_subsequences=False
+        )
     _current_scene = live_current or _current_scene or saved_current
 
 
