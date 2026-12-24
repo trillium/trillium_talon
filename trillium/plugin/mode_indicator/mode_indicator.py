@@ -33,9 +33,6 @@ _state = {
     "command_text": "",
     "opposite_text": "",
     "bar_color_override": None,
-    "week_percent": 0,
-    "week_remaining": "",
-    "static_percent": "",
     "cpu_per_core": [],
     "mem_percent": 0,
     "mem_pressure": 0,
@@ -55,12 +52,6 @@ mod.setting(
     type=bool,
     default=False,
     desc="If true the mode indicator is shown",
-)
-mod.setting(
-    "mode_indicator_show_usage",
-    type=bool,
-    default=True,
-    desc="If true the Claude usage text and 5-hour gauges are shown in the bar",
 )
 mod.setting(
     "mode_indicator_show_mic_name",
@@ -140,12 +131,6 @@ mod.setting(
     desc="Column 1 text X-position (0-1). 0=left, 1=right",
 )
 mod.setting(
-    "mode_indicator_text_right_x",
-    type=float,
-    default=0.45,
-    desc="Column 2 text X-position (0-1). 0=left, 1=right",
-)
-mod.setting(
     "mode_indicator_text_y",
     type=float,
     default=11,
@@ -176,7 +161,6 @@ setting_paths = {
     "user.mode_indicator_bar_left_x",
     "user.mode_indicator_bar_right_x",
     "user.mode_indicator_text_left_x",
-    "user.mode_indicator_text_right_x",
     "user.mode_indicator_text_y",
     "user.mode_indicator_stream_panel_left_x",
 }
@@ -259,7 +243,6 @@ def _draw_indicator(c: SkiaCanvas, rect: Rect):
 
     # Both text columns are to the right of the circle
     text_col1_x = rect.width * settings.get("user.mode_indicator_text_left_x")
-    text_col2_x = rect.width * settings.get("user.mode_indicator_text_right_x")
 
     # Prepare text content
     command_text = _state["command_text"]
@@ -275,14 +258,6 @@ def _draw_indicator(c: SkiaCanvas, rect: Rect):
         opp_display = (
             opposite_text[:17] + "..." if len(opposite_text) > 20 else opposite_text
         )
-
-    static_text = str(_state["static_percent"])
-    week_remaining = _state.get("week_remaining", "")
-    week_text = (
-        f"{_state['week_percent']}%  {week_remaining}"
-        if week_remaining
-        else f"{_state['week_percent']}%"
-    )
 
     # --- Calculate sysmon graph dimensions ---
     per_core = _state.get("cpu_per_core", [])
@@ -414,12 +389,6 @@ def _draw_indicator(c: SkiaCanvas, rect: Rect):
         c.draw_text(cmd_display, text_col1_x, text_y_top)
     if opp_display:
         c.draw_text(opp_display, text_col1_x, text_y_bottom)
-
-    # Draw usage + week info (column 2)
-    if settings.get("user.mode_indicator_show_usage"):
-        if static_text:
-            c.draw_text(static_text, text_col2_x, text_y_top)
-        c.draw_text(week_text, text_col2_x, text_y_bottom)
 
     # --- Draw system monitor bar graph (CPU bars + memory line) ---
     draw_graph(

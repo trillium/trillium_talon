@@ -187,9 +187,6 @@ def test_on_ready_registers_no_slow_cron_pollers(mis, monkeypatch):
     jobs = []
     monkeypatch.setattr(mis.cron, "interval", lambda p, cb: jobs.append(cb))
     monkeypatch.setattr(mis, "start_worker", lambda: None)
-    talon.settings._values.update(
-        {"user.week_reset_day": 3, "user.week_reset_hour": 12}
-    )
     mis.on_ready()
     names = {getattr(cb, "__name__", "") for cb in jobs}
     assert "_poll_obs_status" not in names and "_poll_sysmon" not in names
