@@ -228,15 +228,63 @@ def in_sample(ident: str, rate: float) -> bool:
     return zlib.crc32(ident.encode()) % 10000 < rate * 10000
 
 
+def prune_rank(meta: dict) -> int:
+    """Over a cap the oldest go first within a rank: plain auto clips (including unsent samples,
+    which are replaceable), then near-misses, then everything the captain named or flagged
+    (missed, teach, intended, false fire)."""
+    if meta.get("kind") != "auto" or meta.get("intended") or meta.get("false_fire"):
+        return 2
+    return 1 if meta.get("near_miss") else 0
+
+
 class ClipStore:
-    """Worker-side: writes clips and sidecars, prunes by age / count / MB."""
+    """Worker-side: writes clips and sidecars, prunes by age / count / MB.
+
+    Pruning works from an in-memory index of every clip (rank, sidecar mtime, bytes, files),
+    filled by one scan of _meta the first time it prunes and kept current by save() and
+    update_meta(), so a save at the 2,000-clip cap opens no other sidecar. Nothing else may
+    write _meta while a store is in use: the index would not see it.
+    """
 
     def __init__(self, root: Path, max_mb: float, max_age_days: float, max_clips: int):
-        self._meta_lock = threading.Lock()  # worker and sender both rewrite sidecars
+        # Worker and sender both rewrite sidecars; the lock also guards _index.
+        self._meta_lock = threading.Lock()
         self.root = Path(root)
+        self._index: Optional[dict] = None  # ident -> (rank, mtime, size, files)
+        self.set_caps(max_mb, max_age_days, max_clips)
+
+    def set_caps(self, max_mb: float, max_age_days: float, max_clips: int) -> None:
         self.max_bytes = int(max_mb * 1024 * 1024)
         self.max_age_s = max_age_days * 86400
         self.max_clips = max_clips
+
+    def _row(self, mp: Path, meta: dict) -> tuple:
+        """Raises OSError when the sidecar itself is gone."""
+        files = [mp] + [
+            self.root / meta[k] for k in ("source_wav", "segment_wav") if meta.get(k)
+        ]
+        size = 0
+        for f in files:
+            with contextlib.suppress(OSError):
+                size += f.stat().st_size
+        return (prune_rank(meta), mp.stat().st_mtime, size, files)
+
+    def _scan(self) -> dict:
+        index = {}
+        meta_dir = self.root / META_DIR
+        for mp in meta_dir.glob("*.json") if meta_dir.is_dir() else []:
+            try:
+                index[mp.stem] = self._row(mp, json.loads(mp.read_text()))
+            except (OSError, ValueError):
+                continue
+        return index
+
+    def _note(self, ident: str, meta: dict) -> None:
+        """Bring the index up to date with a sidecar just written. Caller holds _meta_lock."""
+        if self._index is None:
+            return  # the first prune's scan will read it from disk
+        with contextlib.suppress(OSError):
+            self._index[ident] = self._row(self.root / META_DIR / f"{ident}.json", meta)
 
     def save(self, job: dict, pcm: np.ndarray, sr: int, ident: str) -> dict:
         kind = job["kind"]
@@ -318,7 +366,9 @@ class ClipStore:
             meta["sidecar_only"] = True
         if job.get("discarded"):
             meta.update(discarded=True, upload=None)
-        _write_json(self.root / META_DIR / f"{ident}.json", meta)
+        with self._meta_lock:
+            _write_json(self.root / META_DIR / f"{ident}.json", meta)
+            self._note(ident, meta)
         if sidecar_only:
             self._hold(meta)
         return meta
@@ -387,6 +437,7 @@ class ClipStore:
             return
         data.update(fields)
         _write_json(p, data)
+        self._note(ident, data)
 
     def update_meta(self, ident: str, **fields) -> None:
         with self._meta_lock:
@@ -395,51 +446,27 @@ class ClipStore:
     def prune(self, now: Optional[float] = None) -> int:
         """Delete oldest clips (auto first) until under every cap. Returns count."""
         now = time.time() if now is None else now
-        meta_dir = self.root / META_DIR
-        if not meta_dir.is_dir():
-            return 0
-        rows = []
-        for mp in meta_dir.glob("*.json"):
-            try:
-                meta = json.loads(mp.read_text())
-            except (OSError, ValueError):
-                continue
-            files = [mp] + [
-                self.root / meta[k]
-                for k in ("source_wav", "segment_wav")
-                if meta.get(k)
-            ]
-            size = 0
-            for f in files:
-                with contextlib.suppress(OSError):
-                    size += f.stat().st_size
-            # Over a cap the oldest go first within a rank: plain auto clips (including unsent
-            # samples, which are replaceable), then near-misses, then everything the captain
-            # named or flagged (missed, teach, intended, false fire).
-            if (
-                meta.get("kind") != "auto"
-                or meta.get("intended")
-                or meta.get("false_fire")
-            ):
-                rank = 2
-            else:
-                rank = 1 if meta.get("near_miss") else 0
-            rows.append((rank, mp.stat().st_mtime, size, files))
-        rows.sort(key=lambda r: (r[0], r[1]))
-        total = sum(r[2] for r in rows)
-        count = len(rows)
-        removed = 0
-        for _rank, mtime, size, files in rows:
-            too_old = now - mtime > self.max_age_s
-            if not (too_old or total > self.max_bytes or count > self.max_clips):
-                continue
-            for f in files:
-                with contextlib.suppress(OSError):
-                    f.unlink()
-            total -= size
-            count -= 1
-            removed += 1
-        return removed
+        # Held throughout, so the sender cannot rewrite a sidecar this pass is deleting.
+        with self._meta_lock:
+            if self._index is None:
+                self._index = self._scan()
+            index = self._index
+            rows = sorted(index.items(), key=lambda kv: (kv[1][0], kv[1][1]))
+            total = sum(row[2] for _ident, row in rows)
+            count = len(rows)
+            removed = 0
+            for ident, (_rank, mtime, size, files) in rows:
+                too_old = now - mtime > self.max_age_s
+                if not (too_old or total > self.max_bytes or count > self.max_clips):
+                    continue
+                for f in files:
+                    with contextlib.suppress(OSError):
+                        f.unlink()
+                del index[ident]
+                total -= size
+                count -= 1
+                removed += 1
+            return removed
 
 
 class ClipService:
@@ -529,7 +556,13 @@ class ClipService:
             or self.ring.capacity != int(sample_rate * buffer_seconds)
         ):
             self.ring = AudioRing(sample_rate, buffer_seconds)
-        self.store = ClipStore(Path(root).expanduser(), max_mb, max_age_days, max_clips)
+        root_path = Path(root).expanduser()
+        if self.store is not None and self.store.root == root_path:
+            # A second store over the same folder would scan it again, and an index scanned
+            # while the worker is still saving through the old store can miss that clip.
+            self.store.set_caps(max_mb, max_age_days, max_clips)
+        else:
+            self.store = ClipStore(root_path, max_mb, max_age_days, max_clips)
         self._ensure_worker()
         self._configure_sender(trainer_url, token_file)
         self.enabled = True
@@ -544,7 +577,7 @@ class ClipService:
         cur = self.sender
         want = (trainer_url or "").strip()
         if cur is not None and cur.url == want and cur.token_file == token_file:
-            cur.store = self.store  # configure() builds a new store each time
+            cur.store = self.store  # new only when the clip folder changed
             return
         self._stop_sender()
         if want:
