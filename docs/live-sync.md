@@ -21,9 +21,10 @@ Read `result` in its output there: some login shells end an SSH session with sta
    formatting differs (same Python syntax tree, or same text apart from whitespace). For files other than Python, it
    also counts when main has every line the local change added and none it removed. If every change is carried, it
    switches the checkout to `main` at `origin/main`. Otherwise it reports the files in `blocked` and changes nothing.
-   Two kinds of file stay in place, unwritten, through the switch: untracked files main does not have
-   (`kept_untracked`), and uncommitted files that already match main byte for byte (`same_as_main`), such as a feature
-   tried live before it was merged.
+   Three kinds of file stay in place, unwritten, through the switch: untracked files main does not have
+   (`kept_untracked`), uncommitted files that already match main byte for byte (`same_as_main`), such as a feature
+   tried live before it was merged, and files main stops tracking and ignores (`kept_on_disk`), such as the parrot
+   model and its old backups.
 3. **Restarts Talon and reads the boot.** When the checkout moved and Talon is running, it calls the repo's
    `restart_talon` action through `~/.talon/bin/repl`. It waits for the new boot to finish and keeps reading
    `~/.talon/talon.log` for `--settle` seconds. Then it compares the boot with the previous one, searching
