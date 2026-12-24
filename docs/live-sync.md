@@ -43,10 +43,19 @@ before the message and writes `WARN` where the public release writes `WARNING`:
 | Talon's warning count | `WARN init: [!] 81 warning(s) during startup`     | `WARNING [!] 189 warning(s) during startup` |
 | Talon's error count   | `ERROR init: [!] 7 error(s) during startup`       | `ERROR [!] 22 error(s) during startup`      |
 
-It prints one JSON summary. `result` is `live` when no module that imported on the previous boot fails now, and no
-error after the boot came from drawing code. `boot.errors` and `boot.previous_boot_errors` give Talon's own count of
-startup errors for comparison, and `boot.warnings` its count of warnings. `boot.runtime_errors` lists the errors
-logged after the boot's end. The exit status is 0 when the checkout is on main and the boot is clean.
+It prints one JSON summary. `result` is `live` when the boot logged its launch line, no module that imported on the
+previous boot fails now, and no error after the boot came from drawing code. `boot.errors` and
+`boot.previous_boot_errors` give Talon's own count of startup errors for comparison, and `boot.warnings` its count of
+warnings. `boot.runtime_errors` lists the errors logged after the boot's end. The exit status is 0 when the checkout is
+on main and the boot is clean.
+
+A boot with no launch line needs a look, whatever else it shows: Talon is running but has not finished loading.
+`boot.stalled` lists each callback Talon's watchdog reported stalled before the launch, longest first, with the event
+that called it, its thread and how many seconds it had run. `result` names the longest, for example:
+
+```text
+the boot needs a look: Talon logged no launch line; the 'ready' callback user.talon-axkit.notification:monitor() stalled 70 s on the loader thread
+```
 
 ## When it is blocked
 

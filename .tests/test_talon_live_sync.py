@@ -491,3 +491,52 @@ def test_poll_agent_installs_when_missing_and_is_current_when_copies_match(
     assert sync.sync_poll_agent(repo) == "current"
     (dest / "talon_poll_agent.py").write_text("older agent")
     assert sync.sync_poll_agent(repo) == "installed"
+
+
+def test_a_boot_that_never_launched_needs_a_look_naming_the_stalled_callback(tmp_path):
+    """Bug fixed: a sync on Dec 14 called this public Talon boot live. talon-axkit's notification monitor hung in its
+    'ready' callback, so Talon never logged its launch line, and the same modules had failed on the boot before, so
+    nothing looked new. The herdr tab name refreshes stalled 4 s on the cron thread and recovered."""
+    log = tmp_path / "talon.log"
+    shutil.copy(FIXTURES / "talon_2026-12-14_public_boot_hung_after_sync.log", log)
+    offset = log.read_bytes().index(b"2026-12-14 14:41:14.612 DEBUG Talon Version")
+
+    boot = sync.verify(log, offset, settle=0, quiet=0)
+
+    assert (boot["new_import_failures"], boot["draw_errors"]) == ([], [])
+    recall = "user.trillium_talon.plugin.recall.herdr_tab_voice"
+    assert boot["stalled"] == [
+        {
+            "callback": "user.talon-axkit.notification:monitor()",
+            "event": "ready",
+            "thread": "loader",
+            "seconds": 70.0,
+        },
+        {
+            "callback": f"{recall}:refresh_names()",
+            "event": "cron",
+            "thread": "cron",
+            "seconds": 4.0,
+        },
+        {
+            "callback": f"{recall}:Cron.interval.<locals>.call()",
+            "event": "cron",
+            "thread": "cron",
+            "seconds": 4.0,
+        },
+    ]
+    assert sync.verdict(boot) == (
+        "the boot needs a look: Talon logged no launch line; the 'ready' callback "
+        + "user.talon-axkit.notification:monitor() stalled 70 s on the loader thread"
+    )
+
+
+def test_a_public_release_boot_that_launched_with_no_new_failures_is_live(tmp_path):
+    """The boot's 22 startup errors are the same ones the boot before had, so the sync calls it live."""
+    log = tmp_path / "talon.log"
+    shutil.copy(FIXTURES / "talon_2026-12-22_public_boots.log", log)
+    offset = log.read_bytes().index(b"2026-12-22 18:14:00.527 DEBUG Talon Version")
+
+    boot = sync.verify(log, offset, settle=0, quiet=0)
+
+    assert sync.verdict(boot) == "live"
