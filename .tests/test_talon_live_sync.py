@@ -6,11 +6,17 @@ repositories; the boot cases read trimmed real talon.log boots from before and a
 from a Mac running the public Talon release.
 """
 
+import contextlib
 import importlib.util
 import json
 import os
 import shutil
+import signal
+import socket
 import subprocess
+import sys
+import tempfile
+import time
 from pathlib import Path
 
 import pytest
@@ -22,6 +28,8 @@ spec = importlib.util.spec_from_file_location(
 )
 sync = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sync)
+# The world fixture stands in for it; the tests of which Talon counts as running put it back.
+SYNC_TALON_RUNNING = sync.talon_running
 
 KEYS_TALON = "<user.special_key>: key(special_key)\n"
 KEYS_TALON_NEW = "<user.special_key>: user.press_special_key(special_key)\n"
@@ -450,19 +458,157 @@ def test_on_linux_start_is_refused_before_anything_moves(world, capsys, monkeypa
     assert run(world["live"], "rev-parse", "HEAD") == head
 
 
-@pytest.mark.parametrize(("linux", "name"), [(True, "talon"), (False, "Talon")])
-def test_talon_is_found_by_each_systems_process_name(monkeypatch, linux, name):
-    asked = []
+@pytest.fixture
+def short_home(monkeypatch):
+    """A HOME whose ~/.talon/.sys/repl.sock fits the 104 bytes macOS allows a socket path, which tmp_path exceeds."""
+    home = Path(tempfile.mkdtemp(prefix="sync-", dir="/tmp"))
+    (home / ".talon" / ".sys").mkdir(parents=True)
+    monkeypatch.setattr(sync, "TALON_HOME", home / ".talon")
+    yield home
+    shutil.rmtree(home)
 
-    def pgrep(argv, **kwargs):
-        asked.append(argv)
-        return subprocess.CompletedProcess(argv, 0)
 
+def repl_socket(home):
+    """A socket listening where Talon serves its REPL under `home`."""
+    repl = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    repl.bind(str(home / ".talon" / ".sys" / "repl.sock"))
+    repl.listen()
+    return repl
+
+
+@pytest.fixture
+def talon_copy(tmp_path):
+    """A process named Talon under a HOME of its own, as a test copy of Talon runs. Talon's beta and public release
+    name the macOS process Talon."""
+    other = tmp_path / "copy-home"
+    (other / "bin").mkdir(parents=True)
+    shutil.copy(shutil.which("sleep"), other / "bin" / "Talon")
+    copy = subprocess.Popen(
+        [str(other / "bin" / "Talon"), "300"], env={**os.environ, "HOME": str(other)}
+    )
+    yield copy
+    copy.kill()
+    copy.wait()
+
+
+def test_a_stopped_talon_beside_a_test_copy_is_reported_not_running_after_the_move(
+    world, capsys, monkeypatch, short_home, talon_copy
+):
+    """The bug: with this home's Talon stopped and a test copy of Talon running, the sync counted the copy by its
+    process name, drove this home's REPL, which nothing answered, and failed after waiting 60 s for a launch."""
+    monkeypatch.setattr(sync, "talon_running", SYNC_TALON_RUNNING)
+    repl_socket(short_home).close()  # the socket file a stopped Talon leaves behind
+    land_on_main(world, "main moves on", {CSV_PATH: CSV_MAIN})
+
+    code, summary = sync_live(world, capsys)
+
+    assert code == 0, summary
+    assert summary["result"] == (
+        "moved; Talon is not running here (use --start to read a boot)"
+    )
+    assert run(world["live"], "rev-parse", "HEAD") == run(
+        world["origin"], "rev-parse", "main"
+    )
+
+
+@pytest.mark.parametrize("linux", [True, False])
+def test_talon_counts_as_running_while_it_answers_this_homes_repl(
+    monkeypatch, short_home, linux
+):
+    """On each system the sync counts this home's Talon as running while it answers the REPL socket, and not once the
+    socket file it leaves behind refuses the connection."""
     monkeypatch.setattr(sync, "LINUX", linux)
-    monkeypatch.setattr(sync.subprocess, "run", pgrep)
+    with repl_socket(short_home):
+        assert sync.talon_running()
+    assert not sync.talon_running()
 
-    assert sync.talon_running()
-    assert asked == [["pgrep", "-x", name]]
+
+# A stay-open applet stands in for Talon: it stays running until it is quit. Each launch logs its app folder, its
+# process id and the HOME it was given. Like Talon it writes launch_timestamp at launch, here only in the test's own
+# home, so a launch on any other home writes nothing there.
+APPLET = """
+on run
+	do shell script quoted form of "{hook}" & " " & quoted form of (POSIX path of (path to me)) & " $PPID"
+end run
+
+on idle
+	return 30
+end idle
+"""
+HOOK = """#!/bin/sh
+printf '%s\\t%s\\t%s\\n' "$1" "$2" "$HOME" >> '{log}'
+if [ "$HOME" = '{home}' ]; then echo "$2" > "$HOME/.talon/launch_timestamp"; fi
+"""
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def launches(log):
+    """(app folder, pid, HOME) per launch, oldest first."""
+    if not log.exists():
+        return []
+    return [
+        (Path(app).resolve(), int(pid), home)
+        for app, pid, home in (
+            line.split("\t") for line in log.read_text().splitlines()
+        )
+    ]
+
+
+@pytest.mark.skipif(
+    sys.platform != "darwin" or shutil.which("osacompile") is None,
+    reason="needs macOS LaunchServices and osacompile",
+)
+def test_start_opens_this_homes_app_beside_a_test_copy_running_from_it(
+    tmp_path, monkeypatch, short_home
+):
+    """The bug's --start case: with this home's Talon stopped, --start must start it even while a test copy runs, here
+    one opened from the same app under another HOME, which LaunchServices would only bring to the front."""
+    log, hook, source = (
+        tmp_path / "launches.tsv",
+        tmp_path / "launched.sh",
+        tmp_path / "probe.applescript",
+    )
+    hook.write_text(HOOK.format(log=log, home=short_home))
+    hook.chmod(0o755)
+    source.write_text(APPLET.format(hook=hook))
+    app = tmp_path / "Probe.app"
+    subprocess.run(
+        ["osacompile", "-s", "-o", str(app), str(source)],
+        check=True,
+        capture_output=True,
+    )
+    (short_home / ".talon" / "bin").mkdir()
+    (short_home / ".talon" / "bin" / ".resources").write_text(
+        f"{app}/Contents/Resources\n"
+    )
+    copy_home = tmp_path / "copy-home"
+    try:
+        subprocess.run(
+            ["open", "-n", "--env", f"HOME={copy_home}", str(app)], check=True
+        )
+        deadline = time.monotonic() + 30
+        while not launches(log) and time.monotonic() < deadline:
+            time.sleep(0.2)
+        [(_, copy_pid, _)] = launches(log)
+
+        monkeypatch.setenv("HOME", str(short_home))
+        assert sync.restart(start=True)
+
+        [_, (opened, pid, home)] = launches(log)
+        assert (opened, home) == (app.resolve(), str(short_home))
+        assert pid != copy_pid
+        assert alive(copy_pid)
+    finally:
+        for _, pid, _ in launches(log):
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(pid, signal.SIGTERM)
 
 
 BEFORE = FIXTURES / "talon_2026-12-11_boot_before_update.log"
