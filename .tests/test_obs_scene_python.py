@@ -13,8 +13,12 @@ no test reads a real keychain. The scene names are from a real OBS scene collect
 
 import json
 import socket
+import sys
+import sysconfig
 import threading
 import types
+import venv
+from pathlib import Path
 
 import pytest
 
@@ -38,12 +42,14 @@ class ReqClient:
         note("start_record")
 """
 
+# -S leaves out the packages installed for the Python running the tests. That Python may
+# have the real obsws_python, which a stand-in without the client would then import.
 RUN_PYTHON = """\
 import os, sys
 with open(os.environ["PYTHONS_RUN"], "a") as f:
     f.write({name!r} + "\\n")
 env = {{**os.environ, "PYTHONPATH": {client!r}}}
-os.execve(sys.executable, [sys.executable, *sys.argv[1:]], env)
+os.execve(sys.executable, [sys.executable, "-S", *sys.argv[1:]], env)
 """
 
 
@@ -216,6 +222,24 @@ def test_no_python_with_the_client_says_what_to_do_until_one_has_it(
     mac.add_python(mac.bin / "python3", client=True)
     obs.switch_scene("[1080p] Webcam")
     assert mac.lines(mac.requests)[-1] == "switch [1080p] Webcam"
+
+
+def test_the_client_installed_for_the_python_running_the_tests_is_not_found(
+    mac, load_module, monkeypatch, capsys
+):
+    # Intent: these tests pass whichever Pythons the computer has. CI's Python has no
+    # client, so this one runs the stand-ins with a Python that does.
+    env = mac.root / "venv"
+    venv.create(env, symlinks=True)
+    site = Path(sysconfig.get_path("purelib", "venv", {"base": str(env)}))
+    (site / "obsws_python.py").write_text(OBS_CLIENT)
+    monkeypatch.setattr(sys, "executable", str(env / "bin" / "python"))
+    mac.add_python(mac.bin / "python3", client=False)
+
+    load_module().start_recording()
+
+    assert mac.lines(mac.requests) == []
+    assert "install obsws-python" in capsys.readouterr().out
 
 
 def test_a_mac_without_obs_logs_nothing_at_boot(mac, load_module, capsys):
