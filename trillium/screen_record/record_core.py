@@ -8,8 +8,7 @@ The capture is a fragmented MP4, so it stays playable if Talon dies while
 recording. Stopping sends ffmpeg "q", then three short steps run as child
 processes: ffprobe reads the capture's length, ffmpeg copies it into one
 faststart MP4 (cutting the spoken "record stop"), and osascript puts that
-file on the clipboard. `tick()` only polls those children, like
-quota_run.QuotaRunner: no Python thread is started and nothing waits on them.
+file on the clipboard. `tick()` only polls those children: no Python thread is started and nothing waits on them.
 """
 
 from __future__ import annotations
