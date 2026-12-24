@@ -5,9 +5,11 @@ Settings and Python only: no voice commands, no recordings.
 The listener starts only when the gate is on at Talon's `ready` (or at module reload); with
 the gate off no socket is opened. `user.phone_receiver_bind` picks where: `127.0.0.1` (the
 default) or this Mac's tailnet address from `tailscale ip -4`; any other value is refused and
-no socket is opened. On loopback it answers 403 unless `Tailscale-User-Login` is in
-`user.phone_receiver_allowed_logins` (empty denies all). On the tailnet it answers 403 unless
-`X-Talon-Phone-Key` matches the secret in `~/.config/talon-phone/key`, created 0600 if missing.
+no socket is opened. Either way it answers 403 unless `X-Talon-Phone-Key` matches the secret in
+`~/.config/talon-phone/key` (created 0600 if missing). On loopback, which `tailscale serve`
+fronts, it also needs `Tailscale-User-Login` in `user.phone_receiver_allowed_logins` (empty
+denies all): the login alone is a header any local program could set. On the tailnet nothing
+adds that header, so the key is the whole check.
 `user.phone_receiver_mode` picks the body it accepts: `emission` (TPE1) or `pcm` (seam c).
 
 `POST /snippet` saves an uploaded FLAC/WAV as a new `phone-snippet-<8>.flac` in Talon's own
@@ -20,8 +22,11 @@ It writes no grammar. It never changes a Talon setting, in particular not `speec
 
 The setting defaults to off. With it off `user.phone_receiver_handle` returns `disabled`
 and never touches the engine; microphone dictation is unaffected either way, because the
-encoder is swapped only for the duration of one injected utterance. The action also refuses
-while `speech.record_all` is on (`record_all_on`). See docs/phone-receiver.md.
+encoder is swapped only for the duration of one injected utterance. While `speech.record_all`
+is on, an emission still runs: a `pre:phrase` listener (`unrecorded`) removes the injected
+silence from the phrase event so Talon's recorder writes no audio file for it. PCM mode is
+refused then (`record_all_on`), and so is an emission whenever that listener is not registered
+or `speech.record_labels` is on. See docs/phone-receiver.md.
 """
 
 import os
@@ -50,6 +55,7 @@ from .metrics import Metrics
 from .recordings import RecordingsWriter
 from .service import PhoneService, PhraseTap
 from .snippet import SnippetService
+from .unrecorded import Unrecorded
 
 try:
     from talon.scripting import rctx
@@ -66,8 +72,8 @@ mod.setting(
     type=bool,
     default=False,
     desc="If true, user.phone_receiver_handle feeds a phone-computed acoustic emission "
-    + "to the live speech engine in place of its encoder. Off by default; refused while "
-    + "speech.record_all is on.",
+    + "to the live speech engine in place of its encoder. Off by default. Under "
+    + "speech.record_all the injected phrase is kept out of the recordings.",
 )
 mod.setting(
     "phone_receiver_mode",
@@ -88,9 +94,10 @@ mod.setting(
     "phone_receiver_bind",
     type=str,
     default=DEFAULT_BIND,
-    desc="Address the phone listener binds: 127.0.0.1 (default, identity-header auth) or this "
-    + "Mac's tailnet address from `tailscale ip -4` (shared-secret auth, plain HTTP over the "
-    + "tailnet). Anything else is refused and the listener stays off. Read at start or reload.",
+    desc="Address the phone listener binds: 127.0.0.1 (default, behind tailscale serve: "
+    + "shared secret plus identity header) or this Mac's tailnet address from `tailscale ip -4` "
+    + "(shared secret alone, plain HTTP over the tailnet). Anything else is refused and the "
+    + "listener stays off. Read at start or reload.",
 )
 
 mod.setting(
@@ -128,9 +135,25 @@ def _record_all() -> bool:
         return True
 
 
+def _record_labels() -> bool:
+    # With labels on Talon may write a label file even for a phrase with no audio; unreadable is on.
+    try:
+        return bool(settings.get("speech.record_labels"))
+    except Exception:  # noqa: BLE001
+        return True
+
+
+def _strip_ready() -> bool:
+    # The `pre:phrase` strip this load registered is the one in place, and no label file follows.
+    return _holder.strip is _strip_hook and not _record_labels()
+
+
 # Hot reload re-executes this module; the install holds no threads or sockets, so a fresh
 # one per load is enough.
-_install = LiveInstall(_engine, _enabled, _record_all)
+_unrecorded = Unrecorded(ready=lambda: _strip_ready())
+# One object, registered and compared by identity: each access to a bound method makes a new one.
+_strip_hook = _unrecorded.on_pre_phrase
+_install = LiveInstall(_engine, _enabled, _record_all, unrecorded=_unrecorded)
 _tap = PhraseTap(awake=lambda: actions.speech.enabled())
 _service = PhoneService(_install, _tap)
 voice_activity.set_phone_probe(lambda: _tap.capturing)
@@ -168,6 +191,8 @@ _holder = sys.modules.setdefault(
 )
 if not hasattr(_holder, "metrics_job"):  # a holder from before the metrics line existed
     _holder.metrics_job = None
+if not hasattr(_holder, "strip"):  # a holder from before the recording strip existed
+    _holder.strip = None
 
 
 def _owner():
@@ -229,11 +254,14 @@ def start_listener():
     if _holder.tap is not None:
         speech_system.unregister("phrase", _holder.tap)
         _holder.tap = None
+    if _holder.strip is not None:
+        speech_system.unregister("pre:phrase", _holder.strip)
+        _holder.strip = None
     if not _enabled():
         return
     try:
         plan = netbind.resolve_bind(settings.get(BIND_SETTING) or DEFAULT_BIND)
-        key = keyfile.ensure_key() if plan.tailnet else None
+        key = keyfile.ensure_key()
     except (netbind.BindError, keyfile.KeyFileError) as exc:
         print(f"phone_listener: not started: {exc}")  # never carries the key itself
         return
@@ -242,15 +270,19 @@ def start_listener():
         return
     speech_system.register("phrase", _tap.on_phrase)
     _holder.tap = _tap.on_phrase
+    speech_system.register("pre:phrase", _strip_hook)
+    _holder.strip = _strip_hook
     api = listener.ListenerApi(
         _service,
         lambda: settings.get(MODE_SETTING),
         lambda: settings.get(ALLOWED_SETTING),
         runner=_on_main_thread,
-        key=(lambda: key) if key is not None else None,
+        key=lambda: key,
         snippets=_snippets,
         metrics=_metrics,
         noises=_noises,
+        # Behind serve the login proves the account and the key proves it is not a local program.
+        require_login=not plan.tailnet,
     )
     try:
         _holder.server, _ = listener.start(api, listener.DEFAULT_PORT, plan.host)
@@ -263,7 +295,7 @@ def start_listener():
     _holder.metrics_job = cron.interval(METRICS_LOG_INTERVAL, _log_metrics)
     print(
         f"phone_listener: listening on {plan.host}:{listener.DEFAULT_PORT} "
-        + f"({'tailnet, key auth' if plan.tailnet else 'loopback, identity auth'}; "
+        + f"({'tailnet' if plan.tailnet else 'loopback'}, {api.auth_form} auth; "
         + f"mode {settings.get(MODE_SETTING)})"
     )
 
