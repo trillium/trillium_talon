@@ -3,8 +3,8 @@ Unified phrase replacement system.
 
 Single CSV file to fix misrecognitions across the entire Talon pipeline:
 
-1. SYMBOL — injects alternate spoken forms into punctuation_dict and
-   symbol_key_dict so they work in both command and dictation grammars.
+1. SYMBOL — adds alternate spoken forms to user.punctuation and
+   user.symbol_key so they work in both command and dictation grammars.
    e.g. "christa mark" → "?" everywhere
 
 2. WORD — injects into the PhraseReplacer used by dictate.replace_words
@@ -83,23 +83,17 @@ def _load_replacements():
     if symbol_entries:
         try:
             symbols_mod = _find_module("core/keys/symbols.py")
-            keys_mod = _find_module("core/keys/keys.py")
 
-            if symbols_mod and keys_mod:
-                for character, spoken_form in symbol_entries:
-                    symbols_mod.punctuation_dict[spoken_form] = character
-                    symbols_mod.symbol_key_dict[spoken_form] = character
-
-                # Reassign ctx.lists to trigger Talon grammar update
-                keys_mod.ctx.lists["user.punctuation"] = dict(
-                    symbols_mod.punctuation_dict
-                )
-                keys_mod.ctx.lists["user.symbol_key"] = dict(
-                    symbols_mod.symbol_key_dict
+            if symbols_mod:
+                symbols_mod.set_extra_spoken_forms(
+                    {
+                        spoken_form: character
+                        for character, spoken_form in symbol_entries
+                    }
                 )
                 print(f"[phrase_replacer] Injected {len(symbol_entries)} symbol forms")
             else:
-                print("[phrase_replacer] Could not find symbols/keys modules")
+                print("[phrase_replacer] Could not find symbols module")
         except Exception as e:
             print(f"[phrase_replacer] Symbol injection failed: {e}")
 
