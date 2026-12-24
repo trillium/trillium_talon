@@ -14,6 +14,7 @@ Line format below ---:
 import contextlib
 import json
 import os
+import re
 import subprocess
 import tempfile
 import threading
@@ -58,14 +59,7 @@ def _fetch_history() -> list[str]:
         )
         if result.returncode != 0:
             return []
-        entries = json.loads(result.stdout)
-        texts = []
-        for e in entries:
-            if isinstance(e, dict):
-                texts.append(e.get("text", str(e)))
-            else:
-                texts.append(str(e))
-        return texts
+        return [entry["text"] for entry in json.loads(result.stdout)["entries"]]
     except Exception:
         return []
 
@@ -78,7 +72,8 @@ def _build_file() -> Path:
 
     lines = []
     for text in history:
-        lines.append(f'"{text}"')
+        # One quoted line each, so no spoken text can start a line with the separator.
+        lines.append(f'"{" ".join(text.split())}"')
     lines.append("---")
     lines.append("# bare word = flag for review")
     lines.append("# word: replacement = pronunciation fix")
@@ -206,7 +201,8 @@ def _process():
         return
 
     content = _scratchpad_path.read_text()
-    parts = content.split("---", 1)
+    # At a line start only: a spoken text above may hold --- in its middle.
+    parts = re.split(r"^---", content, maxsplit=1, flags=re.MULTILINE)
     if len(parts) < 2:
         _cleanup()
         return
