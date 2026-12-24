@@ -13,7 +13,9 @@ Fallback: when the feed is missing or older than 60 s (herdr) / 120 s (Twitch) T
 
 ## Install
 
-`.scripts/install_poll_agent.sh install|uninstall|status` copies `talon_poll_agent.py` and `twitch_auth.py` to `~/.local/share/talon-poll-agent/` and loads the plist. `.scripts/talon_live_sync.py` runs it when the installed copies differ, so a merge reaches every Mac. The Twitch channel is `TWITCH_CHANNEL` at install time (default `trilliumsmith`, as in `trillium/settings.talon`).
+`.scripts/install_poll_agent.sh install|uninstall|status` copies `talon_poll_agent.py` and `twitch_auth.py` to `~/.local/share/talon-poll-agent/` and loads the plist. `.scripts/talon_live_sync.py` runs it when the installed copies differ or the agent is not running, so a merge reaches every Mac. The Twitch channel is `TWITCH_CHANNEL` at install time (default `trilliumsmith`, as in `trillium/settings.talon`).
+
+`install` replaces a loaded copy: it waits up to 15 s for launchd to remove the old job, because `launchctl bootstrap` fails with exit 5 until then. `install` and `status` exit 0 only when the agent is running.
 
 ## Ideal state
 

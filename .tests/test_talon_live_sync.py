@@ -8,6 +8,7 @@ from a Mac running the public Talon release.
 
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -466,33 +467,6 @@ def test_a_public_release_boot_that_never_launched_is_read_unfinished(tmp_path):
     ]
 
 
-def test_poll_agent_installs_when_missing_and_is_current_when_copies_match(
-    tmp_path, monkeypatch
-):
-    """Intent: every Talon Mac runs the talon-poll agent after a sync (docs/poll-agent.md)."""
-    monkeypatch.setattr(sync.sys, "platform", "darwin")
-    monkeypatch.setattr(sync.Path, "home", classmethod(lambda cls: tmp_path / "home"))
-    repo = tmp_path / "repo"
-    (repo / ".scripts").mkdir(parents=True)
-    (repo / "trillium" / "plugin" / "twitch").mkdir(parents=True)
-    (repo / ".scripts" / "talon_poll_agent.py").write_text("agent")
-    (repo / "trillium" / "plugin" / "twitch" / "twitch_auth.py").write_text("auth")
-    (repo / ".scripts" / "install_poll_agent.sh").write_text("#!/bin/sh\n")
-    (repo / ".scripts" / "install_poll_agent.sh").chmod(0o755)
-    assert sync.sync_poll_agent(repo) == "installed"  # nothing installed yet
-
-    dest = tmp_path / "home" / ".local" / "share" / "talon-poll-agent"
-    dest.mkdir(parents=True)
-    (dest / "talon_poll_agent.py").write_text("agent")
-    (dest / "twitch_auth.py").write_text("auth")
-    plist = tmp_path / "home" / "Library" / "LaunchAgents"
-    plist.mkdir(parents=True)
-    (plist / "com.trillium.talon-poll.plist").write_text("x")
-    assert sync.sync_poll_agent(repo) == "current"
-    (dest / "talon_poll_agent.py").write_text("older agent")
-    assert sync.sync_poll_agent(repo) == "installed"
-
-
 def test_a_boot_that_never_launched_needs_a_look_naming_the_stalled_callback(tmp_path):
     """Bug fixed: a sync on Dec 14 called this public Talon boot live. talon-axkit's notification monitor hung in its
     'ready' callback, so Talon never logged its launch line, and the same modules had failed on the boot before, so
@@ -540,3 +514,90 @@ def test_a_public_release_boot_that_launched_with_no_new_failures_is_live(tmp_pa
     boot = sync.verify(log, offset, settle=0, quiet=0)
 
     assert sync.verdict(boot) == "live"
+
+
+AGENT_FILES = (
+    ".scripts/install_poll_agent.sh",
+    ".scripts/talon_poll_agent.py",
+    "trillium/plugin/twitch/twitch_auth.py",
+)
+
+
+@pytest.fixture
+def launchd(tmp_path, monkeypatch):
+    """A Mac's home and launchd for the repository's own installer: a launchctl stand-in, and a sleep that returns at
+    once. Holds the job's state in `job` and one line per start in `starts`."""
+    state, tools = tmp_path / "launchd", tmp_path / "tools"
+    state.mkdir()
+    tools.mkdir()
+    shutil.copy(FIXTURES / "launchctl", tools / "launchctl")
+    (tools / "sleep").write_text("#!/bin/sh\n")
+    (tools / "sleep").chmod(0o755)
+    (tmp_path / "home" / "Library" / "LaunchAgents").mkdir(parents=True)
+    monkeypatch.setattr(sync.sys, "platform", "darwin")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("PATH", f"{tools}:{os.environ['PATH']}")
+    monkeypatch.setenv("LAUNCHD", str(state))
+    return state
+
+
+@pytest.fixture
+def agent_repo(tmp_path):
+    repo = tmp_path / "repo"
+    for path in AGENT_FILES:
+        (repo / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / path, repo / path)
+    return repo
+
+
+def starts(launchd):
+    return len((launchd / "starts").read_text().splitlines())
+
+
+def test_an_updated_poll_agent_replaces_the_loaded_copy_and_is_left_running(
+    tmp_path, launchd, agent_repo
+):
+    """Intent: every Talon Mac runs main's talon-poll agent after a sync (docs/poll-agent.md). On a Mac with an older
+    copy loaded, the update once stopped that copy and failed to start the new one."""
+    assert sync.sync_poll_agent(agent_repo) == "installed"
+    assert sync.sync_poll_agent(agent_repo) == "current"
+    assert starts(launchd) == 1
+
+    write(agent_repo, ".scripts/talon_poll_agent.py", "newer agent")
+    assert sync.sync_poll_agent(agent_repo) == "installed"
+    installed = tmp_path / "home" / ".local" / "share" / "talon-poll-agent"
+    assert (installed / "talon_poll_agent.py").read_text() == "newer agent"
+    assert (launchd / "job").read_text() == "running\n"
+    assert starts(launchd) == 2
+
+
+def test_a_poll_agent_that_is_not_running_is_named_and_started(launchd, agent_repo):
+    """Intent: a sync does not call an agent current when its files match and it is stopped."""
+    sync.sync_poll_agent(agent_repo)
+    (launchd / "job").unlink()
+    assert sync.sync_poll_agent(agent_repo) == "started: it was not running"
+    assert (launchd / "job").read_text() == "running\n"
+
+
+def test_a_poll_agent_that_cannot_run_fails_the_sync_after_the_move(
+    world, launchd, capsys
+):
+    """Intent: the sync that left a Mac without its agent exited 0. It still moves the checkout, and says so."""
+    (launchd / "program-fails").touch()
+    for path in AGENT_FILES:
+        write(world["upstream"], path, "")
+        shutil.copymode(ROOT / path, world["upstream"] / path)
+    land_on_main(
+        world,
+        "add the agent",
+        {path: (ROOT / path).read_bytes() for path in AGENT_FILES},
+    )
+    code, summary = sync_live(world, capsys)
+    assert code == 1
+    assert summary["poll_agent"].startswith(
+        "failed: com.trillium.talon-poll is loaded but not running"
+    )
+    assert summary["result"].endswith("the talon-poll agent needs a look")
+    assert run(world["live"], "rev-parse", "HEAD") == run(
+        world["upstream"], "rev-parse", "HEAD"
+    )

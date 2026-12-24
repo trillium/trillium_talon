@@ -25,7 +25,11 @@ Read `result` in its output there: some login shells end an SSH session with sta
    (`kept_untracked`), uncommitted files that already match main byte for byte (`same_as_main`), such as a feature
    tried live before it was merged, and files main stops tracking and ignores (`kept_on_disk`), such as the parrot
    model and its old backups.
-3. **Restarts Talon and reads the boot.** When the checkout moved and Talon is running, it calls the repo's
+3. **Updates the talon-poll agent.** It installs the checkout's copy when the installed one differs, and starts the
+   agent when it is not running ([poll-agent.md](poll-agent.md)). `poll_agent` says which: `current` (same copy,
+   running), `installed`, `started: it was not running`, `skipped` (not a Mac) or `failed: ` with the reason. A failure
+   does not stop the next step.
+4. **Restarts Talon and reads the boot.** When the checkout moved and Talon is running, it calls the repo's
    `restart_talon` action through `~/.talon/bin/repl`. It waits for the new boot to finish and keeps reading
    `~/.talon/talon.log` for `--settle` seconds. Then it compares the boot with the previous one, searching
    `talon.log.1` and later files when the log rotated since. A boot ends at its `Dispatched launch events` line. A
@@ -46,8 +50,9 @@ before the message and writes `WARN` where the public release writes `WARNING`:
 It prints one JSON summary. `result` is `live` when the boot logged its launch line, no module that imported on the
 previous boot fails now, and no error after the boot came from drawing code. `boot.errors` and
 `boot.previous_boot_errors` give Talon's own count of startup errors for comparison, and `boot.warnings` its count of
-warnings. `boot.runtime_errors` lists the errors logged after the boot's end. The exit status is 0 when the checkout is
-on main and the boot is clean.
+warnings. `boot.runtime_errors` lists the errors logged after the boot's end. When `poll_agent` failed,
+`result` ends with `the talon-poll agent needs a look`. The exit status is 0 when the checkout is on main, the boot is
+clean and the agent did not fail.
 
 A boot with no launch line needs a look, whatever else it shows: Talon is running but has not finished loading.
 `boot.stalled` lists each callback Talon's watchdog reported stalled before the launch, longest first, with the event
