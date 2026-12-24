@@ -13,6 +13,14 @@ speech.engine: dragon
 
 # define the spoken forms for symbols in command and dictation mode
 punctuation_dict = {}
+# define the spoken forms for symbols that are intended for command mode only
+symbol_key_dict = {}
+# for dragon, punctuation_dict plus a couple of mappings that don't work for conformer
+dragon_punctuation_dict = {}
+# spoken form -> symbol, for command and dictation mode, set by set_extra_spoken_forms.
+# Kept apart from the dicts above because on_symbols rebuilds those from symbols.csv
+# each time that file is saved.
+extra_spoken_forms = {}
 
 # define spoken form for symbols for use in create_spoken_forms.py functionality
 # we define a handful of symbol only. at present, this is restricted to one entry per symbol.
@@ -107,9 +115,15 @@ for symbol in old_symbols:
         command_row.extend(symbol.command_forms)
         default_symbols.append(command_row)
 
+# Defined above on_symbols because Talon calls on_symbols while this file is still loading.
+def update_lists():
+    ctx.lists["user.punctuation"] = {**punctuation_dict, **extra_spoken_forms}
+    ctx.lists["user.symbol_key"] = {**symbol_key_dict, **extra_spoken_forms}
+    ctx_dragon.lists["user.punctuation"] = {**dragon_punctuation_dict, **extra_spoken_forms}
+
 @track_csv_rows("symbols.csv", headers=("Symbol", "Mode (command/dictation/both)", "Spoken Forms (separated with commas)"), default=default_symbols)
 def on_symbols(values):
-    # define the spoken forms for symbols that are intended for command mode only
+    global symbol_key_dict, dragon_punctuation_dict
     symbol_key_dict = {}
     # for command and dictation mode
     punctuation_dict.clear()
@@ -142,13 +156,17 @@ def on_symbols(values):
             warning = f"Row {i+1} of symbols.csv has mode not used by the symbol support {mode}!"
             print(warning)
             actions.app.notify(warning)
-    ctx.lists["user.punctuation"] = punctuation_dict
-    ctx.lists["user.symbol_key"] = symbol_key_dict
-    ctx_dragon.lists["user.punctuation"] = dragon_punctuation_dict
+    update_lists()
+
+def set_extra_spoken_forms(spoken_forms: dict[str, str]):
+    """Replace the spoken form -> symbol entries that are added to those of symbols.csv"""
+    global extra_spoken_forms
+    extra_spoken_forms = dict(spoken_forms)
+    update_lists()
 
 mod = Module()
 @mod.action_class
 class Actions:
     def get_punctuation_words():
         """Gets the user.punctuation list"""
-        return punctuation_dict
+        return {**punctuation_dict, **extra_spoken_forms}
