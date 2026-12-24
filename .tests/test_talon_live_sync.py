@@ -125,6 +125,8 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(sync, "talon_running", lambda: False)
     # The macOS path unless a test says otherwise, whatever system runs the tests.
     monkeypatch.setattr(sync, "LINUX", False)
+    # Keeps the sync away from the launchd of the Mac running the tests.
+    monkeypatch.setattr(sync, "sync_start_on_login", lambda: "on")
     return {"origin": origin, "upstream": upstream, "live": live, "home": home}
 
 
@@ -682,6 +684,117 @@ def test_a_poll_agent_that_cannot_run_fails_the_sync_after_the_move(
         "failed: com.trillium.talon-poll is loaded but not running"
     )
     assert summary["result"].endswith("the talon-poll agent needs a look")
+    assert run(world["live"], "rev-parse", "HEAD") == run(
+        world["upstream"], "rev-parse", "HEAD"
+    )
+
+
+# The world fixture replaces the step; the test of the whole sync puts it back.
+START_ON_LOGIN_STEP = sync.sync_start_on_login
+# What launchd and Talon's REPL answered on a Mac mini running macOS 26 and the public Talon release (0.4.0).
+LOGIN_ITEM = f"gui/{os.getuid()}/com.talonvoice.TalonLauncher"
+NOT_REGISTERED = (
+    113,
+    b"",
+    b'Bad request.\nCould not find service "com.talonvoice.TalonLauncher" in domain for user gui: 501\n',
+)
+REGISTERED = (
+    0,
+    b"gui/501/com.talonvoice.TalonLauncher = {\n\tactive count = 0\n\tpath = (submitted by smd.99)\n"
+    + b"\ttype = Submitted\n\tmanaged_by = com.apple.xpc.ServiceManagement\n\tstate = not running\n",
+    b"",
+)
+REPL_TURNED_IT_ON = (
+    b"Talon REPL | Python 3.11.4 (main, Jul 19 2023, 22:14:10) [Clang 14.0.0 (clang-1400.0.29.202)] on darwin)\n"
+    + b'start_on_login {"ok": true, "app": "/Applications/Talon.app", "saved": true}\n'
+)
+
+
+@pytest.fixture
+def mac(monkeypatch):
+    """A Mac's launchd and Talon REPL as the sync reaches them. `registered` is whether launchd lists Talon's login
+    item, `repl` holds each input sent to Talon's REPL, and `hung` makes the REPL time out. An answering REPL registers
+    the login item, as Talon's did. Every other command runs for real."""
+    state = {"registered": False, "repl": [], "hung": False}
+    real_run = subprocess.run
+
+    def run(argv, **kwargs):
+        if argv[:2] == ["launchctl", "print"]:
+            assert argv[2] == LOGIN_ITEM
+            answer = REGISTERED if state["registered"] else NOT_REGISTERED
+            return subprocess.CompletedProcess(argv, *answer)
+        if argv == [str(sync.TALON_HOME / "bin" / "repl")]:
+            state["repl"].append(kwargs["input"].decode())
+            if state["hung"]:
+                raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
+            state["registered"] = True
+            return subprocess.CompletedProcess(argv, 0, REPL_TURNED_IT_ON, b"")
+        return real_run(argv, **kwargs)
+
+    monkeypatch.setattr(sync.sys, "platform", "darwin")
+    monkeypatch.setattr(sync.subprocess, "run", run)
+    monkeypatch.setattr(sync, "talon_running", lambda: True)
+    return state
+
+
+def test_a_mac_whose_talon_does_not_start_at_login_has_it_turned_on(mac):
+    """Intent: after a Mac restarts, Talon starts by itself at login, as it does on the MacBook. A Mac mini restarted
+    and its Talon stayed off for six hours, because its Talon had no login item."""
+    assert sync.sync_start_on_login() == "turned on"
+
+    assert mac["registered"]
+    [sent] = mac["repl"]
+    # Talon's REPL runs one statement per line.
+    assert sent.endswith("\n") and "\n" not in sent[:-1]
+    compile(sent, "<talon repl>", "single")
+
+
+def test_a_mac_whose_talon_already_starts_at_login_is_left_alone(mac):
+    mac["registered"] = True
+
+    assert sync.sync_start_on_login() == "on"
+
+    assert mac["repl"] == []
+
+
+def test_a_stopped_talon_cannot_register_its_login_item_and_the_sync_says_so(
+    mac, monkeypatch
+):
+    """Only Talon's own process can register its login item, so with Talon stopped the sync names that."""
+    monkeypatch.setattr(sync, "talon_running", lambda: False)
+
+    assert sync.sync_start_on_login() == (
+        "off: Talon is not running, and only Talon can register its own login item"
+    )
+    assert mac["repl"] == []
+
+
+def test_a_hung_talon_repl_is_named(mac):
+    """Talon's REPL can hang, as it does on a Talon that is quitting."""
+    mac["hung"] = True
+
+    assert (
+        sync.sync_start_on_login() == "failed: Talon's REPL did not answer within 30 s"
+    )
+    assert not mac["registered"]
+
+
+def test_a_mac_left_with_talon_off_at_login_fails_the_sync_after_the_move(
+    world, mac, capsys, monkeypatch
+):
+    """Intent: a sync that leaves a Mac's Talon off at login says so, rather than reporting the Mac as done. This is
+    the Mac mini after its restart: Talon stopped, and no login item to start it."""
+    monkeypatch.setattr(sync, "sync_start_on_login", START_ON_LOGIN_STEP)
+    monkeypatch.setattr(sync, "talon_running", lambda: False)
+    land_on_main(world, "main moves on", {CSV_PATH: CSV_MAIN})
+
+    code, summary = sync_live(world, capsys)
+
+    assert code == 1
+    assert summary["start_on_login"].startswith("off: Talon is not running")
+    assert summary["result"] == (
+        "moved; Talon is not running here (use --start to read a boot); Talon does not start at login here"
+    )
     assert run(world["live"], "rev-parse", "HEAD") == run(
         world["upstream"], "rev-parse", "HEAD"
     )
