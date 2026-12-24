@@ -38,7 +38,9 @@ class Run:
 
 
 @pytest.fixture(autouse=True)
-def fresh(monkeypatch):
+def fresh(monkeypatch, tmp_path):
+    # The real feed exists on a Mac running the agent; tests start without one.
+    monkeypatch.setattr(ht, "FEED_PATH", str(tmp_path / "absent.json"))
     ht._cache.clear()
     ht._misses.clear()
     run = Run()
@@ -272,7 +274,7 @@ def test_extra_allowed_readmits_fm_label(monkeypatch):
 # --- worker threads ---
 
 
-def test_threads_start_as_the_module_loads_and_never_per_refresh(monkeypatch):
+def test_threads_start_as_the_module_loads_and_never_per_refresh(monkeypatch, tmp_path):
     """Talon logs a stack-trace warning for every thread a user script starts. A pool
     made per refresh started new threads at every 10 s tick: about 57,000 warnings a
     day in one Mac's Talon log. The pool's threads start while the module loads, one
@@ -288,6 +290,7 @@ def test_threads_start_as_the_module_loads_and_never_per_refresh(monkeypatch):
         return subprocess.CompletedProcess(argv, 0, stdout=out, stderr="")
 
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setenv("TALON_POLL_DIR", str(tmp_path))  # no agent feed: the pool path
     started = []
     real_start = threading.Thread.start
 
@@ -450,3 +453,58 @@ def test_stutter_and_dozer_resolve(monkeypatch):
     ht.refresh_all(hosts)
     assert ht.resolve_any("Stutter", hosts) == ("m1studio1", "wS", "wS:t1")
     assert ht.resolve_any("Dozer", hosts) == ("m2mini0", "wD", "wD:t1")
+
+
+# --- talon-poll agent feed: Talon lists tabs from the file, no subprocess ---
+# Source: task "move herdr tab and twitch polls out of Talon" (docs/poll-agent.md).
+
+
+def _write_feed(path, hosts, updated=None):
+    import time
+
+    doc = {"updated": time.time() if updated is None else updated, "hosts": hosts}
+    path.write_text(json.dumps(doc))
+
+
+def test_fresh_feed_fills_cache_without_any_subprocess(fresh, tmp_path, monkeypatch):
+    feed = tmp_path / "herdr_tabs.json"
+    zephyr = [{"label": "Zephyr", "tab_id": "wK:t2", "workspace_id": "wK"}]
+    _write_feed(
+        feed,
+        {
+            "": {"ok": True, "at": 1, "tabs": TABS},
+            "mini0": {"ok": True, "at": 1, "tabs": zephyr},
+        },
+    )
+    monkeypatch.setattr(ht, "FEED_PATH", str(feed))
+    merged = ht.refresh_all(["mini0"])
+    assert fresh.calls == []
+    assert ht.resolve_any("zephyr", ["mini0"]) == ("mini0", "wK", "wK:t2")
+    assert ("mini0", zephyr[0]) in merged
+
+
+def test_stale_feed_falls_back_to_live_list(fresh, tmp_path, monkeypatch):
+    feed = tmp_path / "herdr_tabs.json"
+    _write_feed(feed, {"": {"ok": True, "at": 1, "tabs": []}}, updated=1.0)
+    monkeypatch.setattr(ht, "FEED_PATH", str(feed))
+    ht.refresh_all([])
+    assert fresh.calls == [["herdr", "tab", "list"]]
+    assert ht.resolve("mayor") == ("wY7", "wY7:t5Q")
+
+
+def test_failed_feed_leg_counts_misses_then_drops_host(tmp_path, monkeypatch):
+    feed = tmp_path / "herdr_tabs.json"
+    monkeypatch.setattr(ht, "FEED_PATH", str(feed))
+    ok = {
+        "": {"ok": True, "at": 1, "tabs": []},
+        "mini0": {"ok": True, "at": 1, "tabs": TABS},
+    }
+    bad = {"": ok[""], "mini0": {"ok": False, "at": 1, "tabs": TABS}}
+    _write_feed(feed, ok)
+    ht.refresh_all(["mini0"])
+    _write_feed(feed, bad)
+    for _ in range(ht.MAX_MISSES - 1):
+        ht.refresh_all(["mini0"])
+    assert ht.get_tabs("mini0", allow_fetch=False) != []
+    ht.refresh_all(["mini0"])
+    assert ht.get_tabs("mini0", allow_fetch=False) == []

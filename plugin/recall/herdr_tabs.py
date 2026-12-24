@@ -13,6 +13,7 @@ Talon hot path (use `get_tabs(allow_fetch=False)` there).
 """
 
 import json
+import os
 import re
 import subprocess
 import threading
@@ -24,6 +25,15 @@ HERDR = "herdr"
 HOST_APP = "WezTerm"
 CACHE_TTL = 10.0
 TIMEOUT = 5
+
+# Written every 10 s by the talon-poll launchd agent (docs/poll-agent.md); Talon
+# reads it instead of starting `herdr tab list` itself.
+FEED_PATH = os.path.join(
+    os.environ.get("TALON_POLL_DIR", os.path.expanduser("~/.cache/talon-poll")),
+    "herdr_tabs.json",
+)
+# A feed older than this means the agent is down; Talon then lists tabs itself.
+FEED_MAX_AGE = 60.0
 
 # Used when `herdr machine list` fails or lists nothing enabled.
 FALLBACK_HOSTS = ["mini0", "mini1"]
@@ -58,6 +68,7 @@ EXTRA_ALLOWED = []
 # Consecutive failed refreshes before a host's stale cache is dropped.
 MAX_MISSES = 3
 
+_warned_no_feed = False
 _cache = {}  # host-key -> {"at": float, "tabs": list}
 _misses = {}  # host-key -> consecutive failed refreshes
 
@@ -109,11 +120,38 @@ def fetch_tabs(host=None):
         return None
 
 
-def refresh(host=None):
-    """Live fetch into the cache. On failure the previous cache is kept.
+def read_feed(path=None, now=time.time):
+    """The agent's feed document, or None when it is missing, unreadable or
+    older than FEED_MAX_AGE. Never raises."""
+    try:
+        with open(path or FEED_PATH) as f:
+            doc = json.load(f)
+        if now() - float(doc.get("updated", 0)) > FEED_MAX_AGE:
+            return None
+        return doc if isinstance(doc.get("hosts"), dict) else None
+    except Exception:
+        return None
+
+
+def _feed_tabs(host, feed):
+    """Tabs for `host` from the feed: a list when the agent's latest leg
+    succeeded, None when it failed or the feed has no such host."""
+    entry = feed.get("hosts", {}).get(host or "")
+    if (
+        isinstance(entry, dict)
+        and entry.get("ok")
+        and isinstance(entry.get("tabs"), list)
+    ):
+        return [t for t in entry["tabs"] if isinstance(t, dict)]
+    return None
+
+
+def refresh(host=None, feed=None):
+    """Fill the cache for `host`: from `feed` when the agent's feed is fresh
+    (no subprocess), else a live fetch. On failure the previous cache is kept.
     Returns the cached tabs."""
     key = host or ""
-    tabs = fetch_tabs(host)
+    tabs = _feed_tabs(host, feed) if feed is not None else fetch_tabs(host)
     if tabs is not None:
         _cache[key] = {"at": time.time(), "tabs": tabs}
         _misses[key] = 0
@@ -223,11 +261,22 @@ def focus_tab(label, host=None):
 
 
 def start_refresh(hosts=None):
-    """Start refreshing local + every host on the shared pool and return at once
-    with their futures. A host whose previous refresh is still running is not
+    """Fill the caches from the agent's feed when it is fresh. Otherwise start
+    refreshing local + every host on the shared pool and return at once with
+    their futures. A host whose previous refresh is still running is not
     asked again, so an unreachable one (TIMEOUT seconds a try) never queues
     behind itself or holds a worker the other hosts need."""
     legs = [None, *(HOSTS if hosts is None else hosts)]
+    feed = read_feed()
+    if feed is not None:
+        # A file read, so it runs here and not on the pool.
+        for host in legs:
+            refresh(host, feed=feed)
+        return []
+    global _warned_no_feed
+    if not _warned_no_feed:
+        _warned_no_feed = True
+        print("[herdr_tabs] no fresh talon-poll feed; listing tabs from Talon")
     with _legs_lock:
         for host in legs:
             leg = _legs.get(host or "")

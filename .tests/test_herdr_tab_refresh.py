@@ -47,7 +47,8 @@ class Run:
 
 
 @pytest.fixture
-def run(monkeypatch, talon_actions):
+def run(monkeypatch, talon_actions, tmp_path):
+    monkeypatch.setattr(ht, "FEED_PATH", str(tmp_path / "absent.json"))
     ht._cache.clear()
     ht._misses.clear()
     stand_in = Run()

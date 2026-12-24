@@ -428,3 +428,30 @@ def test_a_public_release_boot_that_never_launched_is_read_unfinished(tmp_path):
         "user.trillium_talon.trillium.plugin.parrot.parrot_reload",
         "user.trillium_talon.trillium.plugin.speak_history.speak_history",
     ]
+
+
+def test_poll_agent_installs_when_missing_and_is_current_when_copies_match(
+    tmp_path, monkeypatch
+):
+    """Intent: every Talon Mac runs the talon-poll agent after a sync (docs/poll-agent.md)."""
+    monkeypatch.setattr(sync.sys, "platform", "darwin")
+    monkeypatch.setattr(sync.Path, "home", classmethod(lambda cls: tmp_path / "home"))
+    repo = tmp_path / "repo"
+    (repo / ".scripts").mkdir(parents=True)
+    (repo / "trillium" / "plugin" / "twitch").mkdir(parents=True)
+    (repo / ".scripts" / "talon_poll_agent.py").write_text("agent")
+    (repo / "trillium" / "plugin" / "twitch" / "twitch_auth.py").write_text("auth")
+    (repo / ".scripts" / "install_poll_agent.sh").write_text("#!/bin/sh\n")
+    (repo / ".scripts" / "install_poll_agent.sh").chmod(0o755)
+    assert sync.sync_poll_agent(repo) == "installed"  # nothing installed yet
+
+    dest = tmp_path / "home" / ".local" / "share" / "talon-poll-agent"
+    dest.mkdir(parents=True)
+    (dest / "talon_poll_agent.py").write_text("agent")
+    (dest / "twitch_auth.py").write_text("auth")
+    plist = tmp_path / "home" / "Library" / "LaunchAgents"
+    plist.mkdir(parents=True)
+    (plist / "com.trillium.talon-poll.plist").write_text("x")
+    assert sync.sync_poll_agent(repo) == "current"
+    (dest / "talon_poll_agent.py").write_text("older agent")
+    assert sync.sync_poll_agent(repo) == "installed"
