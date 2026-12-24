@@ -5,9 +5,10 @@ the tailnet can use it; nothing is installed and no token is needed.
 
 1. Open `http://mini0:7399/` in the device's browser (the tailnet must be up on it).
 2. Add it to the home screen: iOS Safari **Share → Add to Home Screen**; Android Chrome
-   **⋮ → Add to Home screen**.
-3. Search for a command, tap it to run it on the Mac. A command with a slot opens a small
-   form first.
+   **⋮ → Add to Home screen**. The home screen app opens full screen on the **Remote** view.
+3. On **Remote**, tap a button to run that command for the app in front; **Repeat last** and
+   **Reverse** sit at the bottom of both views. On **Search**, search for a command and tap
+   it to run it on the Mac. A command with a slot opens a small form first.
 
 Reads and `/execute` are open on the tailnet by default on mini0, so there is nothing to
 paste or sign in to. The tailnet is the security boundary; see `docs/palette-feed.md`.

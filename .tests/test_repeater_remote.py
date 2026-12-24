@@ -1,0 +1,145 @@
+"""The repeater actions behind the phone remote's Repeat last and Reverse buttons.
+
+The ask: Repeat and Reverse use the existing repeater, so they act on whatever was done
+last, by voice or by tap. These drive `repeater_repeat_last`, `repeater_reverse_last` and
+`repeater_status` through the repeater's own code, with only Talon's core actions and
+the target actions standing in. The logs are pointed at a temporary folder: tests never
+write to `~/.talon/recordings`.
+"""
+
+import json
+import types
+
+import pytest
+import talon
+from talon import scope
+
+from trillium.core.on_phrase.command_logger import command_logger
+from trillium.plugin.repeater import parrot_logger, repeater
+
+EXCLUDED = "<user.raw_prose>"  # the first row of excluded_commands.csv
+
+
+def _cmd(rule):
+    """A CommandImpl as the MacBook's Talon build has it (`trigger` and `rule.rule`)."""
+    return types.SimpleNamespace(trigger=rule, rule=types.SimpleNamespace(rule=rule))
+
+
+@pytest.fixture
+def talon_core(talon_actions, tmp_path, monkeypatch):
+    """Talon's last-command history and a record of what the repeater ran."""
+    ran = []
+    history = types.SimpleNamespace(last=None, ran=ran, parrot_dir=tmp_path / "parrot")
+    monkeypatch.setattr(parrot_logger, "PARROT_RECORDINGS_DIR", history.parrot_dir)
+    monkeypatch.setattr(command_logger, "COMMANDS_JSONL", tmp_path / "history.jsonl")
+    monkeypatch.setattr(repeater, "last_repeatable_cmd", None)
+    monkeypatch.setattr(repeater, "last_repeatable_capture", None)
+    scope.reset()
+    scope.update({"mode": ["command"]})
+
+    def last_command():
+        if history.last is None:
+            raise IndexError("no history")
+        return history.last, None
+
+    def recent_commands():
+        return [[(history.last, None)]] if history.last else []
+
+    talon_actions.register_test_action("user", "boolean_print", lambda *a: None)
+    talon_actions.register_test_action("core", "last_command", last_command)
+    talon_actions.register_test_action("core", "recent_commands", recent_commands)
+    talon_actions.register_test_action(
+        "core", "repeat_phrase", lambda n: ran.append(("repeat_phrase", n))
+    )
+    talon_actions.register_test_action(
+        "app", "tab_previous", lambda: ran.append(("app.tab_previous",))
+    )
+    talon_actions.register_test_action(
+        "user", "pondering_enable", lambda: ran.append(("user.pondering_enable",))
+    )
+    talon_actions.register_test_action(
+        "user", "click_submit_now", lambda: ran.append(("user.click_submit_now",))
+    )
+    talon_actions.user.clear_repeat_overrides()
+    # Talon loads the file through `resource.watch`, which the stubs never fire.
+    monkeypatch.setattr(repeater, "excluded_commands_set", set())
+    with open(repeater.EXCLUDED_COMMANDS_PATH, newline="") as handle:
+        repeater.load_excluded_commands(handle)
+    yield history
+    talon_actions.user.clear_repeat_overrides()
+    scope.reset()
+
+
+def _did(history, rule):
+    """What Talon reports after `rule` ran, spoken or tapped."""
+    history.last = _cmd(rule)
+    repeater.last_repeatable_cmd = history.last
+
+
+def test_repeat_reruns_the_last_phrase(talon_core):
+    _did(talon_core, "card next")
+    assert talon.actions.user.repeater_status()["repeat"] == {
+        "label": "card next",
+        "rules": ["card next"],
+    }
+    talon.actions.user.repeater_repeat_last()
+    assert talon_core.ran == [("repeat_phrase", 1)]
+
+
+def test_repeat_does_nothing_after_an_excluded_command(talon_core):
+    """Repeating through dictation would retype it; the tongue click refuses too."""
+    _did(talon_core, "card next")
+    talon_core.last = _cmd(EXCLUDED)
+    assert talon.actions.user.repeater_status()["repeat"]["label"] == ""
+    talon.actions.user.repeater_repeat_last()
+    assert talon_core.ran == []
+
+
+def test_reverse_runs_the_mapped_opposite(talon_core):
+    _did(talon_core, "tab next")
+    # The opposite's own rule, the words the mode indicator shows too.
+    assert (
+        talon.actions.user.repeater_status()["reverse"]["label"]
+        == "tab (last | previous)"
+    )
+    talon.actions.user.repeater_reverse_last()
+    assert talon_core.ran == [("app.tab_previous",)]
+
+
+def test_reverse_with_no_opposite_relaunches_pondering_and_says_so(talon_core):
+    _did(talon_core, "card next")
+    assert (
+        talon.actions.user.repeater_status()["reverse"]["label"] == "pondering enable"
+    )
+    talon.actions.user.repeater_reverse_last()
+    assert talon_core.ran == [("user.pondering_enable",)]
+
+
+def test_an_armed_override_wins_as_it_does_for_the_tongue_click(talon_core):
+    _did(talon_core, "card next")
+    talon.actions.user.set_next_repeat_action("user", "click_submit_now", [])
+    assert talon.actions.user.repeater_status()["repeat"]["label"] == "click submit now"
+    talon.actions.user.repeater_repeat_last()
+    assert talon_core.ran == [("user.click_submit_now",)]
+
+
+def test_nothing_done_yet_means_both_buttons_say_nothing(talon_core):
+    status = talon.actions.user.repeater_status()
+    assert status["repeat"]["label"] == status["reverse"]["label"] == ""
+
+
+def test_a_button_press_is_recorded_as_a_command_not_as_a_mouth_sound(
+    talon_core, tmp_path
+):
+    _did(talon_core, "card next")
+    talon.actions.user.repeater_repeat_last()
+    assert not talon_core.parrot_dir.exists()
+    (line,) = (tmp_path / "history.jsonl").read_text().splitlines()
+    entry = json.loads(line)
+    assert entry["source"] == "repeat" and entry["sound"]["name"] == "phone"
+
+
+def test_the_tongue_click_still_writes_its_parrot_record(talon_core):
+    _did(talon_core, "card next")
+    repeater.repeat_last_repeatable()
+    assert len(list(talon_core.parrot_dir.glob("repeat__*.json"))) == 1

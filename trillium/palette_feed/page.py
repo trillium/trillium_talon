@@ -3,12 +3,22 @@
 The page is self-contained (no CDN, no build step), so a phone on the tailnet loads it
 with no token and searches `/commands` client-side. Runs are still `POST /execute`,
 which is bearer-token gated; the token never appears in the page or in a URL.
+
+The web app manifest and the touch icon are what iOS and Android read when the page is
+added to a home screen: it then opens full screen on the remote view.
 """
 
+import json
 import os
 
-PAGE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "page.html")
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PAGE_PATH = os.path.join(_HERE, "page.html")
+ICON_FILE = os.path.join(_HERE, "icon.png")
 CONTENT_TYPE = "text/html; charset=utf-8"
+MANIFEST_PATH = "/manifest.webmanifest"
+MANIFEST_CONTENT_TYPE = "application/manifest+json"
+# iOS asks for this exact path when a page has no touch-icon link; the page links it too.
+ICON_PATH = "/apple-touch-icon.png"
 
 # Served only if page.html is missing from the install. A page that says what is wrong
 # beats a 500 the phone cannot read; it is never the normal path.
@@ -40,3 +50,33 @@ def html_page(path: str = PAGE_PATH) -> bytes:
     if _cache is None:
         _cache = _read(path)
     return _cache
+
+
+_icon: bytes | None = None
+
+
+def icon_png() -> bytes:
+    """The 180x180 home screen icon, read once. Empty if the file is missing."""
+    global _icon
+    if _icon is None:
+        try:
+            with open(ICON_FILE, "rb") as handle:
+                _icon = handle.read()
+        except OSError:
+            _icon = b""
+    return _icon
+
+
+def manifest() -> bytes:
+    """The web app manifest: full screen, opening on the remote view."""
+    body = {
+        "name": "Talon remote",
+        "short_name": "Talon",
+        "start_url": "/#remote",
+        "scope": "/",
+        "display": "standalone",
+        "background_color": "#0e1116",
+        "theme_color": "#0e1116",
+        "icons": [{"src": ICON_PATH, "sizes": "180x180", "type": "image/png"}],
+    }
+    return json.dumps(body, separators=(",", ":")).encode("utf-8")

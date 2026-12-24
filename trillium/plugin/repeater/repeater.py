@@ -224,6 +224,31 @@ class Actions:
         with voice_activity.muted():
             actions.user.noise_cmere()
 
+    def repeater_repeat_last():
+        """Repeat the last command the way the tongue click does, for a trigger that
+        is not a sound (the palette page's Repeat button): an armed override first,
+        and nothing through an excluded command. The command history records it with
+        sound "phone"; the parrot log does not."""
+        repeat_last_repeatable(
+            last_repeatable_cmd, last_repeatable_capture, None, sound=PHONE_TRIGGER
+        )
+
+    def repeater_reverse_last():
+        """Run the opposite of the last repeatable command the way the cmere does,
+        for the palette page's Reverse button. Logged like `repeater_repeat_last`."""
+        opposite(
+            last_repeatable_cmd, last_repeatable_capture, None, sound=PHONE_TRIGGER
+        )
+
+    def repeater_status() -> dict:
+        """What repeat and reverse would act on now, as
+        {"repeat": {"label", "rules"}, "reverse": {"label", "rules"}}.
+
+        `label` is what the remote shows on the button ("" when it would do nothing);
+        `rules` are the command rules it would run again, for the palette feed's
+        denylist check."""
+        return describe_status()
+
     def repeater_sleep_repeat():
         """Sleep-mode repeat: consume only an ARMED override, never the last command.
 
@@ -324,6 +349,17 @@ override_opposite_debounce_s: float = 0.0
 # DIFFERENT (namespace, action, args) tuple and on clear.
 override_repeat_last_used_at: float = 0.0
 override_opposite_last_used_at: float = 0.0
+
+
+# What the palette feed's Repeat and Reverse buttons pass as `sound`.
+PHONE_TRIGGER = "phone"
+
+
+def _log_parrot_action(sound, *args):
+    # The parrot log describes mouth-sound events; a button press is not one, so it
+    # stays out. The command history (log_parrot_command) still records the run.
+    if sound != PHONE_TRIGGER:
+        parrot_logger.log_parrot_action(*args)
 
 
 def should_track_command(command_name):
@@ -609,8 +645,8 @@ def _consume_override(
     # Log the action (logger's schema uses "repeat" / "reverse" as the type)
     log_type = "reverse" if kind == "opposite" else "repeat"
     try:
-        parrot_logger.log_parrot_action(
-            log_type, cmd_to_log, capture_to_log, success, confidence
+        _log_parrot_action(
+            sound, log_type, cmd_to_log, capture_to_log, success, confidence
         )
         if success:
             log_parrot_command(
@@ -693,8 +729,8 @@ def repeat_last_repeatable(
 
         # Log the repeat action using the values captured at entry point
         try:
-            parrot_logger.log_parrot_action(
-                "repeat", cmd_to_log, capture_to_log, success, confidence
+            _log_parrot_action(
+                sound, "repeat", cmd_to_log, capture_to_log, success, confidence
             )
             if success:
                 display = (
@@ -815,8 +851,8 @@ def opposite(cmd_to_log=None, capture_to_log=None, confidence=None, sound="cmere
 
     # Log the reverse action using the values captured at entry point
     try:
-        parrot_logger.log_parrot_action(
-            "reverse", cmd_to_log, capture_to_log, success, confidence
+        _log_parrot_action(
+            sound, "reverse", cmd_to_log, capture_to_log, success, confidence
         )
         if success:
             opposite_trigger = ""
@@ -831,6 +867,69 @@ def opposite(cmd_to_log=None, capture_to_log=None, confidence=None, sound="cmere
     except Exception as e:
         actions.user.boolean_print("repeater", f"Failed to log reverse action: {e}")
     return success
+
+
+def _rule_of(cmd) -> str:
+    # Talon 0.4.0's CommandImpl has no `trigger`; its rule text is `rule.rule`.
+    return str(
+        getattr(cmd, "trigger", None)
+        or getattr(getattr(cmd, "rule", None), "rule", "")
+        or ""
+    )
+
+
+def _action_label(action) -> str:
+    """`("user", "pondering_enable", ())` -> "pondering enable"; `("key", "key",
+    ("cmd-]",))` -> "key cmd-]"."""
+    _, action_name, args = action
+    words = [action_name.replace("_", " ")]
+    words.extend(str(arg) for arg in args or () if isinstance(arg, (str, int)))
+    return " ".join(words)
+
+
+def describe_status() -> dict:
+    """What `repeat_last_repeatable` and `opposite` would do if called now.
+
+    Mirrors their branches without running anything: an armed override wins; repeat
+    re-runs Talon's last phrase unless its last command is excluded; reverse runs the
+    mapped opposite of the last repeatable command, or re-launches pondering.
+    """
+    if override_repeat_action:
+        repeat = {"label": _action_label(override_repeat_action), "rules": []}
+    else:
+        try:
+            last_cmd, last_capture = actions.core.last_command()
+        except IndexError:
+            last_cmd, last_capture = None, None
+        last_rule = _rule_of(last_cmd) if last_cmd else ""
+        if not last_rule or last_rule in excluded_commands_set:
+            repeat = {"label": "", "rules": []}
+        else:
+            try:
+                phrase = actions.core.recent_commands()[-1]
+            except IndexError:
+                phrase = []
+            # core.repeat_phrase re-runs every command of the last phrase.
+            rules = [_rule_of(cmd) for cmd, _ in phrase] or [last_rule]
+            # The rule, never the words: a dictated phrase's text stays off the page.
+            label = format_command_for_display(last_rule, last_capture)
+            repeat = {"label": label, "rules": rules}
+
+    if override_opposite_action:
+        reverse = {"label": _action_label(override_opposite_action), "rules": []}
+    elif not last_repeatable_cmd:
+        reverse = {"label": "", "rules": []}
+    else:
+        rule = _rule_of(last_repeatable_cmd)
+        # The same words the mode indicator shows beside the last command.
+        if rule == "go <user.navigation_step>+":
+            label = "reverse"
+        elif rule in OPPOSITES:
+            label = OPPOSITES[rule].get("trigger", "reverse")
+        else:
+            label = _action_label(LINE_ENDER_REVERSE_ACTION)
+        reverse = {"label": label, "rules": [rule]}
+    return {"repeat": repeat, "reverse": reverse}
 
 
 @ctx.action_class("user")

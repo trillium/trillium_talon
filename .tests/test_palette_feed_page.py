@@ -10,7 +10,9 @@ import io
 import json
 import os
 import shutil
+import struct
 import subprocess
+from html.parser import HTMLParser
 
 import pytest
 
@@ -203,6 +205,70 @@ class TestPageOverTheWire:
         """Loading the page must not open the one write path."""
         body = json.dumps({"phrase": "playback now"}).encode()
         assert call(live_open, "POST", "/execute", body=body)[0] == 401
+
+
+class _HeadLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links: dict[str, str] = {}
+        self.meta: dict[str, str] = {}
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "link":
+            self.links[attrs.get("rel", "")] = attrs.get("href", "")
+        elif tag == "meta" and "name" in attrs:
+            self.meta[attrs["name"]] = attrs.get("content", "")
+
+
+def _head(data: bytes) -> _HeadLinks:
+    parser = _HeadLinks()
+    parser.feed(data.decode("utf-8"))
+    return parser
+
+
+class TestHomeScreen:
+    """The ask: the remote can be added to an iPhone home screen as a web app.
+
+    iOS reads the page's manifest and touch-icon links when it is added; these follow
+    those links over a real socket the way the phone does, with no token.
+    """
+
+    def test_the_manifest_the_page_links_opens_the_remote_full_screen(self, live_open):
+        _, _, page_bytes = call(live_open, "GET", "/")
+        status, headers, data = call(
+            live_open, "GET", _head(page_bytes).links["manifest"]
+        )
+        assert status == 200
+        assert headers["Content-Type"] == "application/manifest+json"
+        manifest = json.loads(data)
+        assert manifest["display"] == "standalone"
+        assert manifest["start_url"] == "/#remote"
+
+    def test_the_touch_icon_the_page_links_is_a_180_pixel_png(self, live_open):
+        _, _, page_bytes = call(live_open, "GET", "/")
+        href = _head(page_bytes).links["apple-touch-icon"]
+        status, headers, data = call(live_open, "GET", href)
+        assert status == 200 and headers["Content-Type"] == "image/png"
+        assert data[:8] == b"\x89PNG\r\n\x1a\n"
+        # IHDR: width and height are the first two big-endian words after its type.
+        assert struct.unpack(">II", data[16:24]) == (180, 180)
+
+    def test_the_manifests_icon_is_the_same_icon(self, live_open):
+        _, _, page_bytes = call(live_open, "GET", "/")
+        _, _, data = call(live_open, "GET", _head(page_bytes).links["manifest"])
+        (icon,) = json.loads(data)["icons"]
+        assert icon["src"] == _head(page_bytes).links["apple-touch-icon"]
+        assert icon["sizes"] == "180x180"
+
+    def test_ios_opens_it_without_the_browser_bar(self, live_open):
+        _, _, page_bytes = call(live_open, "GET", "/")
+        assert _head(page_bytes).meta["apple-mobile-web-app-capable"] == "yes"
+
+    def test_a_missing_icon_file_is_404_not_an_empty_image(self, open_api, monkeypatch):
+        monkeypatch.setattr(page, "_icon", None)
+        monkeypatch.setattr(page, "ICON_FILE", "/nonexistent/icon.png")
+        assert open_api.handle("GET", page.ICON_PATH, {}).status == 404
 
 
 class TestExecuteIsUnchanged:

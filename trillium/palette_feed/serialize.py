@@ -23,6 +23,9 @@ class RawImpl:
     context: str
     lineno: int
     score: tuple
+    # The action script, which the remote view uses to give two rules that run the same
+    # thing one button. Not part of the id.
+    code: str = ""
 
 
 def impl_to_raw(impl: Any) -> RawImpl:
@@ -38,14 +41,16 @@ def impl_to_raw(impl: Any) -> RawImpl:
     """
     rule = getattr(impl, "rule", None)
     ctx = getattr(impl, "ctx", None)
+    script = getattr(impl, "script", None)
     lineno = getattr(impl, "lineno", None)
     if lineno is None:
-        lineno = getattr(getattr(impl, "script", None), "start_line", 0) or 0
+        lineno = getattr(script, "start_line", 0) or 0
     return RawImpl(
         trigger=str(getattr(impl, "trigger", None) or getattr(rule, "rule", "") or ""),
         context=str(getattr(ctx, "path", str(ctx))),
         lineno=int(lineno),
         score=tuple(getattr(ctx, "_active_scores", ()) or ()),
+        code=str(getattr(script, "code", "") or ""),
     )
 
 
