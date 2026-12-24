@@ -63,14 +63,15 @@ reported.
 
 A child process, `trillium/voice_activity/forward.py`, sends every tail event to the fleet OpenTelemetry listener as
 OTLP JSON log records (`POST http://ultra:4318/v1/logs`). `voice_forward.py` starts it from a 5 s cron tick that only
-polls, in the pattern of the old quota panel; Talon's main thread never waits on it. The local tail stays the source:
+polls, in the shape of the herdr tab scanner; Talon's main thread never waits on it. The local tail stays the source:
 the child only reads it.
 
 - Each record has `host.name` (the Mac that spoke), `service.name` `trillium-talon-voice`, and `voice.kind`,
   `voice.origin` plus the line's own counts as `voice.words`, `voice.did` and so on. Only the fields the tail
   already allows are sent.
-- The child reads the day file from the offset in `forward.json` (next to the tail) and posts every 10 s, 200 lines
-  at most. The offset moves only after the listener took a batch, so a listener that is down, or answers 401, 403, 429
+- Every 10 s the child reads each recent day file (14 days back, and tomorrow) from its own offset in `forward.json`
+  (next to the tail), so a line that lands late in an earlier day's file is still sent. Every new line goes, in
+  requests of at most 200 lines. A fresh install sends today's file and skips earlier days. The offset moves only after the listener took a batch, so a listener that is down, or answers 401, 403, 429
   or 5xx, holds every event and gets them all once, in order, when it returns. A line the listener refuses with 400,
   413 or 422 is skipped, so it cannot block the rest. The wait doubles to five minutes while held.
 - The bearer token comes from `~/.config/otel-listener/sender.token` (`user.voice_forward_token_file`). Only the path

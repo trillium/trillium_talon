@@ -9,6 +9,8 @@ The bearer token is read from a file on each pass and goes only into the request
 Nothing here prints it, a URL or a response body.
 """
 
+from __future__ import annotations
+
 import argparse
 import contextlib
 import fcntl
@@ -34,7 +36,7 @@ INTERVAL = 10.0
 MAX_BACKOFF = 300.0
 BATCH_LINES = 200
 REQUEST_TIMEOUT = 10.0
-# A state older than this restarts at the oldest day kept, not at a year of empty days.
+# Day files this far back are still read for lines that landed late.
 MAX_DAYS_BEHIND = 14
 SERVICE = "trillium-talon-voice"
 
@@ -121,7 +123,7 @@ def read_token(path) -> str | None:
         token = Path(path).expanduser().read_text().strip()
     except OSError:
         return None
-    # A control character or space would let the file inject another header line.
+    # One printable word: anything else in the file is a mistake, not a token.
     if not token or not token.isprintable() or " " in token:
         return None
     return token
@@ -149,18 +151,19 @@ def post(url: str, token: str, body: dict) -> str:
         return HELD
 
 
-def _load(state_path: Path, today: date) -> tuple[date, int]:
+def _load(state_path: Path) -> dict[str, int] | None:
+    """The saved offset of each day file, or None when nothing was saved yet."""
     try:
-        saved = json.loads(state_path.read_text())
-        return date.fromisoformat(saved["day"]), max(0, int(saved["offset"]))
-    except (OSError, ValueError, KeyError, TypeError):
-        return today, 0
+        saved = json.loads(state_path.read_text())["days"]
+        return {str(day): max(0, int(offset)) for day, offset in saved.items()}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
 
 
-def _save(state_path: Path, day: date, offset: int) -> None:
+def _save(state_path: Path, offsets: dict[str, int]) -> None:
     state_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     scratch = state_path.with_suffix(".tmp")
-    scratch.write_text(json.dumps({"day": day.isoformat(), "offset": offset}))
+    scratch.write_text(json.dumps({"days": offsets}))
     os.replace(scratch, state_path)
 
 
@@ -179,21 +182,36 @@ def _send_lines(url, token, lines) -> str:
     return first if first != SENT else _send_lines(url, token, lines[middle:])
 
 
-def forward_once(
-    directory, state_path, url, token, today: date | None = None
-) -> tuple[int, str]:
-    """Send every complete new line. Returns (lines delivered, SENT or HELD)."""
+def _day_file(directory, day: date) -> Path:
+    return tail.day_file(directory, datetime.combine(day, datetime.min.time()))
+
+
+def forward_once(directory, state_path, url, token, today: date | None = None):
+    """Send every complete new line of every recent day file.
+
+    Returns (lines delivered, SENT or HELD). Each day file has its own offset because lines
+    still land in an earlier day's file later: a Handy take is written at the take's own time,
+    and `voice_stats.py add duet --at` names a time inside an ended session.
+    """
     today = today or datetime.now().astimezone().date()
     state_path = Path(state_path)
-    day, offset = _load(state_path, today)
-    oldest = today - timedelta(days=MAX_DAYS_BEHIND)
-    if day < oldest:
-        day, offset = oldest, 0
+    # Tomorrow too: after a move west the Mac's date can run behind a file it already wrote.
+    days = [today + timedelta(days=n) for n in range(-MAX_DAYS_BEHIND, 2)]
+    offsets = _load(state_path)
+    if offsets is None:
+        # First run: today's file from its start, earlier days are history that was never sent.
+        offsets = {}
+        for day in days:
+            if day < today:
+                with contextlib.suppress(OSError):
+                    offsets[day.isoformat()] = _day_file(directory, day).stat().st_size
     delivered = 0
-    while True:
-        path = tail.day_file(directory, datetime.combine(day, datetime.min.time()))
+    for day in days:
+        key = day.isoformat()
+        offset = offsets.get(key, 0)
         data = b""
         with contextlib.suppress(OSError):
+            path = _day_file(directory, day)
             size = path.stat().st_size
             if size < offset:
                 offset = 0  # the file was replaced; start it again
@@ -204,29 +222,30 @@ def forward_once(
             data.rfind(b"\n") + 1
         )  # a line still being written is left for the next pass
         raw_lines = data[:end].splitlines(keepends=True)
-        if not raw_lines:
-            if day >= today:
-                _save(state_path, day, offset)
-                return delivered, SENT
-            day, offset = day + timedelta(days=1), 0
-            continue
         for start in range(0, len(raw_lines), BATCH_LINES):
             chunk = raw_lines[start : start + BATCH_LINES]
             parsed = []
             for raw in chunk:
                 try:
-                    parsed.append((raw, json.loads(raw)))
+                    entry = json.loads(raw)
                 except ValueError:
                     continue  # a torn line costs one event
-            parsed = [(raw, entry) for raw, entry in parsed if isinstance(entry, dict)]
+                if isinstance(entry, dict):
+                    parsed.append((raw, entry))
             if _send_lines(url, token, parsed) != SENT:
-                _save(state_path, day, offset)
+                offsets[key] = offset
+                _save(state_path, offsets)
                 return delivered, HELD
             offset += sum(len(raw) for raw in chunk)
             delivered += len(parsed)
-            _save(state_path, day, offset)
-        if day >= today:
-            return delivered, SENT
+            offsets[key] = offset
+            _save(state_path, offsets)
+        if offset:
+            offsets[key] = offset
+    # Days that left the window need no offset.
+    kept = {day.isoformat() for day in days}
+    _save(state_path, {k: v for k, v in offsets.items() if k in kept})
+    return delivered, SENT
 
 
 def _say(message: str) -> None:

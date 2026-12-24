@@ -3,6 +3,8 @@
 No Talon imports: the Talon glue (`recorder.py`) and `.scripts/voice_stats.py` share it.
 """
 
+from __future__ import annotations
+
 import json
 import os
 from datetime import datetime, timedelta

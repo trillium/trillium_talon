@@ -1,6 +1,6 @@
 """Keeps the forwarder child (`forward.py`) running, driven by a cron tick. No Talon imports.
 
-Same shape as `quota_panel/quota_run.py`: `tick()` only polls and starts, so nothing here
+Same shape as `herdr_links/links_scan.py`'s ScanRunner: `tick()` only polls and starts, so nothing here
 waits on the child or the network, and no Python thread is started.
 """
 
@@ -34,9 +34,7 @@ def child_argv(python, directory, url, token_file, interval):
 
 class ForwardRunner:
     def __init__(self, argv_fn, log_path, popen=subprocess.Popen, clock=time.monotonic):
-        self._argv_fn = (
-            argv_fn  # () -> argv, read each start so a setting change applies
-        )
+        self._argv_fn = argv_fn  # () -> argv, read at each start; a running child keeps its settings until it ends
         self._log_path = Path(log_path)
         self._popen = popen
         self._clock = clock

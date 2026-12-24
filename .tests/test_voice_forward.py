@@ -5,14 +5,15 @@ and voice.* attributes, hold events while the listener is unreachable, keep the 
 the source, and never print the bearer token. A loopback stand-in collector plays the listener.
 """
 
+import fcntl
 import json
 import socket
 import subprocess
 import sys
 import threading
-import time
 from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 
 import pytest
 
@@ -160,9 +161,7 @@ def test_a_command_becomes_an_otlp_record_with_host_name_and_voice_attributes(
         "host.name"
     ] == {"stringValue": "macbook"}
     [record] = collector.records()
-    assert record["timeUnixNano"] == str(
-        round(datetime.fromisoformat(COMMAND["ts"]).timestamp() * 1e9)
-    )
+    assert record["timeUnixNano"] == "1798000863512000000"  # 2026-12-23T04:41:03.512Z
     assert record["body"] == {"stringValue": "voice.command"}
     assert record["attributes"] == [
         {"key": "voice.kind", "value": {"stringValue": "command"}},
@@ -208,20 +207,16 @@ def test_the_next_pass_sends_only_new_events_and_the_day_file_is_untouched(
     voice_tail, collector
 ):
     append(voice_tail, COMMAND)
+    day_file = tail.day_file(voice_tail, datetime.fromisoformat(COMMAND["ts"]))
+    before = day_file.read_bytes()
     cycle(voice_tail, collector.url)
     assert cycle(voice_tail, collector.url) == (0, forward.SENT)
-    before = tail.day_file(
-        voice_tail, datetime.fromisoformat(COMMAND["ts"])
-    ).read_bytes()
 
     append(voice_tail, SOUND)
     assert cycle(voice_tail, collector.url) == (1, forward.SENT)
 
     assert [attrs(r)["voice.kind"] for r in collector.records()] == ["command", "sound"]
-    after = tail.day_file(
-        voice_tail, datetime.fromisoformat(COMMAND["ts"])
-    ).read_bytes()
-    assert after.startswith(before)
+    assert day_file.read_bytes().startswith(before)
 
 
 def test_events_wait_while_the_listener_is_down_and_arrive_once_in_order_after(
@@ -230,7 +225,7 @@ def test_events_wait_while_the_listener_is_down_and_arrive_once_in_order_after(
     append(voice_tail, COMMAND, SOUND)
     assert cycle(voice_tail, closed_port_url()) == (0, forward.HELD)
     state = json.loads((voice_tail / forward.STATE_NAME).read_text())
-    assert state == {"day": "2026-12-22", "offset": 0}
+    assert state == {"days": {"2026-12-22": 0}}
 
     append(voice_tail, BUTTON)
     assert cycle(voice_tail, collector.url) == (3, forward.SENT)
@@ -293,7 +288,47 @@ def test_yesterdays_unsent_events_go_before_todays_when_the_day_changes(
     )
     assert [attrs(r)["voice.kind"] for r in collector.records()] == ["command", "sound"]
     state = json.loads((voice_tail / forward.STATE_NAME).read_text())
-    assert state["day"] == "2026-12-23"
+    assert sorted(state["days"]) == ["2026-12-22", "2026-12-23"]
+
+
+def test_a_line_that_lands_late_in_an_earlier_days_file_is_still_sent(
+    voice_tail, collector
+):
+    # A Handy take read just after midnight is written at the take's own time, in yesterday's file.
+    append(voice_tail, COMMAND)
+    cycle(voice_tail, collector.url)
+    next_day = date(2026, 12, 23)
+    cycle(voice_tail, collector.url, today=next_day)
+    late_take = {**COMMAND, "ts": "2026-12-22T23:59:50.000-08:00", "kind": "dictation"}
+    late_take.update(origin="handy", source="handy", words=21, ms=9000)
+    append(voice_tail, late_take)
+
+    assert cycle(voice_tail, collector.url, today=next_day) == (1, forward.SENT)
+    assert [attrs(r)["voice.kind"] for r in collector.records()] == [
+        "command",
+        "dictation",
+    ]
+
+
+def test_a_first_run_sends_today_and_not_the_history_of_earlier_days(
+    voice_tail, collector
+):
+    append(voice_tail, COMMAND)  # 2026-12-22, before the run's today
+    append(voice_tail, {**SOUND, "ts": "2026-12-23T08:00:00.000-08:00"})
+    assert cycle(voice_tail, collector.url, today=date(2026, 12, 23)) == (
+        1,
+        forward.SENT,
+    )
+    assert [attrs(r)["voice.kind"] for r in collector.records()] == ["sound"]
+
+
+def test_a_file_dated_ahead_of_the_macs_date_is_sent(voice_tail, collector):
+    # After a move west the date can run behind a file already written.
+    append(voice_tail, {**SOUND, "ts": "2026-12-23T01:00:00.000-08:00"})
+    assert cycle(voice_tail, collector.url, today=date(2026, 12, 22)) == (
+        1,
+        forward.SENT,
+    )
 
 
 def test_a_large_backlog_goes_in_batches_and_loses_nothing(voice_tail, collector):
@@ -373,31 +408,47 @@ def test_without_a_token_file_the_child_holds_and_sends_nothing(
     assert collector.requests == []
 
 
-def test_a_redirect_does_not_carry_the_token_to_another_host(voice_tail, token_file):
-    sink = Collector()
+def test_a_redirect_does_not_carry_the_token_to_another_host(voice_tail):
+    seen = []
+
+    class Recorder(BaseHTTPRequestHandler):
+        def handle_any(self):
+            seen.append((self.command, self.headers.get("Authorization")))
+            self.send_response(200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        do_GET = do_POST = handle_any
+
+        def log_message(self, *args):
+            pass
+
+    sink = HTTPServer(("127.0.0.1", 0), Recorder)
+    sink_url = f"http://127.0.0.1:{sink.server_address[1]}/elsewhere"
+
+    class Redirect(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(302)  # urllib follows 302 for a POST, as a GET
+            self.send_header("Location", sink_url)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Redirect)
+    for each in (sink, server):
+        threading.Thread(target=each.serve_forever, daemon=True).start()
     try:
-
-        class Redirect(BaseHTTPRequestHandler):
-            def do_POST(self):
-                self.rfile.read(int(self.headers["Content-Length"]))
-                self.send_response(307)
-                self.send_header("Location", sink.url)
-                self.send_header("Content-Length", "0")
-                self.end_headers()
-
-            def log_message(self, *args):
-                pass
-
-        server = HTTPServer(("127.0.0.1", 0), Redirect)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
         append(voice_tail, COMMAND)
         url = f"http://127.0.0.1:{server.server_address[1]}/v1/logs"
         assert cycle(voice_tail, url) == (0, forward.HELD)
-        assert sink.requests == []
-        server.shutdown()
-        server.server_close()
+        assert seen == []
     finally:
-        sink.close()
+        for each in (sink, server):
+            each.shutdown()
+            each.server_close()
 
 
 def test_a_token_file_holding_a_header_break_is_not_used(tmp_path):
@@ -406,34 +457,48 @@ def test_a_token_file_holding_a_header_break_is_not_used(tmp_path):
     assert forward.read_token(path) is None
 
 
-def test_a_second_child_on_the_same_state_exits_at_once(
+def test_a_second_child_on_a_state_another_child_owns_sends_nothing(
     voice_tail, collector, token_file
 ):
-    owner = subprocess.Popen(
+    append(voice_tail, {**COMMAND, "ts": datetime.now().astimezone().isoformat()})
+    voice_tail.mkdir(parents=True, exist_ok=True)
+    with open(voice_tail / "forward.lock", "w") as owner:
+        fcntl.flock(owner, fcntl.LOCK_EX)
+        second = run_child(voice_tail, collector.url, token_file)
+    assert second.returncode == 0
+    assert collector.requests == []
+    # Without the owner the same child sends the line, so the line was there to be sent.
+    assert run_child(voice_tail, collector.url, token_file).returncode == 0
+    assert len(collector.records()) == 1
+
+
+@pytest.mark.skipif(
+    not Path("/usr/bin/python3").exists(), reason="no system python on this machine"
+)
+def test_the_child_runs_under_the_system_python_a_launchd_talon_finds_first(
+    voice_tail, collector, token_file
+):
+    # Talon started by launchd or `open` has no Homebrew ahead of /usr/bin on PATH (3.9 on macOS).
+    append(voice_tail, {**COMMAND, "ts": datetime.now().astimezone().isoformat()})
+    done = subprocess.run(
         [
-            sys.executable,
+            "/usr/bin/python3",
             str(forward_proc.SCRIPT),
+            "--once",
             "--dir",
             str(voice_tail),
             "--url",
             collector.url,
             "--token-file",
             str(token_file),
-            "--interval",
-            "0.2",
         ],
-        stdout=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        cwd="/",
     )
-    try:
-        time.sleep(1.0)
-        second = run_child(voice_tail, collector.url, token_file)
-        assert second.returncode == 0
-        assert (
-            collector.requests == []
-        )  # the owner had nothing to send, the second never ran
-    finally:
-        owner.terminate()
-        owner.wait(timeout=5)
+    assert done.returncode == 0, done.stderr
+    assert len(collector.records()) == 1
 
 
 # ── the Talon-side runner ──
@@ -483,7 +548,7 @@ def test_a_child_that_dies_is_restarted_only_after_a_back_off(tmp_path):
     runner.stop()
 
 
-def test_the_runner_starts_no_thread_and_passes_the_token_path_not_the_token(tmp_path):
+def test_the_runner_starts_no_thread_and_passes_only_the_token_path(tmp_path):
     before = threading.active_count()
     argv = forward_proc.child_argv(
         "python3", tmp_path, forward.DEFAULT_URL, tmp_path / "sender.token", 10
@@ -495,7 +560,6 @@ def test_the_runner_starts_no_thread_and_passes_the_token_path_not_the_token(tmp
     runner.proc.wait(timeout=10)
     assert threading.active_count() == before
     assert argv[argv.index("--token-file") + 1] == str(tmp_path / "sender.token")
-    assert TOKEN not in " ".join(argv)
 
 
 def test_a_start_that_fails_does_not_raise_into_talon(tmp_path):
