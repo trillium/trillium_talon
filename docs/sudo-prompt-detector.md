@@ -16,7 +16,7 @@ Every second (a 1s cron tick, nothing blocks):
   copied from macOS 26.3). An unrecognized SecurityAgent window is still
   reported as "Security prompt" with its first line.
 - **authd's log**, for admin and Touch ID prompts. A child `log show` process
-  (non-blocking, like `quota_panel`) reads the last 5 minutes of authd lines
+  (non-blocking) reads the last 5 minutes of authd lines
   and names the program path, its process ID and the right asked for
   (`authd_log.py`).
 - **Terminal sudo.** A sudo process with no child for a second is waiting at
