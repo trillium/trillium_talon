@@ -7,6 +7,7 @@
 # Switch + Enter:    "edgar bravely"
 # Dictate + Enter:   "edgar hello world bravely" (see dictation_ender list)
 # List all:          "recall list"
+# Firstmate tabs:    "recall list two" (herdr tabs with a mate mark, by machine)
 # Detach window:     "recall detach edgar"
 # Forget one:        "recall forget edgar"
 # Forget all:        "recall forget all"
@@ -38,6 +39,8 @@
     user.forget_window(saved_window_names)
 
 ^(recall list | list recalls)$: user.list_saved_windows()
+
+^(recall list two | recall list 2 | list recalls two)$: user.recall_list_two()
 
 ^recall forget all$: user.forget_all_windows()
 

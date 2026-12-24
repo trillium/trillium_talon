@@ -1,13 +1,13 @@
 # Live sync after a merge
 
-A change merged to `main` is live only once every Mac that runs Talon has loaded it. After each merge, run this on
-every Mac whose `~/.talon/user/trillium_talon` is a checkout of this repository:
+A change merged to `main` is live only once every computer that runs Talon has loaded it. After each merge, run this
+on every computer whose `~/.talon/user/trillium_talon` is a checkout of this repository:
 
 ```bash
 python3 ~/.talon/user/trillium_talon/.scripts/talon_live_sync.py
 ```
 
-From another computer, run it over SSH: `ssh <mac> python3 ~/.talon/user/trillium_talon/.scripts/talon_live_sync.py`.
+From another computer, run it over SSH: `ssh <host> python3 ~/.talon/user/trillium_talon/.scripts/talon_live_sync.py`.
 Read `result` in its output there: some login shells end an SSH session with status 0 whatever the script returned.
 
 ## What it does
@@ -47,6 +47,11 @@ before the message and writes `WARN` where the public release writes `WARNING`:
 | Talon's warning count | `WARN init: [!] 81 warning(s) during startup`     | `WARNING [!] 189 warning(s) during startup` |
 | Talon's error count   | `ERROR init: [!] 7 error(s) during startup`       | `ERROR [!] 22 error(s) during startup`      |
 
+On Linux it moves the checkout but never restarts or starts Talon. The repo's `restart_talon` action expects Talon in
+`~/talon`, which is not where every Linux computer keeps it. A running Talon reloads the changed files on its own.
+`result` says whether Talon was running. `--start` is refused there; start Talon from the desktop session
+(`docs/linux.md`).
+
 It prints one JSON summary. `result` is `live` when the boot logged its launch line, no module that imported on the
 previous boot fails now, and no error after the boot came from drawing code. `boot.errors` and
 `boot.previous_boot_errors` give Talon's own count of startup errors for comparison, and `boot.warnings` its count of
@@ -75,10 +80,10 @@ version if you want to keep it.
 
 ## Options
 
-| Option          | Effect                                                                  |
-| --------------- | ----------------------------------------------------------------------- |
-| `--dry-run`     | Fetch and print the plan; push, move and restart nothing                |
-| `--start`       | Restart Talon even when nothing moved, starting it if it is not running |
-| `--accept PATH` | Take main's version of a path checked by hand (repeatable)              |
-| `--settle S`    | Seconds to watch the log after the boot (default 20)                    |
-| `--repo PATH`   | Another checkout                                                        |
+| Option          | Effect                                                                               |
+| --------------- | ------------------------------------------------------------------------------------ |
+| `--dry-run`     | Fetch and print the plan; push, move and restart nothing                             |
+| `--start`       | Restart Talon even when nothing moved, starting it if it is not running (macOS only) |
+| `--accept PATH` | Take main's version of a path checked by hand (repeatable)                           |
+| `--settle S`    | Seconds to watch the log after the boot (default 20)                                 |
+| `--repo PATH`   | Another checkout                                                                     |

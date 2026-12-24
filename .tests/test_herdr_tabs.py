@@ -508,3 +508,21 @@ def test_failed_feed_leg_counts_misses_then_drops_host(tmp_path, monkeypatch):
     assert ht.get_tabs("mini0", allow_fetch=False) != []
     ht.refresh_all(["mini0"])
     assert ht.get_tabs("mini0", allow_fetch=False) == []
+
+
+def test_a_machine_enabled_after_import_joins_hosts_in_place(monkeypatch):
+    """Readers keep a reference to HOSTS, so refresh_hosts changes that same list."""
+    hosts = ["mini0"]
+    monkeypatch.setattr(ht, "HOSTS", hosts)
+    listing = "m1\tmini0\tmini0\ts\tenabled\nm2\tmini1\tmini1\ts\tenabled\nm3\told\told\ts\tdisabled\n"
+    monkeypatch.setattr(
+        ht.subprocess,
+        "run",
+        lambda argv, **kw: subprocess.CompletedProcess(
+            argv, 0, stdout=listing, stderr=""
+        ),
+    )
+
+    ht.refresh_hosts()
+
+    assert ht.HOSTS is hosts and hosts == ["mini0", "mini1"]

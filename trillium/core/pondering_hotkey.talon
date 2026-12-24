@@ -5,6 +5,7 @@
 # SuperWhisper hotkey (caps-space remapped to ctrl-alt-cmd-shift-space) falls
 # through to SuperWhisper on its own. Talon only syncs pondering state; it does
 # NOT relay a key here (that would double-toggle SuperWhisper).
+os: mac
 -
 
 key(ctrl-alt-cmd-shift-space:passive): user.pondering_hotkey()

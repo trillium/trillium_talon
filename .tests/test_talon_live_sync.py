@@ -123,6 +123,8 @@ def world(tmp_path, monkeypatch):
     home.mkdir()
     monkeypatch.setattr(sync, "TALON_HOME", home)
     monkeypatch.setattr(sync, "talon_running", lambda: False)
+    # The macOS path unless a test says otherwise, whatever system runs the tests.
+    monkeypatch.setattr(sync, "LINUX", False)
     return {"origin": origin, "upstream": upstream, "live": live, "home": home}
 
 
@@ -255,6 +257,24 @@ def test_a_path_checked_by_hand_can_be_accepted(world, capsys):
     assert len(rescue_branches(world)) == 1
 
 
+def test_an_edited_file_main_deleted_can_be_accepted(world, capsys):
+    """Bug fixed: git rm refused a file edited here, so the sync stopped after taking main's other files."""
+    live = world["live"]
+    edited = KEYS_PY + "\n\ndef only_here():\n    return 1\n"
+    write(live, "core/keys/keys.py", edited)
+    run(world["upstream"], "rm", "-q", "core/keys/keys.py")
+    land_on_main(world, "main drops keys.py", {CSV_PATH: CSV_MAIN})
+
+    code, summary = sync_live(world, capsys, "--accept", "core/keys/keys.py")
+
+    assert code == 0, summary
+    assert run(live, "rev-parse", "HEAD") == run(world["origin"], "rev-parse", "main")
+    assert not (live / "core/keys/keys.py").exists()
+    assert run(live, "status", "--porcelain", "--untracked-files=all") == ""
+    [rescue] = rescue_branches(world)
+    assert show(world, rescue, "core/keys/keys.py") == edited.encode()
+
+
 def test_a_checkout_whose_only_change_is_an_untracked_file_main_lacks_moves_with_no_rescue(
     world, capsys
 ):
@@ -379,6 +399,70 @@ def test_a_file_main_stops_tracking_and_ignores_stays_on_disk(world, capsys):
     assert run(live, "status", "--porcelain", "--untracked-files=all") == ""
     assert run(live, "ls-files", "trillium/plugin/parrot") == ""
     assert rescue_branches(world) == []
+
+
+def test_on_linux_a_running_talon_is_left_alone_after_the_move(
+    world, capsys, monkeypatch
+):
+    """Linux: restart_talon expects Talon in ~/talon, so the sync moves the checkout and leaves Talon be."""
+    monkeypatch.setattr(sync, "LINUX", True)
+    monkeypatch.setattr(sync, "talon_running", lambda: True)
+    monkeypatch.setattr(
+        sync, "restart", lambda start: pytest.fail("the sync restarted Talon on Linux")
+    )
+    land_on_main(world, "main moves on", {CSV_PATH: CSV_MAIN})
+
+    code, summary = sync_live(world, capsys)
+
+    assert code == 0, summary
+    assert run(world["live"], "rev-parse", "HEAD") == run(
+        world["origin"], "rev-parse", "main"
+    )
+    assert summary["result"].startswith("moved; Talon is running")
+    assert "boot" not in summary
+
+
+def test_on_linux_a_stopped_talon_stays_stopped(world, capsys, monkeypatch):
+    monkeypatch.setattr(sync, "LINUX", True)
+    monkeypatch.setattr(
+        sync, "restart", lambda start: pytest.fail("the sync started Talon on Linux")
+    )
+    land_on_main(world, "main moves on", {CSV_PATH: CSV_MAIN})
+
+    code, summary = sync_live(world, capsys)
+
+    assert code == 0, summary
+    assert summary["result"] == (
+        "moved; Talon is not running here and starts on Linux only by hand"
+    )
+
+
+def test_on_linux_start_is_refused_before_anything_moves(world, capsys, monkeypatch):
+    monkeypatch.setattr(sync, "LINUX", True)
+    land_on_main(world, "main moves on", {CSV_PATH: CSV_MAIN})
+    head = run(world["live"], "rev-parse", "HEAD")
+
+    with pytest.raises(SystemExit) as stopped:
+        sync.main(["--repo", str(world["live"]), "--start"])
+
+    assert stopped.value.code == 2
+    assert "cannot start Talon on Linux" in capsys.readouterr().err
+    assert run(world["live"], "rev-parse", "HEAD") == head
+
+
+@pytest.mark.parametrize(("linux", "name"), [(True, "talon"), (False, "Talon")])
+def test_talon_is_found_by_each_systems_process_name(monkeypatch, linux, name):
+    asked = []
+
+    def pgrep(argv, **kwargs):
+        asked.append(argv)
+        return subprocess.CompletedProcess(argv, 0)
+
+    monkeypatch.setattr(sync, "LINUX", linux)
+    monkeypatch.setattr(sync.subprocess, "run", pgrep)
+
+    assert sync.talon_running()
+    assert asked == [["pgrep", "-x", name]]
 
 
 BEFORE = FIXTURES / "talon_2026-12-11_boot_before_update.log"
