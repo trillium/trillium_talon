@@ -27,10 +27,15 @@ a direct `wezterm cli set-window-title`) can ever make a win.title
 predicate matching composer's pane stick — confirmed live via
 ~/.talon/talon.log's focus_change tracking across a forced focus-change
 event.
+
+composer.py removes that file only on a clean quit; herdr closing the pane or
+restarting kills it first and leaves the file. The poll therefore runs herdr
+only while the composer process that wrote the file is alive.
 """
 
 import base64
 import json
+import os
 import shlex
 import subprocess
 import time
@@ -175,28 +180,77 @@ def _pane_current():
 
 _focus_poll_job = None
 _focus_tag_active = False
+_looked_up_sentinel = None
+_composer_pid = None
 
 
 def _read_focused_pane_sentinel():
+    """(pane id, mtime) of the file composer.py wrote, or None without one. The
+    mtime tells a newly opened composer from a leftover naming the same pane."""
     try:
         with open(FOCUSED_PANE_PATH) as f:
-            return f.read().strip()
+            pane_id = f.read().strip()
+            return (pane_id, os.fstat(f.fileno()).st_mtime_ns) if pane_id else None
     except OSError:
-        return ""
+        return None
+
+
+def _find_composer_pid(pane_id):
+    """Pid of the composer that is this pane's own process, or None.
+
+    The pane existing is not enough: a restarted herdr brings the overlay's pane
+    back under the same id with a plain shell in it."""
+    answer = subprocess.run(
+        [_HERDR, "pane", "process-info", "--pane", pane_id],
+        capture_output=True,
+        text=True,
+        timeout=2,
+    )
+    if answer.returncode != 0:
+        return None
+    info = json.loads(answer.stdout)["result"]["process_info"]
+    for process in info.get("foreground_processes", []):
+        cmdline = process.get("cmdline") or ""
+        if process["pid"] == info.get("shell_pid") and "composer.py" in cmdline:
+            return process["pid"]
+    return None
+
+
+def _composer_is_running(sentinel):
+    """Whether the composer that wrote `sentinel` is alive. Asks herdr once per
+    written file; after that a signal-0 check answers without starting a process."""
+    global _looked_up_sentinel, _composer_pid
+    if sentinel != _looked_up_sentinel:
+        _looked_up_sentinel, _composer_pid = sentinel, None
+        try:
+            _composer_pid = _find_composer_pid(sentinel[0])
+        except subprocess.TimeoutExpired:
+            # A busy Mac, not a closed composer: the next tick asks again.
+            _looked_up_sentinel = None
+    if _composer_pid is None:
+        return False
+    try:
+        os.kill(_composer_pid, 0)
+    except OSError:
+        _composer_pid = None
+        return False
+    return True
 
 
 def _poll_composer_focus():
     """Toggle FOCUS_TAG on/off based on whether the pane composer.py wrote
-    to FOCUSED_PANE_PATH (its own pane id, present only while its overlay is
-    open) is the pane herdr currently reports as focused. Runs on a cron
+    to FOCUSED_PANE_PATH (its own pane id) is the pane herdr currently reports
+    as focused, while that composer is running. Runs on a cron
     tick rather than a focus-change callback because composer.py's overlay
     pane is a herdr-internal concept, not a real OS window Talon's own
     focus-change events would ever fire for."""
     global _focus_tag_active
-    sentinel_pane_id = _read_focused_pane_sentinel()
-    should_be_active = bool(
-        sentinel_pane_id
-    ) and sentinel_pane_id == _pane_current().get("pane_id")
+    sentinel = _read_focused_pane_sentinel()
+    should_be_active = (
+        sentinel is not None
+        and _composer_is_running(sentinel)
+        and sentinel[0] == _pane_current().get("pane_id")
+    )
     if should_be_active != _focus_tag_active:
         _focus_tag_active = should_be_active
         _focus_ctx.tags = [FOCUS_TAG] if should_be_active else []
