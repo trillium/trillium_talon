@@ -131,7 +131,6 @@ Talon is a voice-coding framework with a custom Python runtime. Key concepts:
 - A merge is live only after `.scripts/talon_live_sync.py` has run on every Mac that runs Talon: it pushes local work to a `rescue/` branch, moves the checkout to main only when main carries that work, restarts Talon and compares the boot with the previous one. See `docs/live-sync.md`.
 - Talon starts no herdr, security or curl process on a timer: the `com.trillium.talon-poll` launchd agent (outside `~/.talon`) writes herdr tab lists and Twitch status to `~/.cache/talon-poll/`, and live sync installs it. See `docs/poll-agent.md`.
 
-
 ## Maintaining this file
 
 Keep this file for knowledge useful to almost every future agent session in this project.
