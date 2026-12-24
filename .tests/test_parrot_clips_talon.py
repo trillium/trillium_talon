@@ -1,6 +1,7 @@
 """parrot_clips_talon must not read settings at import and must survive them raising."""
 
 import importlib.util
+import json
 import sys
 import types
 from pathlib import Path
@@ -99,7 +100,7 @@ def test_register_failure_never_raises(pct, monkeypatch):
 
 
 @pytest.fixture
-def practicing(pct, talon_actions, monkeypatch, tmp_path):
+def practicing(pct, talon_actions, talon_settings, monkeypatch, tmp_path):
     """The actions on a configured service, with their notices and Talon's timers on a hand-run clock."""
     import talon
 
@@ -123,8 +124,11 @@ def practicing(pct, talon_actions, monkeypatch, tmp_path):
     monkeypatch.setattr(talon.cron, "after", after)
     monkeypatch.setattr(talon.cron, "cancel", lambda job: jobs.pop(job, None))
     monkeypatch.setattr(pct.ctx, "tags", [], raising=False)
-    pct._configured[0] = True
-    pct.service.configure(enabled=True, root=str(tmp_path / "pc"), teach_seconds=60.0)
+    # "parrot clips on" and "off" configure the service again from settings. With no folder
+    # set there it moves to ~/.talon/parrot_clips, and a discard still queued lands in the
+    # real outbox, which a Mac running Talon with a trainer set sends to that trainer.
+    talon_settings.set("user.parrot_clips_dir", str(tmp_path / "pc"))
+    pct.apply_settings()
     pct.said, pct.pass_time = said, pass_time
     return pct
 
@@ -207,6 +211,22 @@ def test_every_end_of_a_batch_gives_the_sounds_back(practicing, end):
     end(practicing)
     assert practicing.ctx.tags == []
     practicing.Actions.parrot_clips_on()
+
+
+def test_clips_off_and_on_keep_the_test_clip_folder(practicing, tmp_path):
+    """Intent: running these tests writes nothing under the home folder. "parrot clips on"
+    configures the service again from settings, so its records must stay in the test's folder."""
+    practicing.Actions.parrot_clips_off()
+    practicing.Actions.parrot_clips_on()
+    practicing.Actions.parrot_practice("kitty_cmere_tongue_click")
+    practicing.Actions.parrot_practice_discard()
+    practicing.service.queue.join()
+    records = [
+        json.loads(p.read_text()) for p in (tmp_path / "pc" / "_outbox").glob("*.json")
+    ]
+    assert [(r["kind"], r["intended"]) for r in records] == [
+        ("discard", "kitty_cmere_tongue_click")
+    ]
 
 
 def test_discard_says_why_it_did_not_go_through(practicing, monkeypatch):
