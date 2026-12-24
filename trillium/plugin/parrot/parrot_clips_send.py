@@ -75,6 +75,9 @@ def http_get_health(url: str, token: str, timeout: float = 15.0) -> tuple:
     return status, data if isinstance(data, dict) else {}
 
 
+DEFAULT_TOKEN_FILE = "~/.config/parrot-trainer/token"
+
+
 def read_token(token_file: str) -> str:
     """The bearer token, or "" when none is kept. Never logged."""
     if not token_file:

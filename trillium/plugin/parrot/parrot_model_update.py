@@ -3,6 +3,7 @@
 Contract with the trainer (parrot-trainer):
     GET <url>/models/installed -> {"id": "<12 hex>", "sha256": "<64 hex, of model.pkl>", "labels": [...]}
     GET <url>/models/<id>/model.pkl -> the file's bytes
+Both carry "Authorization: Bearer <token>" when a token is given: a trainer started with --token answers 401 without it.
 
 Files in the parrot folder:
     model.pkl           the model Talon loads
@@ -118,9 +119,11 @@ class Updater:
         talon_roots=(),
         clock=time.time,
         timeout=10.0,
+        token="",
     ):
         self.home = Path(home)
         self.url = url.rstrip("/")
+        self.token = token
         self.patterns_path = (
             Path(patterns_path) if patterns_path else self.home / "patterns.json"
         )
@@ -146,7 +149,10 @@ class Updater:
 
     def _open(self, path: str):
         try:
-            return urllib.request.urlopen(f"{self.url}{path}", timeout=self.timeout)
+            req = urllib.request.Request(f"{self.url}{path}")
+            if self.token:
+                req.add_header("Authorization", f"Bearer {self.token}")
+            return urllib.request.urlopen(req, timeout=self.timeout)
         except urllib.error.HTTPError as exc:
             raise Unreachable(f"{path}: HTTP {exc.code}") from exc
         except (urllib.error.URLError, OSError, ValueError) as exc:
