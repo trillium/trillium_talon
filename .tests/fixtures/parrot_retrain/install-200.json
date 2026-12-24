@@ -1,0 +1,20 @@
+{
+    "run": "20261223-214536",
+    "candidate": "fresh",
+    "id": "468e6d85f1fb",
+    "sha256": "468e6d85f1fb121ff5ff372386df40dbb6015a44b6d4813992b885a862a8d6a7",
+    "labels": [
+        "silence",
+        "lip_pop",
+        "clapping_in_front_of_myself",
+        "piggy_oink_sound",
+        "background_noise_regular",
+        "background_noise_talking",
+        "kitty_cmere_tongue_click",
+        "alviolar_tongue_click",
+        "hiss_sound",
+        "background_noise_rowing",
+        "shh_sound"
+    ],
+    "new_sounds": []
+}

@@ -73,6 +73,17 @@ class Rect:
         return f"Rect(x={self.x}, y={self.y}, width={self.width}, height={self.height})"
 
 
+class RoundRect:
+    """A rectangle with rounded corners, as talon.skia.RoundRect.from_rect builds it."""
+
+    def __init__(self, rect, x, y):
+        self.rect, self.x, self.y = rect, x, y
+
+    @classmethod
+    def from_rect(cls, rect, x, y):
+        return cls(rect, x, y)
+
+
 class Path:
     """Mock Skia Path for complex shapes."""
 

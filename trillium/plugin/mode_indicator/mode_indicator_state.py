@@ -52,6 +52,7 @@ _state = {
     "obs_streaming": False,
     "obs_recording": False,
     "obs_scene": "",
+    "parrot_due": "",
 }
 
 
@@ -370,6 +371,10 @@ class Actions:
     def mode_indicator_clear_color():
         """Clear the bar color override and return to normal mode-based coloring"""
         update(bar_color_override=None)
+
+    def mode_indicator_set_parrot_due(text: str):
+        """Set the parrot cell's words on the bar, such as "kitty due"; empty removes the cell"""
+        update(parrot_due=text)
 
     def mode_indicator_set_pondering(seconds: int):
         """Set the pondering timer display in the circle"""

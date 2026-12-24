@@ -89,6 +89,30 @@ fired: []}`. Both are POSTed to `/inbox` as `{sidecar}` with no `window_wav`, an
 answers `"sidecar_only": true`. Until then they wait in `_outbox/`, which the clip count and size caps do not touch; a
 record older than `parrot_clips_max_age_days` is dropped. A trainer without the answer is asked again after 10 minutes.
 
+## When to retrain: the due cell, `parrot status`, `parrot model install`
+
+Code: `trillium/plugin/parrot/parrot_retrain.py` (no Talon imports), `parrot_retrain_fetch.py` (the request, run as a
+child process), `parrot_retrain_talon.py`, `parrot_retrain_panel.py`, `parrot_retrain.talon`. Tests:
+`.tests/test_parrot_retrain.py`.
+
+The trainer decides when a sound is due (parrot-trainer's `GET /retrain/status`); this side only shows it. The address and
+token file are the clip keeper's `user.parrot_clips_trainer_url` and `user.parrot_clips_trainer_token_file`. With no
+address nothing is asked and nothing is shown; the token is sent only when its file exists.
+
+- **The mode bar cell.** Asked every 5 minutes. Empty when nothing is due, or the trainer does not answer usably. `kitty
+  due` names the due sound (`+1` and so on when more are due: those asking for practice come first). `model ready` means a
+  comparison passed and waits for `parrot model install`. The cell sits left of the system graph, or just right of the bar
+  when the graph is too wide to leave room.
+- **`parrot status`** reads the trainer and shows one line per sound: labeled new clips out of 20, attempts in 7 days,
+  strong near-miss share, retries and why it is due. `parrot status close`, escape or a click outside closes it.
+- **`parrot model install`** posts to the trainer's `POST /models/install`. The trainer runs its checks; a refusal is
+  shown in its words. After an install the model updater (`parrot_model_update.py`, following
+  `user.parrot_model_trainer_url`) fetches the model at once and still runs this Mac's own label check.
+  `parrot model back` returns to the old one.
+
+Talon never waits on the trainer: each request is one `python3` child that a 1 s cron tick polls, cut off after 15 s for
+the status and 120 s for an install.
+
 ## Not degrading Talon
 
 The audio callback only copies into the preallocated ring and runs a tiny state machine (`feed`, `tick`, `frame`):
