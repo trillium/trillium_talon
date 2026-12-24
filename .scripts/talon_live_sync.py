@@ -252,6 +252,40 @@ def read_log(log, start=0, end=None):
     return data.decode("utf-8", "replace")
 
 
+def sync_poll_agent(repo):
+    """Install or refresh the talon-poll launchd agent from the checkout when
+    its installed copy is missing or differs (docs/poll-agent.md). Runs before
+    the restart so Talon boots with its feed already being written. Returns
+    "current", "installed", "skipped" (not macOS) or "failed: ...", and never
+    raises: a broken agent must not block moving Talon to main."""
+    if sys.platform != "darwin":
+        return "skipped"
+    repo = Path(repo)
+    dest = Path.home() / ".local" / "share" / "talon-poll-agent"
+    plist = Path.home() / "Library" / "LaunchAgents" / "com.trillium.talon-poll.plist"
+    pairs = [
+        (repo / ".scripts" / "talon_poll_agent.py", dest / "talon_poll_agent.py"),
+        (repo / "trillium" / "plugin" / "twitch" / "twitch_auth.py", dest / "twitch_auth.py"),
+    ]
+    try:
+        if not (repo / ".scripts" / "install_poll_agent.sh").exists():
+            return "skipped"
+        same = plist.exists() and all(
+            b.exists() and a.read_bytes() == b.read_bytes() for a, b in pairs
+        )
+        if same:
+            return "current"
+        subprocess.run(
+            [str(repo / ".scripts" / "install_poll_agent.sh"), "install"],
+            check=True,
+            capture_output=True,
+            timeout=60,
+        )
+        return "installed"
+    except Exception as exc:
+        return f"failed: {exc}"
+
+
 def talon_running():
     return subprocess.run(["pgrep", "-x", "Talon"], capture_output=True).returncode == 0
 
@@ -362,6 +396,7 @@ def main(argv=None):
             print(json.dumps(summary, indent=2))
             return 1
         summary["now_at"] = p["head"] if p["current"] else move(repo, p)
+        summary["poll_agent"] = sync_poll_agent(repo)
         log = TALON_HOME / "talon.log"
         offset = log.stat().st_size if log.exists() else 0
         if (not p["current"] or args.start) and restart(args.start):

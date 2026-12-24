@@ -1,7 +1,7 @@
 """Talon glue for herdr_tabs: the `herdr_tab_names` dynamic list + focus action.
 
-The list is rebuilt from `herdr tab list` on local + herdr_tabs.HOSTS by a cron job. The cron job only starts those
-calls on herdr_tabs' worker pool and never waits on them; the voice action resolves from the cache. Saved recall window
+The list is rebuilt by a cron job from the talon-poll agent's feed of `herdr tab list` on local + herdr_tabs.HOSTS
+(docs/poll-agent.md). With no fresh feed the cron job only starts those calls on herdr_tabs' worker pool and never waits on them; the voice action resolves from the cache. Saved recall window
 names/aliases WIN on a clash, so today's recall behaviour is unchanged.
 """
 

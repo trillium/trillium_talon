@@ -54,7 +54,8 @@ class Run:
 
 
 @pytest.fixture(autouse=True)
-def cache(monkeypatch):
+def cache(monkeypatch, tmp_path):
+    monkeypatch.setattr(ht, "FEED_PATH", str(tmp_path / "absent.json"))
     ht._cache.clear()
     ht._misses.clear()
     run = Run({None: LOCAL, "mini0": MINI0})
