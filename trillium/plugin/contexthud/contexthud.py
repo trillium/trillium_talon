@@ -20,6 +20,7 @@ visual render can only be confirmed by Trillium triggering it ("what can I say")
 """
 
 import json
+import os
 import subprocess
 
 from talon import Module, ui
@@ -36,8 +37,8 @@ from trillium.utils.overlay_kit import (
 
 mod = Module()
 
-_BUN = "/Users/trilliumsmith/.bun/bin/bun"
-_GEN = "/Users/trilliumsmith/code/voice-cockpit/voice-commands.ts"
+_BUN = os.path.expanduser("~/.bun/bin/bun")
+_GEN = os.path.expanduser("~/code/voice-cockpit/voice-commands.ts")
 
 # ── Color palette (overlay_kit default — matches memory_overlay) ──
 DIM_BG = "000000cc"

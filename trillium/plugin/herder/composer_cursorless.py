@@ -55,7 +55,9 @@ FOCUS_POLL_INTERVAL = "300ms"
 # it via HERDR_PLUGIN_STATE_DIR, which is only set in the pane subprocess's
 # environment - this file runs inside Talon's process instead, so the path
 # is fixed here the same way _LOG_PATH already is below).
-FOCUSED_PANE_PATH = "/Users/trilliumsmith/.local/state/herdr/plugins/trillium.hello-panel/focused_pane_id"
+FOCUSED_PANE_PATH = os.path.expanduser(
+    "~/.local/state/herdr/plugins/trillium.hello-panel/focused_pane_id"
+)
 
 _HERDR = "/opt/homebrew/bin/herdr"
 _ENV = 'PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH" '
@@ -69,8 +71,8 @@ _ENV = 'PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH" '
 # did it build? A silent live failure with nothing in this log means
 # dispatch never reached this file - a Talon-grammar/context question, not a
 # bug in this bridge or in composer.py.
-_LOG_PATH = (
-    "/Users/trilliumsmith/.local/state/herdr/plugins/trillium.hello-panel/composer.log"
+_LOG_PATH = os.path.expanduser(
+    "~/.local/state/herdr/plugins/trillium.hello-panel/composer.log"
 )
 
 

@@ -5,7 +5,7 @@ import os
 import subprocess
 from pathlib import Path
 
-ASK_CMD = "/Users/trilliumsmith/bashrc_dir/commandline-ai-ask/bin/ask-user.sh"
+ASK_CMD = str(Path.home() / "bashrc_dir/commandline-ai-ask/bin/ask-user.sh")
 OPS_DB = str(Path.home() / ".openclaw" / ".ops" / "beads.db")
 CLAUDE_BIN = "/opt/homebrew/bin/claude"
 LOG_DIR = Path.home() / ".talon" / "ticket_logs"
@@ -58,7 +58,7 @@ def _build_env() -> dict:
     """Build environment for the background Claude process."""
     env = os.environ.copy()
     extra_paths = [
-        "/Users/trilliumsmith/bin",
+        str(Path.home() / "bin"),
         "/opt/homebrew/bin",
         "/usr/local/bin",
         "/usr/bin",
