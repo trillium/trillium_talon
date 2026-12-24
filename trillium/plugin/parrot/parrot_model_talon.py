@@ -311,6 +311,25 @@ class Actions:
         print(text)
         app.notify("Parrot model", text)
 
+    def parrot_model_follow(model_id: str, sha256: str) -> str:
+        """Ask the trainer now instead of at the next poll, and say what this Mac will do with the model it installed"""
+        global _since_poll
+        updater = _updater()
+        if updater is None:
+            return "Talon follows no trainer here, so it keeps its model"
+        inst = upd.Installed(model_id, sha256)
+        if updater.declined(inst):
+            return "you went back from that model, so Talon keeps the current one"
+        if (model_id, _patterns_stamp()) in _refused:
+            return "it did not fit this Mac's patterns before, so Talon keeps the current one"
+        if (
+            updater.model_path.is_file()
+            and upd.file_sha256(updater.model_path) == sha256
+        ):
+            return "Talon already has it"
+        _since_poll = float("inf")
+        return "Talon is fetching it now"
+
     def parrot_model_back():
         """Restore the previous parrot model and stop following the installed one until the trainer installs another"""
         updater = _any_updater()

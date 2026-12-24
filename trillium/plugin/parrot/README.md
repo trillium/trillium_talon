@@ -16,3 +16,6 @@ not tracked either and stay on disk where they are; git history still has them. 
 
 Voice: `parrot model` says which model is loaded and since when. `parrot model back` restores `model.previous.pkl`
 and stays on it until the trainer installs a different model.
+
+When to retrain: the mode bar's due cell, `parrot status` and `parrot model install` are described in
+`docs/parrot-clips.md`.

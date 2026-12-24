@@ -45,7 +45,11 @@ _state = {
     "stream_game": "",
     "stream_title": "",
     "stream_uptime": "",
+    "parrot_due": "",
 }
+
+PARROT_DUE_COLOR = "f5c518ff"
+PARROT_READY_COLOR = "44cc66ff"
 
 
 mod.setting(
@@ -433,6 +437,15 @@ def _draw_indicator(c: SkiaCanvas, rect: Rect):
         mem_pressure=_state.get("mem_pressure", 0),
     )
 
+    if _state.get("parrot_due"):
+        _draw_parrot_cell(
+            c,
+            _state["parrot_due"],
+            top=rect.top,
+            bar_height=bar_height,
+            bar_right=bar_right,
+        )
+
     # --- Draw circle SECOND (on top of bar) ---
     circle_color = get_mode_color()
     circle_gradient = get_gradient_color(circle_color)
@@ -494,6 +507,28 @@ def _draw_indicator(c: SkiaCanvas, rect: Rect):
             circle_x - text_rect.center.x,
             circle_y - text_rect.center.y,
         )
+
+
+def _draw_parrot_cell(
+    c: SkiaCanvas,
+    text: str,
+    top: float,
+    bar_height: float,
+    bar_right: float,
+):
+    """A pill just right of the bar: inside it, a MacBook's camera cutout covers the room between circle and graph."""
+    _compat_clear(c.paint, "shader")
+    _compat_clear(c.paint, "imagefilter")
+    c.paint.style = c.paint.Style.FILL
+    c.paint.textsize = 10
+    text_w = c.paint.measure_text(text)[1].width
+    w, h = text_w + 12, 16
+    x = bar_right + 4
+    y = top + (bar_height - h) / 2
+    c.paint.color = PARROT_READY_COLOR if text == "model ready" else PARROT_DUE_COLOR
+    c.draw_rrect(skia.RoundRect.from_rect(Rect(x, y, w, h), x=h / 2, y=h / 2))
+    c.paint.color = "000000ff"
+    c.draw_text(text, x + 6, y + 12)
 
 
 def show_indicator():
