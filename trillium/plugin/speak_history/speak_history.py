@@ -174,7 +174,6 @@ def _refresh():
         caller_filter=_caller_filter,
         playing_history_id=_playing_history_id,
         playing_clause_idx=_playing_clause_idx,
-        selected_shape=_selected_shape,
         selected_shape_idx=_selected_shape_idx,
     )
 
@@ -192,6 +191,34 @@ def _stop_polling():
         _poll_job = None
 
 
+def _reset():
+    """Return to the closed state: no polling, no tag, nothing selected."""
+    global \
+        _page, \
+        _caller_filter, \
+        _entries, \
+        _total_count, \
+        _selected_shape, \
+        _selected_shape_idx, \
+        _last_refresh_key
+    _page = 0
+    _caller_filter = ""
+    _entries = []
+    _total_count = 0
+    _selected_shape = None
+    _selected_shape_idx = None
+    # Without this, reopening an unchanged history matches the old key, so _refresh
+    # returns before it refills _entries and every command finds an empty page.
+    _last_refresh_key = ()
+    _stop_polling()
+    history_ctx.tags = []
+
+
+# A click outside the panel, or the shared escape handler, hides the overlay without
+# going through speak_history_stop.
+overlay.set_on_hide(_reset)
+
+
 @mod.action_class
 class Actions:
     def speak_history_show(caller: str = ""):
@@ -206,21 +233,7 @@ class Actions:
 
     def speak_history_stop():
         """Close the speak history overlay"""
-        global \
-            _page, \
-            _caller_filter, \
-            _entries, \
-            _total_count, \
-            _selected_shape, \
-            _selected_shape_idx
-        _page = 0
-        _caller_filter = ""
-        _entries = []
-        _total_count = 0
-        _selected_shape = None
-        _selected_shape_idx = None
-        _stop_polling()
-        history_ctx.tags = []
+        _reset()
         overlay.hide()
 
     def speak_history_next():
