@@ -133,11 +133,13 @@ def count_bindings(executor) -> None:
     # A reload wraps Talon's own method again, not the previous wrap.
     run = getattr(executor.run_hotkey, "_uncounted", executor.run_hotkey)
 
-    def counted(hotkey):
+    # Takes whatever Talon passes: a new argument must not stop every key binding.
+    def counted(*args, **kwargs):
         try:
-            recorder.button(hotkey.trigger)
-        finally:
-            run(hotkey)
+            recorder.button(args[0].trigger)
+        except Exception as ex:
+            print(f"[voice_activity] could not count a key press: {type(ex).__name__}")
+        return run(*args, **kwargs)
 
     counted._uncounted = run
     executor.run_hotkey = counted

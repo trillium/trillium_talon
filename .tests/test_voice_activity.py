@@ -161,6 +161,27 @@ if hasattr(talon, "test_mode"):
         assert len(lines(voice_tail)) == 1
         assert len(binding.ran) == 1
 
+    def test_binding_runs_when_talon_passes_an_argument_it_does_not_today(voice_tail):
+        """The approved plan: one fault must not stop every key binding."""
+
+        class LaterExecutor:
+            def run_hotkey(self, hotkey, extra):
+                return (hotkey.trigger, extra)
+
+        executor = LaterExecutor()
+        voice_activity.count_bindings(executor)
+        press = SimpleNamespace(trigger="f19")
+        assert executor.run_hotkey(press, "new") == ("f19", "new")
+        assert [line["key"] for line in lines(voice_tail)] == ["f19"]
+
+    def test_binding_runs_when_its_trigger_cannot_be_read(voice_tail):
+        """The approved plan: one fault must not stop every key binding."""
+        global_executor.ran.clear()
+        unreadable = SimpleNamespace()
+        global_executor.run_hotkey(unreadable)
+        assert global_executor.ran == [unreadable]
+        assert lines(voice_tail) == []
+
     def test_tail_is_never_inside_talons_folder(tmp_path):
         inside = tmp_path / ".talon" / "recordings"
         assert tail.resolve_dir(str(inside), tmp_path / ".talon") == tail.DEFAULT_DIR
