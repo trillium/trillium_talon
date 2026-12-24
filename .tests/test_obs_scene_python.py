@@ -1,21 +1,22 @@
-"""plugin/obs/obs_scene_state.py: which Python it asks OBS with.
+"""Which Python the broadcast commands and the mode bar ask OBS with.
 
-Intent: the OBS broadcast commands work on any Mac that runs OBS, whichever Python on it
-has the obsws-python client, and a Mac without OBS logs no OBS error at every boot. The
-module used to name one person's pyenv folder, which exists on one Mac.
+Intent: both work on any Mac that runs OBS, whichever Python on it has the obsws-python
+client, and a Mac without OBS logs no OBS error at every boot. The broadcast commands
+used to name one person's pyenv folder, which exists on one Mac. The mode bar took the
+python3 on PATH, so where that one lacks the client it never showed a stream or a
+recording and logged nothing, while starting a Python every 2 s, OBS open or not.
 
-The stand-in Pythons run the module's real scripts. One that "has the client" finds a
+The stand-in Pythons run the modules' real scripts. One that "has the client" finds a
 stand-in obsws_python, which writes down each request; `security` is a stand-in too, so
 no test reads a real keychain. The scene names are from a real OBS scene collection.
 """
 
-import importlib.util
 import json
-from pathlib import Path
+import socket
+import threading
+import types
 
 import pytest
-
-SRC = Path(__file__).parents[1] / "plugin" / "obs" / "obs_scene_state.py"
 
 OBS_CLIENT = """\
 import os, types
@@ -27,6 +28,10 @@ class ReqClient:
         note(f"connect {host}:{port} {password}")
     def get_current_program_scene(self):
         return types.SimpleNamespace(scene_name="[1080p] Webcam")
+    def get_stream_status(self):
+        return types.SimpleNamespace(output_active=False)
+    def get_record_status(self):
+        return types.SimpleNamespace(output_active=True)
     def set_current_program_scene(self, name):
         note(f"switch {name}")
     def start_record(self):
@@ -93,18 +98,50 @@ def mac(tmp_path, monkeypatch, python_tool, talon_settings):
 
 
 @pytest.fixture
-def load_module(monkeypatch):
-    """Load a fresh copy, as each Talon start does."""
-
-    def load(installed_pythons=()):
-        spec = importlib.util.spec_from_file_location("_obs_scene_state_test", SRC)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+def load(load_plugin, monkeypatch):
+    def load(name, installed_pythons=()):
         # The computer running the tests may have a Homebrew Python of its own.
-        monkeypatch.setattr(module, "_INSTALLED_PYTHONS", installed_pythons)
-        return module
+        search = load_plugin("plugin.obs.obs_python")
+        monkeypatch.setattr(search, "_INSTALLED_PYTHONS", installed_pythons)
+        return load_plugin(name)
 
     return load
+
+
+@pytest.fixture
+def load_module(load):
+    return lambda **kw: load("plugin.obs.obs_scene_state", **kw)
+
+
+class OneTick(threading.Event):
+    """Ends the poll worker's loop where it would sleep until its next tick."""
+
+    def wait(self, timeout=None):
+        self.set()
+        return True
+
+
+@pytest.fixture
+def obs_port():
+    """OBS's websocket port on this Mac: connections are refused until it listens."""
+    with socket.socket() as port:
+        port.bind(("127.0.0.1", 0))
+        yield port
+
+
+@pytest.fixture
+def poll_mode_bar(load, obs_port, monkeypatch):
+    """Run one OBS poll of the mode bar's worker and return what the bar then shows."""
+
+    def poll():
+        bar = load("trillium.plugin.mode_indicator.mode_indicator_state")
+        monkeypatch.setattr(bar, "_OBS_ADDRESS", obs_port.getsockname())
+        bar._stop = OneTick()
+        bar._worker_loop(post=lambda job: job())
+        shown = bar.snapshot()
+        return shown["obs_streaming"], shown["obs_recording"], shown["obs_scene"]
+
+    return poll
 
 
 def test_the_live_scene_comes_from_the_python_that_has_the_client(mac, load_module):
@@ -189,3 +226,57 @@ def test_a_mac_without_obs_logs_nothing_at_boot(mac, load_module, capsys):
 
     assert capsys.readouterr().out == ""
     assert mac.lines(mac.pythons_run) == []
+
+
+def test_the_mode_bar_shows_a_recording_with_the_python_the_commands_found(
+    mac, load_module, poll_mode_bar, obs_port
+):
+    obs_port.listen()
+    mac.add_python(mac.bin / "python3", client=False)
+    good = mac.add_pyenv("3.13.1", client=True)
+    load_module().start_recording()
+    before = len(mac.lines(mac.pythons_run))
+
+    assert poll_mode_bar() == (False, True, "[1080p] Webcam")
+
+    # The command's search is reused: the poll starts one Python, not each of them.
+    assert mac.lines(mac.pythons_run)[before:] == [good]
+
+
+def test_the_mode_bar_says_once_that_no_python_has_the_client_and_looks_again(
+    mac, load, poll_mode_bar, obs_port, monkeypatch, capsys
+):
+    obs_port.listen()
+    python = mac.add_python(mac.bin / "python3", client=False)
+    bar = load("trillium.plugin.mode_indicator.mode_indicator_state")
+    clock = types.SimpleNamespace(now=1000.0)
+    monkeypatch.setattr(bar, "time", types.SimpleNamespace(monotonic=lambda: clock.now))
+
+    for _ in range(3):
+        assert poll_mode_bar() == (False, False, "")
+        clock.now += 2
+    assert mac.lines(mac.pythons_run) == [python]  # searched once, not at each poll
+
+    clock.now += 60
+    poll_mode_bar()
+    assert mac.lines(mac.pythons_run) == [python, python]
+    said = capsys.readouterr().out.splitlines()
+    assert len(said) == 1
+    assert "install obsws-python" in said[0]
+
+    mac.add_python(mac.bin / "python3", client=True)
+    clock.now += 60
+    assert poll_mode_bar() == (False, True, "[1080p] Webcam")
+
+
+def test_the_mode_bar_starts_no_python_until_obs_is_open(
+    mac, poll_mode_bar, obs_port, capsys
+):
+    mac.add_python(mac.bin / "python3", client=True)
+
+    assert poll_mode_bar() == (False, False, "")
+    assert mac.lines(mac.pythons_run) == []
+    assert capsys.readouterr().out == ""
+
+    obs_port.listen()
+    assert poll_mode_bar() == (False, True, "[1080p] Webcam")

@@ -7,6 +7,7 @@ These fixtures provide common test setup patterns for:
 - Screen/window geometry
 - Parrot noise simulation
 - Stand-in tools that run a Python body as a child process
+- Fresh copies of plugin files whose imports cross top-level folders
 
 The session hooks at the bottom keep the checkout as the run found it: settings
 files that community modules write on import go to a temporary folder, and a run
@@ -18,11 +19,13 @@ Usage in tests:
         # ... test code ...
 """
 
+import importlib
 import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
+import types
 from pathlib import Path
 
 import pytest
@@ -205,6 +208,27 @@ def python_tool():
         return str(path)
 
     return make
+
+
+@pytest.fixture
+def load_plugin(monkeypatch):
+    """Load fresh copies of plugin files by their dotted path from the repo root.
+
+    The repo is loaded as a package, because an import such as `....plugin.obs` climbs
+    out of `trillium/`, which a file loaded by its path cannot do. Files loaded in one
+    test share what they import, as in one Talon start.
+
+    Usage:
+        def test_scenes(load_plugin):
+            obs = load_plugin("plugin.obs.obs_scene_state")
+    """
+    name = "repo_under_test"
+    package = types.ModuleType(name)
+    package.__path__ = [str(REPO)]
+    monkeypatch.setitem(sys.modules, name, package)
+    yield lambda path: importlib.import_module(f"{name}.{path}")
+    for loaded in [m for m in sys.modules if m.startswith(f"{name}.")]:
+        del sys.modules[loaded]
 
 
 _STATUS_BEFORE = pytest.StashKey[frozenset[str] | None]()

@@ -1,34 +1,42 @@
 """mode_indicator_state: pollers run off the cron thread, state lives outside ~/.talon.
 
-The module is loaded by file path with STATE_FILE pointed at tmp_path; no Talon process
-and no OBS. The worker is driven with a synchronous `post` so results land deterministically.
+The repo is loaded as a package, since the module imports `....plugin.obs`, with STATE_FILE
+and the home folder in tmp_path; no Talon process, no OBS and no real keychain. The worker is
+driven with a synchronous `post` so results land deterministically.
 """
 
-import importlib.util
+import importlib
 import json
 import sys
 import threading
+import types
 from pathlib import Path
 
 import pytest
 import talon
 
-SRC = (
-    Path(__file__).parent.parent
-    / "trillium"
-    / "plugin"
-    / "mode_indicator"
-    / "mode_indicator_state.py"
-)
+ROOT = Path(__file__).parent.parent
+SRC = ROOT / "trillium" / "plugin" / "mode_indicator" / "mode_indicator_state.py"
+_PKG = "mode_indicator_repo_under_test"
 
 
 @pytest.fixture
-def mis(tmp_path, monkeypatch):
+def load(monkeypatch):
+    package = types.ModuleType(_PKG)
+    package.__path__ = [str(ROOT)]
+    monkeypatch.setitem(sys.modules, _PKG, package)
+    yield lambda name: importlib.import_module(f"{_PKG}.{name}")
+    for name in [name for name in sys.modules if name.startswith(f"{_PKG}.")]:
+        del sys.modules[name]
+
+
+@pytest.fixture
+def mis(tmp_path, monkeypatch, load):
     monkeypatch.setenv("TALON_MODE_INDICATOR_STATE", str(tmp_path / "state" / "s.json"))
-    spec = importlib.util.spec_from_file_location("_mis_under_test", SRC)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    mod = load("trillium.plugin.mode_indicator.mode_indicator_state")
     mod.SYSMON_STATS = tmp_path / "stats.json"
+    monkeypatch.setattr(mod, "_obs_is_open", lambda: False)  # whatever this Mac runs
     yield mod
     mod._stop.set()
 
@@ -37,11 +45,9 @@ def test_state_file_is_outside_watched_tree(mis):
     assert SRC.parent not in mis.STATE_FILE.parents
 
 
-def test_default_state_file_not_under_talon_dir(monkeypatch):
+def test_default_state_file_not_under_talon_dir(monkeypatch, load):
     monkeypatch.delenv("TALON_MODE_INDICATOR_STATE", raising=False)
-    spec = importlib.util.spec_from_file_location("_mis_default", SRC)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    mod = load("trillium.plugin.mode_indicator.mode_indicator_state")
     assert Path.home() / ".talon" not in mod.STATE_FILE.parents
     assert (
         Path.home() / ".cache" / "talon" / "mode_indicator_state.json" == mod.STATE_FILE
@@ -78,19 +84,23 @@ def test_external_keys_reach_listeners(mis):
     assert mis._fetch_external() is None  # unchanged mtime
 
 
-def test_obs_python_uses_setting_then_path_then_sys(mis, monkeypatch):
+def test_obs_python_uses_setting(mis, monkeypatch):
+    monkeypatch.setattr(mis, "_obs_is_open", lambda: True)
     talon.settings._values["user.mode_indicator_obs_python"] = "/opt/py"
-    assert mis._obs_python() == "/opt/py"
-    talon.settings._values["user.mode_indicator_obs_python"] = ""
-    monkeypatch.setattr(mis.shutil, "which", lambda n: "/usr/bin/python3")
-    assert mis._obs_python() == "/usr/bin/python3"
-    monkeypatch.setattr(mis.shutil, "which", lambda n: None)
-    assert mis._obs_python() == sys.executable
-    talon.settings._values.pop("user.mode_indicator_obs_python", None)
+    try:
+        assert mis._obs_python() == "/opt/py"
+    finally:
+        talon.settings._values.pop("user.mode_indicator_obs_python", None)
 
 
-def test_no_hardcoded_pyenv_path():
-    assert "pyenv" not in SRC.read_text()
+def test_obs_python_needs_no_pyenv(mis, tmp_path, monkeypatch):
+    monkeypatch.setattr(mis, "_obs_is_open", lambda: True)
+    python = tmp_path / "bin" / "python3"
+    python.parent.mkdir()
+    python.write_text("#!/bin/sh\nexit 0\n")  # every import succeeds
+    python.chmod(0o755)
+    monkeypatch.setenv("PATH", str(python.parent))
+    assert mis._obs_python() == str(python)
 
 
 def test_fetch_obs_runs_given_python_and_parses(mis, monkeypatch):

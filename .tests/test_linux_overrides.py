@@ -28,10 +28,8 @@ def platform(monkeypatch):
 
 
 @pytest.fixture
-def state():
-    return _load(
-        "mi_state_linux_test", "trillium/plugin/mode_indicator/mode_indicator_state.py"
-    )
+def state(load_plugin):
+    return load_plugin("trillium.plugin.mode_indicator.mode_indicator_state")
 
 
 def test_sysmon_path_unchanged_on_mac_even_with_env(state, platform, monkeypatch):
