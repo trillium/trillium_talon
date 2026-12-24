@@ -19,7 +19,7 @@ import threading
 import time
 from pathlib import Path
 
-from talon import Module, actions, app, cron, registry, scope, settings
+from talon import Module, actions, app, cron, registry, scope
 
 from ....plugin.obs.obs_python import obs_python
 
