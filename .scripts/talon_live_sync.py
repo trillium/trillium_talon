@@ -447,9 +447,34 @@ def sync_poll_agent(repo):
 
 
 def talon_running():
-    # The macOS app's process is named "Talon", the Linux build's "talon".
-    name = "talon" if LINUX else "Talon"
-    return subprocess.run(["pgrep", "-x", name], capture_output=True).returncode == 0
+    """Whether a Talon answers this home's REPL socket, the one ~/.talon/bin/repl and so restart() talk to.
+
+    Not the process name: a test copy of Talon under its own HOME has the same name, and can have the same bundle id,
+    but a socket of its own. A socket file that a stopped Talon left behind refuses the connection.
+    """
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as repl:
+        repl.settimeout(5)
+        try:
+            repl.connect(str(TALON_HOME / ".sys" / "repl.sock"))
+        except (FileNotFoundError, ConnectionRefusedError):
+            return False
+    return True
+
+
+def home_app():
+    """The Talon.app that last ran on this home, or /Applications/Talon.app when none names itself.
+
+    Talon writes its Contents/Resources folder to ~/.talon/bin/.resources at each boot. A test copy writes its own
+    there, under its own HOME.
+    """
+    try:
+        resources = (TALON_HOME / "bin" / ".resources").read_text().strip()
+    except OSError:
+        return "/Applications/Talon.app"
+    app = Path(resources).parent.parent
+    return (
+        str(app) if app.suffix == ".app" and app.is_dir() else "/Applications/Talon.app"
+    )
 
 
 def not_restarted(current, running):
@@ -477,7 +502,9 @@ def restart(start):
                 timeout=30,
             )
     elif start:
-        subprocess.run(["open", "-a", "Talon"], check=True)
+        # By path, not by the name every copy of Talon shares; -n, since a copy running from this same app under another
+        # HOME would otherwise only be brought to the front.
+        subprocess.run(["open", "-n", home_app()], check=True)
     else:
         return False
     for _ in range(120):
