@@ -137,7 +137,11 @@ def _feed_tabs(host, feed):
     """Tabs for `host` from the feed: a list when the agent's latest leg
     succeeded, None when it failed or the feed has no such host."""
     entry = feed.get("hosts", {}).get(host or "")
-    if isinstance(entry, dict) and entry.get("ok") and isinstance(entry.get("tabs"), list):
+    if (
+        isinstance(entry, dict)
+        and entry.get("ok")
+        and isinstance(entry.get("tabs"), list)
+    ):
         return [t for t in entry["tabs"] if isinstance(t, dict)]
     return None
 

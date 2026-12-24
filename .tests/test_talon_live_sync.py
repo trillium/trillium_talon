@@ -350,7 +350,9 @@ def test_a_public_release_boot_that_never_launched_is_read_unfinished(tmp_path):
     ]
 
 
-def test_poll_agent_installs_when_missing_and_is_current_when_copies_match(tmp_path, monkeypatch):
+def test_poll_agent_installs_when_missing_and_is_current_when_copies_match(
+    tmp_path, monkeypatch
+):
     """Intent: every Talon Mac runs the talon-poll agent after a sync (docs/poll-agent.md)."""
     monkeypatch.setattr(sync.sys, "platform", "darwin")
     monkeypatch.setattr(sync.Path, "home", classmethod(lambda cls: tmp_path / "home"))

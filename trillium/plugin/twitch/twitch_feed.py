@@ -7,7 +7,7 @@ itself, so it starts no security or curl process for status.
 import json
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Optional
 
 FEED_PATH = os.path.join(
@@ -18,7 +18,9 @@ FEED_PATH = os.path.join(
 MAX_AGE = 120.0
 
 
-def read_status(channel: str, path: Optional[str] = None, now=time.time) -> Optional[dict]:
+def read_status(
+    channel: str, path: Optional[str] = None, now=time.time
+) -> Optional[dict]:
     """The agent's last good reading for `channel`: {"live": bool, "viewers",
     "game", "title", "started_at"}. None when the file is missing, stale, for
     another channel, or the agent's last poll failed."""
@@ -37,8 +39,8 @@ def read_status(channel: str, path: Optional[str] = None, now=time.time) -> Opti
 def format_uptime(started_at: str, now=None) -> str:
     """ISO started_at -> "2h 5m" / "42m"; "" when unparseable."""
     try:
-        start = datetime.fromisoformat(started_at.replace("Z", "+00:00"))
-        total = int(((now or datetime.now(timezone.utc)) - start).total_seconds())
+        start = datetime.fromisoformat(started_at)
+        total = int(((now or datetime.now(UTC)) - start).total_seconds())
         hours, rest = divmod(total, 3600)
         return f"{hours}h {rest // 60}m" if hours else f"{rest // 60}m"
     except Exception:

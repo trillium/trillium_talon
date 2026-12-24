@@ -86,7 +86,8 @@ def build_herdr_feed(hosts, previous, fetch=fetch_tabs, now=time.time):
         results = list(pool.map(lambda h: fetch(h or None), legs))
     stamp = now()
     entries = {}
-    for leg, tabs in zip(legs, results):
+    for i, leg in enumerate(legs):
+        tabs = results[i]
         old = (previous or {}).get("hosts", {}).get(leg, {})
         if tabs is not None:
             entries[leg] = {"ok": True, "at": stamp, "tabs": tabs}
@@ -137,7 +138,7 @@ class Twitch:
             token = refresh_oauth_token()
         else:
             token = self.get("twitch_oauth_token")
-        self.bearer = token[6:] if token.startswith("oauth:") else token
+        self.bearer = token.removeprefix("oauth:")
 
     def poll(self, now=time.time):
         stamp = now()

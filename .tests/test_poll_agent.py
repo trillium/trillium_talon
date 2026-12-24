@@ -7,7 +7,9 @@ import json
 from pathlib import Path
 
 _SCRIPTS = Path(__file__).resolve().parent.parent / ".scripts"
-_spec = importlib.util.spec_from_file_location("poll_agent", _SCRIPTS / "talon_poll_agent.py")
+_spec = importlib.util.spec_from_file_location(
+    "poll_agent", _SCRIPTS / "talon_poll_agent.py"
+)
 pa = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(pa)
 
@@ -62,14 +64,28 @@ class Keys:
         return {"twitch_client_id": "cid", "twitch_oauth_token": "oauth:tok"}[service]
 
 
-LIVE = {"data": [{"viewer_count": 7, "title": "t", "game_name": "g", "started_at": "2026-12-23T10:00:00Z"}]}
+LIVE = {
+    "data": [
+        {
+            "viewer_count": 7,
+            "title": "t",
+            "game_name": "g",
+            "started_at": "2026-12-23T10:00:00Z",
+        }
+    ]
+}
 
 
 def test_live_stream_reading_and_keychain_read_once_across_polls():
     keys, helix = Keys(), Helix((200, LIVE), (200, {"data": []}), (200, LIVE))
     tw = pa.Twitch("chan", request=helix, get=keys)
     first = tw.poll(now=lambda: 1.0)
-    assert (first["ok"], first["live"], first["viewers"], first["game"]) == (True, True, 7, "g")
+    assert (first["ok"], first["live"], first["viewers"], first["game"]) == (
+        True,
+        True,
+        7,
+        "g",
+    )
     assert tw.poll(now=lambda: 2.0)["live"] is False
     tw.poll(now=lambda: 3.0)
     assert keys.reads == ["twitch_client_id", "twitch_oauth_token"]

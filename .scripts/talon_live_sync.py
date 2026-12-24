@@ -265,7 +265,10 @@ def sync_poll_agent(repo):
     plist = Path.home() / "Library" / "LaunchAgents" / "com.trillium.talon-poll.plist"
     pairs = [
         (repo / ".scripts" / "talon_poll_agent.py", dest / "talon_poll_agent.py"),
-        (repo / "trillium" / "plugin" / "twitch" / "twitch_auth.py", dest / "twitch_auth.py"),
+        (
+            repo / "trillium" / "plugin" / "twitch" / "twitch_auth.py",
+            dest / "twitch_auth.py",
+        ),
     ]
     try:
         if not (repo / ".scripts" / "install_poll_agent.sh").exists():

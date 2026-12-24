@@ -495,7 +495,10 @@ def test_stale_feed_falls_back_to_live_list(fresh, tmp_path, monkeypatch):
 def test_failed_feed_leg_counts_misses_then_drops_host(tmp_path, monkeypatch):
     feed = tmp_path / "herdr_tabs.json"
     monkeypatch.setattr(ht, "FEED_PATH", str(feed))
-    ok = {"": {"ok": True, "at": 1, "tabs": []}, "mini0": {"ok": True, "at": 1, "tabs": TABS}}
+    ok = {
+        "": {"ok": True, "at": 1, "tabs": []},
+        "mini0": {"ok": True, "at": 1, "tabs": TABS},
+    }
     bad = {"": ok[""], "mini0": {"ok": False, "at": 1, "tabs": TABS}}
     _write_feed(feed, ok)
     ht.refresh_all(["mini0"])
