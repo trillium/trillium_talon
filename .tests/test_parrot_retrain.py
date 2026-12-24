@@ -13,6 +13,7 @@ import json
 import shutil
 import subprocess
 import threading
+import types
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -296,6 +297,17 @@ def test_an_install_the_trainer_is_still_working_on_is_not_called_unanswered(
     assert talon.said[-1] == (
         "no answer from the trainer yet; the install may still finish"
     )
+
+
+def test_a_notice_draws_each_of_its_lines_on_its_own(load_plugin, monkeypatch):
+    notify = load_plugin("trillium.notify.notify")
+    words = reply("install-409")["error"][:80]
+    monkeypatch.setitem(
+        notify.notifications, 1, {"message": f"not installed:\n{words}"}
+    )
+    drawn = []
+    notify.guis[1](types.SimpleNamespace(text=drawn.append))
+    assert drawn == ["not installed:", words]
 
 
 # -- the updater
