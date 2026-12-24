@@ -58,3 +58,24 @@ Duet's words are not on this computer, so they are added by hand or by another p
 
 Counts added after a session has ended need `--at` with a time inside it, or the session shows Duet as not
 reported.
+
+## Forwarding to the fleet listener
+
+A child process, `trillium/voice_activity/forward.py`, sends every tail event to the fleet OpenTelemetry listener as
+OTLP JSON log records (`POST http://ultra:4318/v1/logs`). `voice_forward.py` starts it from a 5 s cron tick that only
+polls, in the pattern of the old quota panel; Talon's main thread never waits on it. The local tail stays the source:
+the child only reads it.
+
+- Each record has `host.name` (the Mac that spoke), `service.name` `trillium-talon-voice`, and `voice.kind`,
+  `voice.origin` plus the line's own counts as `voice.words`, `voice.did` and so on. Only the fields the tail
+  already allows are sent.
+- The child reads the day file from the offset in `forward.json` (next to the tail) and posts every 10 s, 200 lines
+  at most. The offset moves only after the listener took a batch, so a listener that is down, or answers 401, 403, 429
+  or 5xx, holds every event and gets them all once, in order, when it returns. A line the listener refuses with 400,
+  413 or 422 is skipped, so it cannot block the rest. The wait doubles to five minutes while held.
+- The bearer token comes from `~/.config/otel-listener/sender.token` (`user.voice_forward_token_file`). Only the path
+  goes on the child's command line. Nothing prints the token, a URL or a reply body; the child's log
+  (`forward.log` next to the tail) holds short state changes such as "listener not taking events; holding them".
+  Redirects are not followed.
+- Settings: `user.voice_forward_enabled` (on), `user.voice_forward_url`, `user.voice_forward_token_file`.
+- One child owns `forward.json` at a time (a file lock); it ends when Talon does.
