@@ -43,6 +43,12 @@ Read `result` in its output there: some login shells end an SSH session with sta
    register it (run again with `--start`), or `failed: ` with the reason. A Mac whose Talon was unticked in the menu
    gets it turned on again at its next sync.
 
+   Talon counts as running when a Talon answers `~/.talon/.sys/repl.sock`, the socket `~/.talon/bin/repl` talks to.
+   A test copy of Talon under its own `HOME` has the same process name but a socket of its own, so it does not count.
+   With `--start` and no Talon answering there, the sync opens the `Talon.app` that last ran on this home as a new
+   instance (`open -n`). Talon names that app in `~/.talon/bin/.resources` at each boot; before any boot it is
+   `/Applications/Talon.app`.
+
 The beta and the public release (0.4.0) log a boot with the same lines, but the beta puts `init: ` or `debug: `
 before the message and writes `WARN` where the public release writes `WARNING`:
 
