@@ -304,6 +304,18 @@ excluded_commands_set = set()
 EXCLUDED_COMMANDS_PATH = Path(__file__).parent / "excluded_commands.csv"
 
 
+def _trigger_key(trigger):
+    """Compare triggers without their ^ / $ anchors.
+
+    Talon reports a command's trigger without the anchors its .talon rule has
+    (`^pomodoro start$` arrives as `pomodoro start`), while CSV rows are often
+    copied from the rule as written. Matching raw strings would let anchored
+    rows such as the recall rules miss: those commands would become the repeat
+    target and clear the click-to-dictate they arm.
+    """
+    return (trigger or "").strip().removeprefix("^").removesuffix("$").strip()
+
+
 def load_excluded_commands(file):
     """Load excluded commands from CSV file"""
     global excluded_commands_set
@@ -316,7 +328,7 @@ def load_excluded_commands(file):
             if len(row) == 0:
                 continue
             # First column is the command trigger
-            command_trigger = row[0].strip()
+            command_trigger = _trigger_key(row[0])
             if command_trigger:
                 excluded_commands_set.add(command_trigger)
 
@@ -364,7 +376,7 @@ def _log_parrot_action(sound, *args):
 
 def should_track_command(command_name):
     """Check if a command should be tracked by the repeater"""
-    return command_name not in excluded_commands_set
+    return _trigger_key(command_name) not in excluded_commands_set
 
 
 _TRACKABLE_MODES = {"command", "dictation"}
@@ -690,7 +702,7 @@ def repeat_last_repeatable(
 
     success = False
     # If the actual last command is excluded, try to use our stored repeatable command
-    if actual_last_cmd.trigger in excluded_commands_set:
+    if not should_track_command(actual_last_cmd.trigger):
         # The last command was excluded (e.g., prose), so repeat the stored one instead
         if last_repeatable_cmd:
             actions.user.boolean_print(
