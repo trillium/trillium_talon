@@ -149,7 +149,10 @@ try:
     from talon.scripting import global_executor
 
     count_bindings(global_executor)
-except (ImportError, AttributeError) as ex:  # private to Talon, so an update may move it
+except (
+    ImportError,
+    AttributeError,
+) as ex:  # private to Talon, so an update may move it
     print(f"[voice_activity] key presses are not counted: {type(ex).__name__}")
 
 
