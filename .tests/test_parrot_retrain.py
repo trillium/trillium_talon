@@ -279,7 +279,9 @@ def test_a_refused_install_says_the_trainers_reason_and_hands_over_nothing(
     trainer.install = (409, reply("install-409"))
     talon.act.parrot_model_install()
     finish(talon._install_request)
-    assert talon.said[-1] == f"not installed: {reply('install-409')['error']}"
+    notice = talon.said[-1]
+    assert notice.split() == f"not installed: {reply('install-409')['error']}".split()
+    assert max(map(len, notice.splitlines())) <= 90  # one long line runs off screen
     assert talon.followed == []
 
 

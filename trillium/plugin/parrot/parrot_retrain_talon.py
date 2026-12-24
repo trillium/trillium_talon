@@ -5,6 +5,7 @@ polls, so no Talon thread waits on the trainer.
 """
 
 import builtins
+import textwrap
 import time
 
 from talon import Module, actions, app, cron, settings
@@ -18,6 +19,7 @@ mod = Module()
 POLL_S = 300  # how often the trainer itself looks at whether a sound is due
 STATUS_TIMEOUT_S = 15
 INSTALL_TIMEOUT_S = 120  # the install loads both models to check their labels
+NOTICE_COLUMNS = 90
 _JOB_KEY = "_trillium_parrot_retrain_job"  # survives a hot reload of this file, so the old timer can be cancelled
 
 _status_request = retrain.Request()
@@ -37,7 +39,10 @@ def _trainer() -> tuple:
 
 
 def _tell(text: str) -> None:
-    actions.user.notify(text, 1, 10)
+    # the notice draws each line at full length, and a trainer's refusal runs to several hundred characters
+    lines = "\n".join(textwrap.fill(line, NOTICE_COLUMNS) for line in text.splitlines())
+    # seconds: ten, or about twenty characters a second for a long one
+    actions.user.notify(lines, 1, max(10, len(text) // 20))
 
 
 def _set_cell(status) -> None:
