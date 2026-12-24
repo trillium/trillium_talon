@@ -25,26 +25,13 @@ from talon import Module, actions, app, cron, registry, scope, settings
 from ....plugin.obs.obs_python import obs_python
 
 # Outside ~/.talon so Talon's file watcher never sees our own writes.
-# poll_usage.py and other external scripts write the same file.
+# External scripts write the same file.
 STATE_FILE = Path(
     os.environ.get("TALON_MODE_INDICATOR_STATE")
     or Path.home() / ".cache" / "talon" / "mode_indicator_state.json"
 )
 
 mod = Module()
-mod.setting(
-    "week_reset_day",
-    type=int,
-    default=3,
-    desc="Day of week the usage limit resets (0=Mon, 1=Tue, 2=Wed, 3=Thu, 4=Fri, 5=Sat, 6=Sun)",
-)
-mod.setting(
-    "week_reset_hour",
-    type=int,
-    default=12,
-    desc="Hour of day the usage limit resets (0-23, e.g. 12=noon, 20=8pm)",
-)
-
 mod.setting(
     "mode_indicator_obs_python",
     type=str,
@@ -59,8 +46,6 @@ _state = {
     "command_text": "",
     "opposite_text": "",
     "bar_color_override": None,
-    "week_percent": 0,
-    "week_remaining": "",
     "cpu_per_core": [],
     "mem_percent": 0,
     "mem_pressure": 0,
@@ -69,45 +54,6 @@ _state = {
     "obs_recording": False,
     "obs_scene": "",
 }
-
-
-def _week_bounds():
-    """Return (last_reset, next_reset) bracketing now, based on settings."""
-    day = settings.get("user.week_reset_day")
-    hour = settings.get("user.week_reset_hour")
-    now = datetime.now()
-    days_since = (now.weekday() - day) % 7
-    last_reset = now.replace(hour=hour, minute=0, second=0, microsecond=0) - timedelta(
-        days=days_since
-    )
-    if last_reset > now:
-        last_reset -= timedelta(weeks=1)
-    next_reset = last_reset + timedelta(weeks=1)
-    return last_reset, next_reset
-
-
-def get_week_percent() -> int:
-    """Get percentage of week elapsed since last reset to next reset."""
-    now = datetime.now()
-    start, end = _week_bounds()
-    elapsed = (now - start).total_seconds()
-    total = (end - start).total_seconds()
-    return int(elapsed / total * 100)
-
-
-def get_week_remaining() -> str:
-    """Get remaining time until next reset as 'Xd Yh' or 'Xh Ym'."""
-    now = datetime.now()
-    _, end = _week_bounds()
-    remaining = int((end - now).total_seconds())
-    if remaining <= 0:
-        return "0h"
-    days = remaining // 86400
-    hours = (remaining % 86400) // 3600
-    minutes = (remaining % 3600) // 60
-    if days > 0:
-        return f"{days}d{hours}h"
-    return f"{hours}h{minutes}m"
 
 
 _listeners = []
@@ -218,10 +164,6 @@ def _poll_microphone():
     except Exception:
         microphone = "unknown"
     update(microphone=microphone)
-
-
-def _poll_week_percent():
-    update(week_percent=get_week_percent(), week_remaining=get_week_remaining())
 
 
 SYSMON_STATS = Path.home() / "code" / "system-monitor" / "data" / "stats.json"
@@ -394,14 +336,11 @@ def start_worker():
 
 def on_ready():
     # Flush initial state (with computed values)
-    _state["week_percent"] = get_week_percent()
-    _state["week_remaining"] = get_week_remaining()
     _flush()
     _notify()
 
     registry.register("update_contexts", _on_update_contexts)
     cron.interval("500ms", _poll_microphone)
-    cron.interval("60s", _poll_week_percent)
     start_worker()
 
 
