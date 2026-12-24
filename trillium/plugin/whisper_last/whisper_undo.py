@@ -8,9 +8,7 @@ the OpenSuperWhisper analog of trillium/superwhisper_undo.py.
 Unlike SuperWhisper (one meta.json file per recording), OpenSuperWhisper stores
 every transcription as a row in ONE growing SQLite database
 (~/Library/Application Support/ru.starmel.OpenSuperWhisper/recordings.sqlite).
-SQLite in WAL mode commits into sibling -wal/-shm files rather than the main .db
-file, so we `fs.watch` the database's PARENT DIRECTORY (a watch on the .sqlite
-file alone would miss WAL commits) and, on each change event, re-query
+We `fs.watch` that database file and, on each change event, re-query
 whisper_data for rows newer than a "last consumed" cursor. Each new
 transcription is pushed into the same phrase-history buffer `destroy` already
 consumes (`actions.user.add_phrase_to_history`). After that the existing
@@ -42,11 +40,6 @@ from talon import actions, app, fs
 
 from . import whisper_data
 from .trailing_insert import resolve_trailing_insert as _resolve_trailing_insert
-
-# Watch the DB's PARENT directory, not the file itself: SQLite WAL commits land
-# in sibling -wal/-shm files, so a watch on the .sqlite file alone would miss
-# newly written transcriptions.
-WATCH_DIR = whisper_data.DB_PATH.parent
 
 # Newest transcription timestamp already pushed into phrase history. Seeded to
 # the newest existing row at startup so a Talon reload never replays old
@@ -88,15 +81,23 @@ def on_ready():
     """Initialize the cursor and start watching on Talon startup."""
     global _last_consumed_ts
     _last_consumed_ts = whisper_data.get_latest_timestamp() or ""
-    if WATCH_DIR.is_dir():
-        fs.watch(str(WATCH_DIR), _on_db_change)
+    db = whisper_data.DB_PATH
+    # Watch the database file, not its folder: Talon's fs.watch is recursive and
+    # re-stats every file under a folder on each rescan, and OpenSuperWhisper
+    # keeps every recording beside recordings.sqlite. It writes through one GRDB
+    # DatabaseQueue, which keeps SQLite's default rollback journal, so each commit
+    # changes recordings.sqlite itself. If it ever switched to WAL, commits would
+    # land in recordings.sqlite-wal and this watch would see only checkpoints;
+    # `destroy` would still catch up through _catch_up_paste_bridges.
+    if db.is_file():
+        fs.watch(str(db), _on_db_change)
         print(
-            f"[whisper_undo] Ready - watching {WATCH_DIR} "
+            f"[whisper_undo] Ready - watching {db} "
             + f"(baseline timestamp {_last_consumed_ts!r})"
         )
     else:
         print(
-            f"[whisper_undo] OpenSuperWhisper db dir not found ({WATCH_DIR}); "
+            f"[whisper_undo] OpenSuperWhisper db not found ({db}); "
             + "OpenSuperWhisper undo inactive"
         )
 
