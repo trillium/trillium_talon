@@ -12,7 +12,8 @@ Run on each Mac that runs Talon after a merge (docs/live-sync.md). Stdlib only.
    (and which callback stalled it when not), startup errors, modules that failed to import and were
    fine on the previous boot, and errors from drawing code.
 
-Prints one JSON summary. Exit 0 when the checkout is on main and the boot is clean, 1 otherwise.
+Prints one JSON summary. Exit 0 when the checkout is on main, the boot is clean and the talon-poll agent did not fail,
+1 otherwise.
 """
 
 import argparse
@@ -400,10 +401,12 @@ def read_log(log, start=0, end=None):
 
 def sync_poll_agent(repo):
     """Install or refresh the talon-poll launchd agent from the checkout when
-    its installed copy is missing or differs (docs/poll-agent.md). Runs before
-    the restart so Talon boots with its feed already being written. Returns
-    "current", "installed", "skipped" (not macOS) or "failed: ...", and never
-    raises: a broken agent must not block moving Talon to main."""
+    its installed copy is missing or differs, and start it when it is not
+    running (docs/poll-agent.md). Runs before the restart so Talon boots with
+    its feed already being written. Returns "current" (same copy, running),
+    "installed", "started: it was not running", "skipped" (not macOS) or
+    "failed: ...", and never raises: a broken agent must not block moving Talon
+    to main."""
     if sys.platform != "darwin":
         return "skipped"
     repo = Path(repo)
@@ -417,20 +420,25 @@ def sync_poll_agent(repo):
         ),
     ]
     try:
-        if not (repo / ".scripts" / "install_poll_agent.sh").exists():
+        installer = repo / ".scripts" / "install_poll_agent.sh"
+        if not installer.exists():
             return "skipped"
         same = plist.exists() and all(
             b.exists() and a.read_bytes() == b.read_bytes() for a, b in pairs
         )
         if same:
-            return "current"
+            status = subprocess.run(
+                [str(installer), "status"], capture_output=True, timeout=30
+            )
+            if status.returncode == 0:
+                return "current"
         subprocess.run(
-            [str(repo / ".scripts" / "install_poll_agent.sh"), "install"],
-            check=True,
-            capture_output=True,
-            timeout=60,
+            [str(installer), "install"], check=True, capture_output=True, timeout=60
         )
-        return "installed"
+        return "started: it was not running" if same else "installed"
+    except subprocess.CalledProcessError as exc:
+        why = exc.stderr.decode(errors="replace").strip()
+        return f"failed: {why or exc}"
     except Exception as exc:
         return f"failed: {exc}"
 
@@ -579,6 +587,9 @@ def main(argv=None):
                 else "moved; Talon is not running here (use --start to read a boot)"
             )
             clean = True
+        if summary["poll_agent"].startswith("failed"):
+            summary["result"] += "; the talon-poll agent needs a look"
+            clean = False
     except (RuntimeError, subprocess.SubprocessError, OSError) as exc:
         summary["result"] = f"failed: {exc}"
         clean = False
