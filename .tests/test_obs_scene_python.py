@@ -28,6 +28,12 @@ class ReqClient:
         note(f"connect {host}:{port} {password}")
     def get_current_program_scene(self):
         return types.SimpleNamespace(scene_name="[1080p] Webcam")
+    def get_scene_list(self):
+        names = ["[1080p] Webcam", "[1080p] Starting Soon"]
+        return types.SimpleNamespace(
+            scenes=[{"sceneName": n} for n in names],
+            current_program_scene_name="[1080p] Webcam",
+        )
     def get_stream_status(self):
         return types.SimpleNamespace(output_active=False)
     def get_record_status(self):

@@ -1,6 +1,7 @@
-"""OBS scene state: reads scene list directly from OBS config on disk."""
+"""OBS scene state: the scenes of the collection OBS has open, and which one is live."""
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -13,15 +14,7 @@ ctx = Context()
 
 mod.list("obs_scene_names", desc="Available OBS scene names")
 
-OBS_SCENE_FILE = (
-    Path.home()
-    / "Library"
-    / "Application Support"
-    / "obs-studio"
-    / "basic"
-    / "scenes"
-    / "Untitled.json"
-)
+OBS_DIR = Path.home() / "Library" / "Application Support" / "obs-studio"
 
 # Shared prelude injected into all OBS WebSocket scripts
 _OBS_PRELUDE = """
@@ -63,10 +56,35 @@ def get_current_scene() -> str:
     return _current_scene
 
 
-def _fetch_current_scene() -> str:
-    """Query OBS websocket for the actual current program scene."""
-    import subprocess
+def _saved_collection_file() -> Path:
+    """The scene collection file OBS last recorded as open."""
+    name = "Untitled"  # OBS's own default, when it has recorded none
+    user_ini = OBS_DIR / "user.ini"
+    if user_ini.is_file():
+        text = user_ini.read_text(encoding="utf-8")
+        # SceneCollection, beside it, is no help: two files can hold the same name.
+        if found := re.search(r"^SceneCollectionFile=(.+)$", text, re.MULTILINE):
+            name = found[1]
+    # OBS 31 and later record the extension; settings carried over from before do not.
+    return OBS_DIR / "basic" / "scenes" / f"{name.removesuffix('.json')}.json"
 
+
+def _read_saved_scenes() -> tuple[list[str], str]:
+    """Scene names, oldest first, and the current scene, from OBS's files."""
+    try:
+        data = json.loads(_saved_collection_file().read_bytes())
+    except Exception as e:
+        print(f"OBS scenes: error reading the saved scene collection: {e}")
+        return [], ""
+    names = [
+        s["name"] for s in data.get("sources", []) if s.get("versioned_id") == "scene"
+    ]
+    return names, data.get("current_scene", "")
+
+
+def _fetch_live_scenes() -> tuple[list[str], str]:
+    """Scene names, top of OBS's Scenes dock first, and the current program scene, from
+    the running OBS. Both are empty when OBS does not answer."""
     _QUERY_SCRIPT = """
 import subprocess, json
 pw = subprocess.run(
@@ -75,7 +93,10 @@ pw = subprocess.run(
 ).stdout.strip()
 import obsws_python as obs
 cl = obs.ReqClient(host="localhost", port=4455, password=pw, timeout=2)
-print(cl.get_current_program_scene().scene_name)
+live = cl.get_scene_list()
+# obs-websocket lists the bottom of the dock first.
+names = [scene["sceneName"] for scene in reversed(live.scenes)]
+print(json.dumps([names, live.current_program_scene_name]))
 """
     try:
         result = subprocess.run(
@@ -84,38 +105,33 @@ print(cl.get_current_program_scene().scene_name)
             text=True,
             timeout=5,
         )
-        if result.returncode == 0 and result.stdout.strip():
-            return result.stdout.strip()
+        if result.returncode == 0:
+            names, current = json.loads(result.stdout)
+            return names, current or ""
     except Exception as e:
         print(f"OBS scenes: websocket query error: {e}")
-    return ""
+    return [], ""
 
 
 def load_scenes():
-    """Read scene list from OBS config file, current scene from websocket."""
+    """Load the scenes of the collection OBS has open, and its current scene.
+
+    A running OBS is asked, because it records which collection is open only when it
+    quits. The saved file answers while OBS is closed, and also sets the order that
+    letters count in: a new scene goes last there, so the others keep their letters,
+    which dragging scenes around in OBS would otherwise change.
+    """
     global _scenes, _current_scene
-    if not OBS_SCENE_FILE.parent.is_dir():
+    if not OBS_DIR.is_dir():
         return  # OBS has never run on this computer, so there is nothing to ask
-    try:
-        data = json.loads(OBS_SCENE_FILE.read_text())
-        _scenes = [
-            s["name"]
-            for s in data.get("sources", [])
-            if s.get("versioned_id") == "scene"
-        ]
-        ctx.lists["user.obs_scene_names"] = {name.lower(): name for name in _scenes}
-    except Exception as e:
-        print(f"OBS scenes: error reading {OBS_SCENE_FILE}: {e}")
-    # Get live current scene from websocket (falls back to disk value)
-    live = _fetch_current_scene()
-    if live:
-        _current_scene = live
-    elif not _current_scene:
-        try:
-            data = json.loads(OBS_SCENE_FILE.read_text())
-            _current_scene = data.get("current_scene", "")
-        except Exception:
-            pass
+    saved, saved_current = _read_saved_scenes()
+    live, live_current = _fetch_live_scenes()
+    position = {name: i for i, name in enumerate(saved)}
+    names = sorted(live, key=lambda name: position.get(name, len(saved))) or saved
+    if names:
+        _scenes = names
+        ctx.lists["user.obs_scene_names"] = {name.lower(): name for name in names}
+    _current_scene = live_current or _current_scene or saved_current
 
 
 def switch_scene(name: str):
