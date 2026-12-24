@@ -17,7 +17,6 @@ import socket
 import subprocess
 import threading
 import time
-from datetime import datetime, timedelta
 from pathlib import Path
 
 from talon import Module, actions, app, cron, registry, scope, settings
