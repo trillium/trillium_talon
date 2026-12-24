@@ -19,6 +19,7 @@ if hasattr(talon, "test_mode"):
     from types import ModuleType, SimpleNamespace
 
     import pytest
+    from talon.scripting import global_executor
 
     from trillium.core.on_phrase import then_mimic
     from trillium.voice_activity import (
@@ -127,14 +128,14 @@ if hasattr(talon, "test_mode"):
         assert [line["origin"] for line in lines(voice_tail)] == ["phone"]
 
     @pytest.fixture
-    def binding(monkeypatch):
-        ran = []
-        monkeypatch.setattr(voice_activity, "actions", SimpleNamespace(next=ran.append))
+    def binding():
+        """A press as Talon dispatches it: straight to the executor, past every action."""
+        global_executor.ran.clear()
 
         def press(trigger):
-            voice_activity.KeyBindings.run_hotkey(SimpleNamespace(trigger=trigger))
+            global_executor.run_hotkey(SimpleNamespace(trigger=trigger))
 
-        press.ran = ran
+        press.ran = global_executor.ran
         return press
 
     def test_key_bindings_count_presses_not_releases_or_repeats(voice_tail, binding):
@@ -153,6 +154,12 @@ if hasattr(talon, "test_mode"):
         monkeypatch.setattr(tail, "append", broken)
         binding("f19")
         assert [hotkey.trigger for hotkey in binding.ran] == ["f19"]
+
+    def test_reloading_the_module_counts_a_press_once(voice_tail, binding):
+        voice_activity.count_bindings(global_executor)
+        binding("f19")
+        assert len(lines(voice_tail)) == 1
+        assert len(binding.ran) == 1
 
     def test_tail_is_never_inside_talons_folder(tmp_path):
         inside = tmp_path / ".talon" / "recordings"

@@ -124,14 +124,31 @@ class StreamSessions:
             print(f"[voice_activity] stream session not ended: {type(ex).__name__}")
 
 
-@ctx.action_class("core")
-class KeyBindings:
-    def run_hotkey(hotkey):
-        # Every key() rule runs through here, so the binding runs whatever happens above it.
+def count_bindings(executor) -> None:
+    """Count each key() rule `executor` runs.
+
+    Talon's hotkey system calls `executor.run_hotkey` itself, not the `core.run_hotkey`
+    action, so an action override never sees a press.
+    """
+    # A reload wraps Talon's own method again, not the previous wrap.
+    run = getattr(executor.run_hotkey, "_uncounted", executor.run_hotkey)
+
+    def counted(hotkey):
         try:
             recorder.button(hotkey.trigger)
         finally:
-            actions.next(hotkey)
+            run(hotkey)
+
+    counted._uncounted = run
+    executor.run_hotkey = counted
+
+
+try:
+    from talon.scripting import global_executor
+
+    count_bindings(global_executor)
+except (ImportError, AttributeError) as ex:  # private to Talon, so an update may move it
+    print(f"[voice_activity] key presses are not counted: {type(ex).__name__}")
 
 
 def _on_ready():
