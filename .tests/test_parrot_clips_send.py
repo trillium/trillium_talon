@@ -310,7 +310,7 @@ def test_service_starts_a_sender_only_with_a_trainer_url(clips, svc):
     assert svc.sender.url == "http://t:1" and svc.sender.store is svc.store
     first = svc.sender
     svc.configure(enabled=True, root=root, trainer_url="http://t:1")
-    assert svc.sender is first and first.store is svc.store  # same uploader, new store
+    assert svc.sender is first and first.store is svc.store  # same uploader and store
     svc.configure(enabled=False, root=root)
     assert svc.sender is None
 

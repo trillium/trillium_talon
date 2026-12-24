@@ -206,6 +206,95 @@ def test_prune_size_cap_removes_everything_at_zero(clips, tmp_path):
     assert not list((tmp_path / "pc").rglob("*.wav"))
 
 
+def spy_on_sidecar_reads(monkeypatch, tmp_path) -> list:
+    """Record every read or listing of the sidecar folder until monkeypatch.undo()."""
+    meta_dir = tmp_path / "pc" / "_meta"
+    touched = []
+    for name in ("read_text", "read_bytes", "glob", "iterdir"):
+        orig = getattr(Path, name)
+
+        def spy(self, *a, _orig=orig, _name=name, **k):
+            if meta_dir in (self, self.parent):
+                touched.append((_name, self.name))
+            return _orig(self, *a, **k)
+
+        monkeypatch.setattr(Path, name, spy)
+    return touched
+
+
+def test_a_save_at_the_cap_reads_no_other_sidecar(clips, tmp_path, monkeypatch):
+    """Intent: once the store is at its cap, a save costs its own files, not a pass over every clip."""
+    svc = make_service(clips, tmp_path, max_clips=3)
+    for _ in range(3):
+        sound_event(svc, {"background_noise_talking": 0.9})
+    before = sorted(m["id"] for m in metas(tmp_path))
+    touched = spy_on_sidecar_reads(monkeypatch, tmp_path)
+    for _ in range(2):
+        sound_event(svc, {"background_noise_talking": 0.9})
+    monkeypatch.undo()
+    assert touched == []
+    after = sorted(m["id"] for m in metas(tmp_path))
+    assert len(after) == 3 and after[0] == before[2]  # the two oldest went
+    assert len(list((tmp_path / "pc" / "_source").rglob("*.wav"))) == 3
+
+
+def test_a_reloaded_clip_keeper_prunes_the_clips_already_on_disk(clips, tmp_path):
+    """Intent: after Talon reloads, the caps cover clips saved before the reload."""
+    first = make_service(clips, tmp_path)
+    for _ in range(4):
+        sound_event(first, {"background_noise_talking": 0.9})
+    old = sorted(m["id"] for m in metas(tmp_path))
+    reloaded = make_service(clips, tmp_path, max_clips=2)
+    reloaded.t[0] = first.t[0]
+    sound_event(reloaded, {"background_noise_talking": 0.9})
+    kept = sorted(m["id"] for m in metas(tmp_path))
+    assert len(kept) == 2 and kept[0] == old[-1] and kept[1] not in old
+
+
+def test_the_age_and_size_caps_still_hold_once_the_store_is_running(clips, tmp_path):
+    """Intent: the size and age caps cover every clip, not only the count cap."""
+    svc = make_service(clips, tmp_path)
+    for _ in range(4):
+        sound_event(svc, {"background_noise_talking": 0.9})
+    clip_bytes = sum(f.stat().st_size for f in (tmp_path / "pc").rglob("*.*"))
+    svc.store.max_bytes = clip_bytes // 2
+    svc.store.prune()
+    left = sum(f.stat().st_size for f in (tmp_path / "pc").rglob("*.*"))
+    assert 0 < left <= clip_bytes // 2
+    kept = len(metas(tmp_path))
+    assert kept > 0
+    assert svc.store.prune(now=time.time() + 31 * 86400) == kept
+    assert metas(tmp_path) == []
+    assert not list((tmp_path / "pc").rglob("*.wav"))
+
+
+def test_a_clip_flagged_after_saving_outlives_plain_clips_past_the_cap(clips, tmp_path):
+    """Intent: a mark made after the save, such as "parrot wrong", still protects the clip."""
+    svc = make_service(clips, tmp_path, max_clips=2)
+    sound_event(svc, {"lip_pop": 0.99}, fired={"lip-pop"})
+    (flagged,) = metas(tmp_path)
+    svc.store.update_meta(flagged["id"], false_fire="lip-pop")
+    for _ in range(3):
+        sound_event(svc, {"background_noise_talking": 0.9})
+    ms = metas(tmp_path)
+    assert len(ms) == 2 and flagged["id"] in {m["id"] for m in ms}
+
+
+def test_a_cap_change_applies_on_the_next_save_without_a_rescan(
+    clips, tmp_path, monkeypatch
+):
+    """Intent: re-applying the settings, as Talon does when one changes, keeps the index."""
+    svc = make_service(clips, tmp_path)
+    for _ in range(3):
+        sound_event(svc, {"background_noise_talking": 0.9})
+    svc.configure(enabled=True, root=str(tmp_path / "pc"), sample_rate=SR, max_clips=1)
+    touched = spy_on_sidecar_reads(monkeypatch, tmp_path)
+    sound_event(svc, {"background_noise_talking": 0.9})
+    monkeypatch.undo()
+    assert touched == []
+    assert len(metas(tmp_path)) == 1
+
+
 def test_full_queue_drops_instead_of_blocking(clips, tmp_path):
     svc = make_service(clips, tmp_path)
     svc.queue.put = lambda *a, **k: pytest.fail("must not use blocking put")
