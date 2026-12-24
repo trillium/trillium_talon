@@ -443,8 +443,6 @@ def _draw_indicator(c: SkiaCanvas, rect: Rect):
             _state["parrot_due"],
             top=rect.top,
             bar_height=bar_height,
-            circle_right=circle_center_x + radius,
-            graph_left=graph_start_x,
             bar_right=bar_right,
         )
 
@@ -516,20 +514,16 @@ def _draw_parrot_cell(
     text: str,
     top: float,
     bar_height: float,
-    circle_right: float,
-    graph_left: float,
     bar_right: float,
 ):
-    """A pill left of the graph, or just right of the bar when a wide graph leaves no room beside the circle."""
+    """A pill just right of the bar: inside it, a MacBook's camera cutout covers the room between circle and graph."""
     _compat_clear(c.paint, "shader")
     _compat_clear(c.paint, "imagefilter")
     c.paint.style = c.paint.Style.FILL
     c.paint.textsize = 10
     text_w = c.paint.measure_text(text)[1].width
-    w, h, gap = text_w + 12, 16, 4
-    x = graph_left - gap - w
-    if x < circle_right + gap:
-        x = bar_right + gap
+    w, h = text_w + 12, 16
+    x = bar_right + 4
     y = top + (bar_height - h) / 2
     c.paint.color = PARROT_READY_COLOR if text == "model ready" else PARROT_DUE_COLOR
     c.draw_rrect(skia.RoundRect.from_rect(Rect(x, y, w, h), x=h / 2, y=h / 2))

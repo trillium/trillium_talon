@@ -2,10 +2,12 @@
 
     python3 -I parrot_retrain_fetch.py status|install <trainer url> <token file> <timeout seconds>
 
-Prints {"code": <HTTP status, 0 when unanswered>, "body": <the JSON object answered, or {}>}. Stdlib only, and it must
-run on the system's python3 (3.9 on macOS).
+Prints {"code": <HTTP status, 0 when unanswered>, "body": <the JSON object answered, or {}>}, and "timed_out": true
+when the request may have reached the trainer but no whole reply came back. Stdlib only, and it must run on the
+system's python3 (3.9 on macOS).
 """
 
+import http.client
 import json
 import sys
 import urllib.error
@@ -26,8 +28,16 @@ def request(verb, url, token, timeout):
                 code, raw = resp.status, resp.read()
         except urllib.error.HTTPError as err:
             code, raw = err.code, err.read()
-    except (OSError, ValueError):
+    except (
+        urllib.error.URLError,
+        ValueError,
+    ):  # urllib wraps what fails before the request is out
         return {"code": 0, "body": {}}
+    except (
+        OSError,
+        http.client.HTTPException,
+    ):  # a timeout or cut connection while waiting for the reply
+        return {"code": 0, "body": {}, "timed_out": True}
     try:
         body = json.loads(raw)
     except ValueError:

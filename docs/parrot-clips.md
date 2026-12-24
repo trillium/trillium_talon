@@ -101,8 +101,8 @@ address nothing is asked and nothing is shown; the token is sent only when its f
 
 - **The mode bar cell.** Asked every 5 minutes. Empty when nothing is due, or the trainer does not answer usably. `kitty
   due` names the due sound (`+1` and so on when more are due: those asking for practice come first). `model ready` means a
-  comparison passed and waits for `parrot model install`. The cell sits left of the system graph, or just right of the bar
-  when the graph is too wide to leave room.
+  comparison passed and waits for `parrot model install`. The cell sits just right of the bar, clear of a MacBook's camera
+  cutout.
 - **`parrot status`** reads the trainer and shows one line per sound: labeled new clips out of 20, attempts in 7 days,
   strong near-miss share, retries and why it is due. `parrot status close`, escape or a click outside closes it.
 - **`parrot model install`** posts to the trainer's `POST /models/install`. The trainer runs its checks; a refusal is

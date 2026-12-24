@@ -283,6 +283,19 @@ def test_a_refused_install_says_the_trainers_reason_and_hands_over_nothing(
     assert talon.followed == []
 
 
+def test_an_install_the_trainer_is_still_working_on_is_not_called_unanswered(
+    talon, trainer, monkeypatch
+):
+    trainer.hold.clear()
+    monkeypatch.setattr(talon, "INSTALL_TIMEOUT_S", 1)
+    talon.act.parrot_model_install()
+    finish(talon._install_request)  # the child's own timeout ends it
+    assert [a[:2] for a in trainer.asked] == [("POST", "/models/install")]
+    assert talon.said[-1] == (
+        "no answer from the trainer yet; the install may still finish"
+    )
+
+
 # -- the updater
 
 
@@ -315,25 +328,9 @@ def test_the_updater_is_asked_at_once_unless_the_model_is_loaded_or_was_backed_o
 # -- the bar
 
 
-@pytest.mark.parametrize(
-    "graph_left, pill_right",
-    [
-        (927, 923),  # room beside the circle: the pill ends 4 px before the graph
-        (880, None),  # a wide graph leaves none: the pill goes right of the bar
-    ],
-)
-def test_the_cell_stays_clear_of_the_circle_and_the_graph(
-    load_plugin, mock_canvas, graph_left, pill_right
-):
+def test_the_cell_sits_just_right_of_the_bar(load_plugin, mock_canvas):
     bar = load_plugin("trillium.plugin.mode_indicator.mode_indicator")
-    mock_canvas.paint.textsize = 10
-    bar._draw_parrot_cell(
-        mock_canvas, "kitty due", 0, 25, 852, graph_left=graph_left, bar_right=979
-    )
+    bar._draw_parrot_cell(mock_canvas, "kitty due", 0, 35, bar_right=1066)
     (pill,) = [d[1] for d in mock_canvas.drawings if d[0] == "rrect"]
     assert [d[3] for d in mock_canvas.drawings if d[0] == "text"] == ["kitty due"]
-    if pill_right is None:
-        assert pill.rect.x == 983
-    else:
-        assert pill.rect.x + pill.rect.width == pill_right
-        assert pill.rect.x >= 856
+    assert pill.rect.x == 1070
