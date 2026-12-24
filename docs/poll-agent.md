@@ -2,10 +2,10 @@
 
 Talon no longer starts `herdr tab list`, `security` or `curl` on timers. One small launchd agent (`com.trillium.talon-poll`, same pattern as system-monitor, running outside `~/.talon`) does the polling and writes JSON under `~/.cache/talon-poll/`:
 
-| File | Written | Read by |
-| --- | --- | --- |
-| `herdr_tabs.json` | every 10 s: `herdr tab list` for this Mac and each enabled `herdr machine list` machine (list re-read every 60 s) | `plugin/recall/herdr_tabs.py` (`read_feed`, used by `refresh_all`, which the 10 s `herdr_tab_voice` cron calls) |
-| `twitch_status.json` | every 30 s: Twitch Helix stream status over urllib | `trillium/plugin/twitch/twitch_feed.py` (the `twitch_stream_status` / `twitch_viewer_count` actions) and talon_hud's `content/twitch_status_poller.py` |
+| File                 | Written                                                                                                           | Read by                                                                                                                                                |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `herdr_tabs.json`    | every 10 s: `herdr tab list` for this Mac and each enabled `herdr machine list` machine (list re-read every 60 s) | `plugin/recall/herdr_tabs.py` (`read_feed`, used by `refresh_all`, which the 10 s `herdr_tab_voice` cron calls)                                        |
+| `twitch_status.json` | every 30 s: Twitch Helix stream status over urllib                                                                | `trillium/plugin/twitch/twitch_feed.py` (the `twitch_stream_status` / `twitch_viewer_count` actions) and talon_hud's `content/twitch_status_poller.py` |
 
 Both files are replaced atomically. The agent reads `twitch_client_id` and the bearer token from the Keychain once at start and again only after a 401 (refreshing through `twitch_auth.refresh_oauth_token`), then backs off 5 minutes on repeated failure. A herdr machine whose list fails keeps its last tabs with `ok: false`; Talon counts the misses as before and drops the host after `MAX_MISSES`.
 
