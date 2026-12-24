@@ -7,6 +7,7 @@ the source, and never print the bearer token. A loopback stand-in collector play
 
 import fcntl
 import json
+import os
 import socket
 import subprocess
 import sys
@@ -496,6 +497,8 @@ def test_the_child_runs_under_the_system_python_a_launchd_talon_finds_first(
         text=True,
         timeout=30,
         cwd="/",
+        # ~/.talon/bin/python exports PYTHONHOME, which breaks the system python.
+        env={k: v for k, v in os.environ.items() if not k.startswith("PYTHON")},
     )
     assert done.returncode == 0, done.stderr
     assert len(collector.records()) == 1
