@@ -4,6 +4,8 @@ Map noises (like pop) to actions so they can have contextually differing behavio
 
 from talon import Module, actions, cron, noise, settings
 
+from ..trillium.voice_activity import recorder as voice_activity
+
 mod = Module()
 hiss_cron = None
 
@@ -23,6 +25,7 @@ class Actions:
         https://noise.talonvoice.com/static/previews/pop.mp3 for an
         example.
         """
+        voice_activity.sound("pop")
         actions.skip()
 
     def noise_trigger_hiss(active: bool):

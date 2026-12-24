@@ -30,6 +30,8 @@ import time
 
 from talon import Context, Module, actions, cron, scope, ui
 
+from ..voice_activity import recorder as voice_activity
+
 mod = Module()
 
 mod.tag(
@@ -325,6 +327,7 @@ class PonderingNoiseActions:
         if _debounced("noise_tongue_click"):
             return
         print("[pondering] tongue-click — submit SuperWhisper + exit pondering")
+        voice_activity.sound("tongue-click", "finish")
         _submit_and_exit()
 
     # cmere is the RE-ENTER sound (fired via repeater's opposite override when NOT
@@ -334,4 +337,5 @@ class PonderingNoiseActions:
     def noise_cmere():
         if _debounced("noise_cmere"):
             return
+        voice_activity.sound("kitty-cmere")
         print("[pondering] cmere — ignored (re-enter sound; does not end pondering)")

@@ -5,6 +5,7 @@ from typing import Optional
 from talon import Context, Module, actions, app, cron, ctrl, settings, ui
 
 from ...core.gui.gui import open_gui
+from ...trillium.voice_activity import recorder as voice_activity
 
 hiss_scroll_up = False
 
@@ -369,6 +370,7 @@ class UserActions:
     def noise_trigger_hiss(active: bool):
         if settings.get("user.mouse_enable_hiss_scroll"):
             if active:
+                voice_activity.sound("hiss", "scroll")
                 if hiss_scroll_up:
                     actions.user.mouse_scroll_up_continuous()
                 else:

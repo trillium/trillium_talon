@@ -17,6 +17,7 @@ if hasattr(talon, "test_mode"):
 
     import pytest
 
+    from trillium._boolean_print import boolean_print  # noqa: F401
     from trillium.plugin.repeater import repeater
 
     @pytest.fixture(autouse=True)
@@ -34,7 +35,9 @@ if hasattr(talon, "test_mode"):
             "user", action, [], debounce_s=debounce_s
         )
 
-    def test_sleep_repeat_consumes_armed_override(talon_actions):
+    # Intent of the counted_sounds assertions (the ask): count sound interactions and what
+    # each did.
+    def test_sleep_repeat_consumes_armed_override(talon_actions, counted_sounds):
         submit = MagicMock()
         talon_actions.register_test_action("user", "click_submit_now", submit)
         _arm_repeat(talon_actions)
@@ -42,8 +45,9 @@ if hasattr(talon, "test_mode"):
         talon_actions.user.repeater_sleep_repeat()
 
         submit.assert_called_once_with()
+        assert counted_sounds() == [("tongue-click", "repeat")]
 
-    def test_sleep_opposite_consumes_armed_override(talon_actions):
+    def test_sleep_opposite_consumes_armed_override(talon_actions, counted_sounds):
         enable = MagicMock()
         talon_actions.register_test_action("user", "pondering_enable", enable)
         _arm_opposite(talon_actions)
@@ -51,16 +55,20 @@ if hasattr(talon, "test_mode"):
         talon_actions.user.repeater_sleep_opposite()
 
         enable.assert_called_once_with()
+        assert counted_sounds() == [("kitty-cmere", "reverse")]
 
-    def test_sleep_repeat_without_override_is_noop(talon_actions):
+    def test_sleep_repeat_without_override_is_noop(talon_actions, counted_sounds):
         submit = MagicMock()
         talon_actions.register_test_action("user", "click_submit_now", submit)
 
         talon_actions.user.repeater_sleep_repeat()
 
         submit.assert_not_called()
+        assert counted_sounds() == [("tongue-click", "none")]
 
-    def test_sleep_opposite_without_override_relaunches_pondering(talon_actions):
+    def test_sleep_opposite_without_override_relaunches_pondering(
+        talon_actions, counted_sounds
+    ):
         """No override armed -> the reverse sound re-launches pondering."""
         enable = MagicMock()
         talon_actions.register_test_action("user", "pondering_enable", enable)
@@ -68,6 +76,7 @@ if hasattr(talon, "test_mode"):
         talon_actions.user.repeater_sleep_opposite()
 
         enable.assert_called_once_with()
+        assert counted_sounds() == [("kitty-cmere", "reverse")]
 
     def test_sleep_opposite_without_override_ignores_stored_command(talon_actions):
         """Relaunch pondering even if a repeatable command is stored — cmere

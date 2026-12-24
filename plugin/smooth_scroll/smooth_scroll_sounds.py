@@ -41,7 +41,7 @@ def _armed() -> bool:
     return _armed_at is not None and time.monotonic() - _armed_at < EXPIRY_S
 
 
-def _scroll(direction: str) -> bool:
+def _scroll(direction: str, sound: str) -> bool:
     """Play the demo scroll if armed and not debounced; False means fall through."""
     global _last_scroll
     if not _armed():
@@ -50,15 +50,16 @@ def _scroll(direction: str) -> bool:
     if now - _last_scroll >= DEBOUNCE_S:
         _last_scroll = now
         actions.user.smooth_scroll_mimic(direction)
+        actions.user.voice_activity_sound(sound, "scroll")
     return True
 
 
 @ctx.action_class("user")
 class UserActions:
     def noise_hiss():
-        if not _scroll("down"):
+        if not _scroll("down", "hiss"):
             actions.next()
 
     def noise_shh():
-        if not _scroll("up"):
+        if not _scroll("up", "shh"):
             actions.next()

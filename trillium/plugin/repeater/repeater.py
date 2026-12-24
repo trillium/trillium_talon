@@ -5,6 +5,7 @@ from pathlib import Path
 from talon import Context, Module, actions, resource, scope, speech_system
 
 from ...core.on_phrase.command_logger.command_logger import log_parrot_command
+from ...voice_activity import recorder as voice_activity
 from . import parrot_logger
 from .opposite_mappings import (
     LINE_ENDER_REVERSE_ACTION,
@@ -218,6 +219,11 @@ class Actions:
         except Exception as e:
             actions.user.boolean_print("repeater", f"Failed to perform navigation: {e}")
 
+    def repeater_reverse_spoken():
+        """Reverse the last command, asked in words rather than with the cmere sound"""
+        with voice_activity.muted():
+            actions.user.noise_cmere()
+
     def repeater_sleep_repeat():
         """Sleep-mode repeat: consume only an ARMED override, never the last command.
 
@@ -229,9 +235,11 @@ class Actions:
         cmd_to_log = last_repeatable_cmd
         capture_to_log = last_repeatable_capture
         confidence = get_parrot_confidence()
-        if not _consume_override(
+        consumed = _consume_override(
             "repeat", cmd_to_log, capture_to_log, confidence, sound="tongue_click"
-        ):
+        )
+        voice_activity.sound("tongue-click", "repeat" if consumed else "none")
+        if not consumed:
             actions.user.boolean_print(
                 "repeater", "Sleep repeat: no armed override — ignoring tongue-click"
             )
@@ -249,15 +257,17 @@ class Actions:
         capture_to_log = last_repeatable_capture
         confidence = get_parrot_confidence()
         if override_opposite_action:
-            _consume_override(
+            consumed = _consume_override(
                 "opposite", cmd_to_log, capture_to_log, confidence, sound="cmere"
             )
+            voice_activity.sound("kitty-cmere", "reverse" if consumed else "none")
             return
         ns, action_name, args = LINE_ENDER_REVERSE_ACTION
         actions.user.boolean_print(
             "repeater",
             f"Sleep opposite: no armed override — re-launching pondering ({ns}.{action_name})",
         )
+        voice_activity.sound("kitty-cmere", "reverse")
         getattr(getattr(actions, ns), action_name)(*args)
 
 
@@ -627,20 +637,22 @@ def repeat_last_repeatable(
     """
     # Check if there's a programmatic override set
     if override_repeat_action:
-        _consume_override("repeat", cmd_to_log, capture_to_log, confidence, sound)
-        return
+        return _consume_override(
+            "repeat", cmd_to_log, capture_to_log, confidence, sound
+        )
 
     # Check what the actual last command was
     try:
         actual_last_cmd, _ = actions.core.last_command()
     except IndexError:
         actions.user.boolean_print("repeater", "No command history yet")
-        return
+        return False
 
     if not actual_last_cmd:
         actions.user.boolean_print("repeater", "No command to repeat")
-        return
+        return False
 
+    success = False
     # If the actual last command is excluded, try to use our stored repeatable command
     if actual_last_cmd.trigger in excluded_commands_set:
         # The last command was excluded (e.g., prose), so repeat the stored one instead
@@ -699,6 +711,7 @@ def repeat_last_repeatable(
                 )
         except Exception as e:
             actions.user.boolean_print("repeater", f"Failed to log repeat action: {e}")
+    return success
 
 
 def reverse_special_key():
@@ -737,8 +750,9 @@ def opposite(cmd_to_log=None, capture_to_log=None, confidence=None, sound="cmere
     """
     # Check if there's a programmatic override set
     if override_opposite_action:
-        _consume_override("opposite", cmd_to_log, capture_to_log, confidence, sound)
-        return
+        return _consume_override(
+            "opposite", cmd_to_log, capture_to_log, confidence, sound
+        )
 
     # Use passed-in command or fall back to global
     cmd = cmd_to_log or last_repeatable_cmd
@@ -746,7 +760,7 @@ def opposite(cmd_to_log=None, capture_to_log=None, confidence=None, sound="cmere
 
     if not cmd:
         actions.user.boolean_print("repeater", "No repeatable command to reverse")
-        return
+        return False
 
     command_name = cmd.trigger
     success = True
@@ -816,6 +830,7 @@ def opposite(cmd_to_log=None, capture_to_log=None, confidence=None, sound="cmere
             )
     except Exception as e:
         actions.user.boolean_print("repeater", f"Failed to log reverse action: {e}")
+    return success
 
 
 @ctx.action_class("user")
@@ -830,7 +845,8 @@ class UserActions:
         capture_to_log = last_repeatable_capture
         confidence = get_parrot_confidence()
 
-        repeat_last_repeatable(cmd_to_log, capture_to_log, confidence)
+        acted = repeat_last_repeatable(cmd_to_log, capture_to_log, confidence)
+        voice_activity.sound("tongue-click", "repeat" if acted else "none")
 
     def noise_cmere():
         # Capture command/capture/confidence at entry point to avoid race condition
@@ -838,7 +854,8 @@ class UserActions:
         capture_to_log = last_repeatable_capture
         confidence = get_parrot_confidence()
 
-        opposite(cmd_to_log, capture_to_log, confidence)
+        acted = opposite(cmd_to_log, capture_to_log, confidence)
+        voice_activity.sound("kitty-cmere", "reverse" if acted else "none")
 
     def noise_lip_pop():
-        pass
+        voice_activity.sound("lip-pop")

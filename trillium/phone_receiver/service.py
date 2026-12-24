@@ -113,6 +113,11 @@ class PhraseTap:
         self._seen = threading.Event()
         self._awake = awake
 
+    @property
+    def capturing(self) -> bool:
+        """True while an utterance is waiting for its phrase."""
+        return self._slot is not None
+
     def on_phrase(self, j: Any) -> None:
         if self._slot is not None and not self._seen.is_set():
             self._slot["phrase"] = summarize_phrase(j, self._awake) or UNREADABLE

@@ -11,7 +11,9 @@ _PATH = Path(__file__).parent.parent / "trillium" / "core" / "dictation_hold.py"
 
 @pytest.fixture
 def dh(talon_actions):
-    spec = importlib.util.spec_from_file_location("dictation_hold_under_test", _PATH)
+    spec = importlib.util.spec_from_file_location(
+        "trillium.core.dictation_hold_under_test", _PATH
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     modes = []
@@ -33,10 +35,12 @@ def test_hold_timeout_is_600_seconds(dh):
     assert dh.hold_settings_ctx.settings == {"speech.timeout": 600}
 
 
-def test_tongue_click_releases_hold(dh):
+def test_tongue_click_releases_hold(dh, counted_sounds):
     dh.start()
     dh.HoldNoiseActions.noise_tongue_click()
     assert not dh.is_holding()
+    # Intent (the ask): count sound interactions and what each did.
+    assert counted_sounds() == [("tongue-click", "finish")]
 
 
 def test_click_without_hold_is_harmless(dh):

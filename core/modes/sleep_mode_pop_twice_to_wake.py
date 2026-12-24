@@ -2,6 +2,8 @@ import time
 
 from talon import Context, Module, actions, settings
 
+from ...trillium.voice_activity import recorder as voice_activity
+
 ctx = Context()
 mod = Module()
 
@@ -42,6 +44,8 @@ class UserActions:
         double_pop_speed_minimum = settings.get("user.double_pop_speed_minimum")
         double_pop_speed_maximum = settings.get("user.double_pop_speed_maximum")
         delta = time.perf_counter() - time_last_pop
-        if delta >= double_pop_speed_minimum and delta <= double_pop_speed_maximum:
+        wakes = double_pop_speed_minimum <= delta <= double_pop_speed_maximum
+        voice_activity.sound("pop", "wake" if wakes else "none")
+        if wakes:
             actions.speech.enable()
         time_last_pop = time.perf_counter()

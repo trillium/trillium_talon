@@ -20,6 +20,7 @@ Usage in tests:
 """
 
 import importlib
+import json
 import shlex
 import shutil
 import subprocess
@@ -31,6 +32,31 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(autouse=True)
+def voice_tail(tmp_path, monkeypatch):
+    """Every test's voice activity tail is its own folder, never the real home's."""
+    from trillium.voice_activity import tail
+
+    directory = tmp_path / "voice-activity"
+    monkeypatch.setattr(tail, "DEFAULT_DIR", directory)
+    return directory
+
+
+@pytest.fixture
+def counted_sounds(voice_tail):
+    """Call it for the `(sound, did)` pairs the tail holds, oldest first."""
+
+    def read():
+        return [
+            (line["sound"], line["did"])
+            for path in sorted(voice_tail.glob("events-*.jsonl"))
+            for line in map(json.loads, path.read_text().splitlines())
+            if line["kind"] == "sound"
+        ]
+
+    return read
 
 
 @pytest.fixture

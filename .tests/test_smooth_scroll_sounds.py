@@ -27,7 +27,7 @@ def sounds(monkeypatch):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
 
-    calls, fell_through, clock = [], [], [1000.0]
+    calls, fell_through, clock, counted = [], [], [1000.0], []
     last = [None]
 
     def last_command():
@@ -36,7 +36,10 @@ def sounds(monkeypatch):
         return last[0], None
 
     fake = types.SimpleNamespace(
-        user=types.SimpleNamespace(smooth_scroll_mimic=calls.append),
+        user=types.SimpleNamespace(
+            smooth_scroll_mimic=calls.append,
+            voice_activity_sound=lambda sound, did: counted.append((sound, did)),
+        ),
         core=types.SimpleNamespace(last_command=last_command),
         next=lambda: fell_through.append(True),
     )
@@ -48,6 +51,7 @@ def sounds(monkeypatch):
         mod._on_post_phrase(None)
 
     mod.say, mod.calls, mod.fell_through, mod.clock = say, calls, fell_through, clock
+    mod.counted = counted
     return mod
 
 
@@ -65,6 +69,8 @@ def test_demo_down_arms_hiss_down_and_shh_up(sounds):
     sounds.UserActions.noise_shh()
     assert sounds.calls == ["down", "up"]
     assert sounds.fell_through == []
+    # Intent (captain): count sound interactions and what each did.
+    assert sounds.counted == [("hiss", "scroll"), ("shh", "scroll")]
 
 
 def test_demo_up_also_arms(sounds):

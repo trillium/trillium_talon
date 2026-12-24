@@ -5,6 +5,8 @@ Called by the central on_phrase.py orchestrator, not self-registering.
 
 from talon import actions, cron, scope
 
+from ...voice_activity import recorder as voice_activity
+
 _pending_mimics: list[list[str]] = []
 
 
@@ -46,6 +48,9 @@ def on_pre_phrase(d):
     if len(segments) < 2:
         return
 
+    # Counted here as it was spoken: post:phrase sees it emptied.
+    voice_activity.phrase({"phrase": list(words), "parsed": segments})
+
     # Cancel the current phrase entirely — we'll mimic each segment
     d["phrase"] = []
     if "parsed" in d:
@@ -66,6 +71,7 @@ def _run_segment(idx, segments):
     if idx >= len(segments):
         return
     words = segments[idx]
-    actions.mimic(" ".join(words))
+    with voice_activity.muted():
+        actions.mimic(" ".join(words))
     if idx + 1 < len(segments):
         cron.after("10ms", lambda: _run_segment(idx + 1, segments))
