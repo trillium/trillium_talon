@@ -41,7 +41,7 @@ CAPTURES_WITH_VOCABULARY = [
 class TalonBoot:
     """The scripts under test, freshly loaded, with what they registered with Talon."""
 
-    def __init__(self, monkeypatch):
+    def __init__(self, monkeypatch, settings_dir):
         self.watched, self.contexts, self.capture_rules = {}, [], {}
         boot = self
 
@@ -77,16 +77,19 @@ class TalonBoot:
         vocabulary_file = Context()
         vocabulary_file.lists["user.vocabulary"] = VOCABULARY_TALON_LIST
 
-        for name in (
-            "core.vocabulary.vocabulary",
-            "core.text.text_and_dictation",
-            "trillium.core.phrase_replacer.phrase_replacer",
-        ):
+        def load(name):
             spec = importlib.util.find_spec(name)
             module = importlib.util.module_from_spec(spec)
             monkeypatch.setitem(sys.modules, name, module)
             spec.loader.exec_module(module)
-            setattr(self, name.rsplit(".", 1)[-1], module)
+            return module
+
+        # Loaded afresh too: test_create_spoken_forms.py swaps the shared module's
+        # track_csv_list for the whole session, and that one never watches a file.
+        load("core.user_settings").SETTINGS_DIR = settings_dir
+        self.vocabulary = load("core.vocabulary.vocabulary")
+        self.text_and_dictation = load("core.text.text_and_dictation")
+        self.phrase_replacer = load("trillium.core.phrase_replacer.phrase_replacer")
 
     def save(self, file_name, extra_row=""):
         path, callback = self.watched[file_name]
@@ -111,7 +114,7 @@ class TalonBoot:
 
 @pytest.fixture
 def boot(monkeypatch, tmp_path):
-    boot = TalonBoot(monkeypatch)
+    boot = TalonBoot(monkeypatch, tmp_path)
     path = tmp_path / "phrase_replacements.csv"
     path.write_text(REPLACEMENTS_CSV, encoding="utf-8")
     monkeypatch.setattr(boot.phrase_replacer, "REPLACEMENTS_FILE", path)
