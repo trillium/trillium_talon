@@ -29,7 +29,9 @@ if hasattr(talon, "test_mode"):
     @pytest.fixture
     def history(talon_actions):
         pushed = []
-        talon_actions.register_test_action("user", "add_phrase_to_history", pushed.append)
+        talon_actions.register_test_action(
+            "user", "add_phrase_to_history", pushed.append
+        )
         return pushed
 
     def _app_folder(tmp_path, name, recording):
