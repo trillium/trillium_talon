@@ -3,5 +3,6 @@
 # status, instead of retrying both on timers (docs/poll-agent.md).
 hostname: mini0
 -
+
 settings():
     user.twitch_channel = ""
