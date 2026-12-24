@@ -240,8 +240,6 @@ def forward_once(directory, state_path, url, token, today: date | None = None):
             delivered += len(parsed)
             offsets[key] = offset
             _save(state_path, offsets)
-        if offset:
-            offsets[key] = offset
     # Days that left the window need no offset.
     kept = {day.isoformat() for day in days}
     _save(state_path, {k: v for k, v in offsets.items() if k in kept})
