@@ -148,10 +148,14 @@ class Context:
     Implements something like the Context class built in to Talon
     """
 
-    lists = {}
-    tags = set()
-    settings = {}
     matches = ""
+
+    def __init__(self, name=None, *, desc=None):
+        # Per instance: Talon keeps each context's lists apart, so a list written to
+        # the wrong context must not show up on the right one.
+        self.lists = {}
+        self.tags = set()
+        self.settings = {}
 
     def action_class(self, path=None):
         def __funcwrapper(clazz):
