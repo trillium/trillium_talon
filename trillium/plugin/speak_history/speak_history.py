@@ -47,7 +47,10 @@ _env["PATH"] = ":".join(
     ]
 )
 
-_page: int = 0
+# Where each page opened so far starts, the current one last: the number of entries before
+# it, and the line it starts at within its first entry. PAGE_SIZE is the most a page holds;
+# how much of that fits is known only once it is drawn, so the way back is remembered.
+_page_starts: list[tuple[int, int]] = [(0, 0)]
 _caller_filter: str = ""
 _entries: list[dict] = []
 _total_count: int = 0
@@ -128,10 +131,15 @@ def _fetch_playing_id() -> tuple[int | None, int | None]:
 def _query_entries() -> tuple[list[dict], int]:
     """Query the speak CLI for the current page and filter."""
     try:
-        return _fetch_entries(PAGE_SIZE, _page * PAGE_SIZE)
+        return _fetch_entries(PAGE_SIZE, _page_starts[-1][0])
     except Exception as e:
         print(f"speak_history: query failed: {e}")
         return [], 0
+
+
+def _shown_entries() -> list[dict]:
+    """The entries that are on the page, so the only ones a name or number picks."""
+    return _entries[: overlay.shown_count()]
 
 
 def _refresh():
@@ -149,7 +157,15 @@ def _refresh():
             f_entries.result(),
             f_playing.result(),
         )
+    # Entries spoken since the last look push every older one back, so a page further
+    # down follows its own entries instead of changing under the reader.
+    known = _total_count
+    while len(_page_starts) > 1 and 0 < known < total:
+        added, known = total - known, total
+        _page_starts[1:] = [(before + added, line) for before, line in _page_starts[1:]]
+        entries, total = _query_entries()
     refresh_key = (
+        _page_starts[-1],
         tuple(e["id"] for e in entries),
         total,
         playing_id,
@@ -165,11 +181,11 @@ def _refresh():
         clause_idx,
     )
     _last_refresh_key = refresh_key
-    total_pages = max(1, (_total_count + PAGE_SIZE - 1) // PAGE_SIZE)
+    first_entry, first_line = _page_starts[-1]
     overlay.update(
         entries=_entries,
-        page=_page,
-        total_pages=total_pages,
+        first_entry=first_entry,
+        first_line=first_line,
         total_count=_total_count,
         caller_filter=_caller_filter,
         playing_history_id=_playing_history_id,
@@ -194,14 +210,14 @@ def _stop_polling():
 def _reset():
     """Return to the closed state: no polling, no tag, nothing selected."""
     global \
-        _page, \
+        _page_starts, \
         _caller_filter, \
         _entries, \
         _total_count, \
         _selected_shape, \
         _selected_shape_idx, \
         _last_refresh_key
-    _page = 0
+    _page_starts = [(0, 0)]
     _caller_filter = ""
     _entries = []
     _total_count = 0
@@ -223,8 +239,8 @@ overlay.set_on_hide(_reset)
 class Actions:
     def speak_history_show(caller: str = ""):
         """Open the speak history overlay, optionally filtered by caller"""
-        global _page, _caller_filter
-        _page = 0
+        global _page_starts, _caller_filter
+        _page_starts = [(0, 0)]
         _caller_filter = caller
         history_ctx.tags = ["user.speak_history_active"]
         overlay.show()
@@ -238,19 +254,23 @@ class Actions:
 
     def speak_history_next():
         """Go to the next page of history"""
-        global _page, _selected_shape, _selected_shape_idx
-        total_pages = max(1, (_total_count + PAGE_SIZE - 1) // PAGE_SIZE)
-        if _page < total_pages - 1:
-            _page += 1
+        global _selected_shape, _selected_shape_idx
+        start = overlay.next_start()
+        if start is None:
+            return
+        passed, line = start
+        before = _page_starts[-1][0] + passed
+        if before < _total_count:
+            _page_starts.append((before, line))
             _selected_shape = None
             _selected_shape_idx = None
             _refresh()
 
     def speak_history_previous():
         """Go to the previous page of history"""
-        global _page, _selected_shape, _selected_shape_idx
-        if _page > 0:
-            _page -= 1
+        global _selected_shape, _selected_shape_idx
+        if len(_page_starts) > 1:
+            _page_starts.pop()
             _selected_shape = None
             _selected_shape_idx = None
             _refresh()
@@ -258,7 +278,7 @@ class Actions:
     def speak_history_replay(row_number: int):
         """Re-speak a history entry by 0-based index on the current page"""
         idx = row_number
-        if idx < 0 or idx >= len(_entries):
+        if idx < 0 or idx >= len(_shown_entries()):
             return
         row_id = str(_entries[idx]["id"])
         subprocess.Popen(
@@ -269,15 +289,15 @@ class Actions:
 
     def speak_history_filter(caller: str):
         """Filter history to a specific caller"""
-        global _page, _caller_filter
-        _page = 0
+        global _page_starts, _caller_filter
+        _page_starts = [(0, 0)]
         _caller_filter = caller
         _refresh()
 
     def speak_history_clear_filter():
         """Clear the caller filter and show all entries"""
-        global _page, _caller_filter
-        _page = 0
+        global _page_starts, _caller_filter
+        _page_starts = [(0, 0)]
         _caller_filter = ""
         _refresh()
 
@@ -329,7 +349,7 @@ class Actions:
     def speak_history_replay_last(count: int):
         """Replay the last N history entries in chronological order"""
         # Short-circuit: if count fits in the current page (already fetched), skip the subprocess
-        if count <= len(_entries) and _page == 0:
+        if count <= len(_entries) and len(_page_starts) == 1:
             entries = _entries[-count:]
         else:
             try:
@@ -350,7 +370,7 @@ class Actions:
         """Select a shape entry — highlights entry and shows clause letters"""
         global _selected_shape, _selected_shape_idx
         idx = shape_to_index(shape)
-        if idx < 0 or idx >= len(_entries):
+        if idx < 0 or idx >= len(_shown_entries()):
             return
         _selected_shape = shape
         _selected_shape_idx = idx
@@ -359,7 +379,7 @@ class Actions:
     def speak_history_select_clause(letter: str):
         """Play a clause within the currently shape-selected entry"""
         global _selected_shape, _selected_shape_idx
-        if _selected_shape_idx is None or _selected_shape_idx >= len(_entries):
+        if _selected_shape_idx is None or _selected_shape_idx >= len(_shown_entries()):
             return
         clause_idx = letter_to_index(letter)
         if clause_idx < 0:
@@ -379,7 +399,7 @@ class Actions:
         """Combined one-breath command: select shape and play clause"""
         global _selected_shape, _selected_shape_idx
         idx = shape_to_index(shape)
-        if idx < 0 or idx >= len(_entries):
+        if idx < 0 or idx >= len(_shown_entries()):
             return
         _selected_shape = shape
         _selected_shape_idx = idx

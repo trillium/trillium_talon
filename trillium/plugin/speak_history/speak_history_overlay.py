@@ -7,6 +7,8 @@ Reuses the speak_review teal/amber palette.
 Uses DismissibleOverlay for lifecycle management.
 """
 
+from typing import NamedTuple
+
 from talon import ui
 from talon.skia.canvas import Canvas as SkiaCanvas
 from talon.ui import Rect
@@ -57,17 +59,21 @@ CMD_HEADER_SIZE = 20
 ROW_PAD = 12
 ENTRY_GAP = 8
 PANEL_GAP = 16  # gap between main and command panels
+SCREEN_MARGIN = 40  # screen height the main panel always leaves free
 
 # ── State ──
 
 _entries: list[dict] = []
-_page: int = 0
-_total_pages: int = 0
+_first_entry: int = 0  # how many entries of the history come before this page
+_first_line: int = 0  # line of the first entry this page starts at
 _total_count: int = 0
 _caller_filter: str = ""
 _playing_history_id: int | None = None
 _playing_clause_idx: int | None = None
 _selected_shape_idx: int | None = None
+# What the last draw put on the page; None and 0 until update() has been drawn.
+_shown_count: int = 0
+_next_start: tuple[int, int] | None = None
 
 HINTS = [
     ('"<shape>"', "select entry"),
@@ -87,6 +93,15 @@ HINTS = [
 
 TEXT_INDENT = 16
 LINE_HEIGHT = ENTRY_TEXT_SIZE + 4
+HEADER_HEIGHT = PANEL_PAD + HEADER_SIZE + 8 + SUBTITLE_SIZE + 16
+
+
+class _Part(NamedTuple):
+    """The lines of one entry that are on this page."""
+
+    lines: list[tuple[int, str]]  # (clause index, text)
+    continued: bool  # the entry's first lines are on an earlier page
+    cut: bool  # the entry's last lines are on the next page
 
 
 def _wrap_text(c: SkiaCanvas, text: str, max_width: float) -> list[str]:
@@ -108,10 +123,59 @@ def _wrap_text(c: SkiaCanvas, text: str, max_width: float) -> list[str]:
     return lines
 
 
-def _entry_row_height(clause_lines: list[list[str]]) -> float:
+def _wrap_entry(c: SkiaCanvas, entry: dict, max_width: float) -> list[tuple[int, str]]:
+    """The entry's text as (clause index, line), each clause starting on its own line."""
+    clauses = entry.get("clauses") or [entry.get("text", "")]
+    return [
+        (ci, line)
+        for ci, clause in enumerate(clauses)
+        for line in _wrap_text(c, clause, max_width)
+    ]
+
+
+def _entry_row_height(line_count: int) -> float:
     """Height of one entry, from its label down to its separator line."""
-    line_count = sum(len(lines) for lines in clause_lines)
     return ROW_NUM_SIZE + ENTRY_GAP + line_count * LINE_HEIGHT + ROW_PAD
+
+
+def _entry_height(line_count: int) -> float:
+    """Height one entry takes from the page, its separator and the gap below included."""
+    return _entry_row_height(line_count) + 1 + ROW_PAD
+
+
+def _fill_page(
+    entries: list[list[tuple[int, str]]], first_line: int, room: float
+) -> tuple[list[_Part], tuple[int, int]]:
+    """Choose what fits in `room`: the parts to draw, and where the next page starts.
+
+    That start is (entries to move past, line within the entry then first). Only an
+    entry taller than a whole page is split; any other moves to the next page whole.
+    """
+    parts: list[_Part] = []
+    for i, lines in enumerate(entries):
+        # The last line at most: a display changed to a wider one wraps into fewer lines.
+        start = min(first_line, len(lines) - 1) if i == 0 else 0
+        rest = lines[start:]
+        if _entry_height(len(rest)) <= room:
+            parts.append(_Part(rest, continued=start > 0, cut=False))
+            room -= _entry_height(len(rest))
+            continue
+        if parts:
+            return parts, (i, 0)
+        # One line's height stays free for the note that the entry goes on.
+        count = max(1, int((room - _entry_height(1)) // LINE_HEIGHT))
+        part = _Part(rest[:count], continued=start > 0, cut=True)
+        return [part], (0, start + count)
+    return parts, (len(entries), 0)
+
+
+def _count_text() -> str:
+    """Which entries of the history this page shows."""
+    if _shown_count == 0 or _shown_count == _total_count:
+        return f"{_total_count} entries"
+    first, last = _first_entry + 1, _first_entry + _shown_count
+    shown = f"{first}" if first == last else f"{first}\u2013{last}"
+    return f"{shown} of {_total_count} entries"
 
 
 def _calc_cmd_panel_size(c: SkiaCanvas) -> tuple[float, float]:
@@ -173,6 +237,7 @@ def _draw_cmd_panel(c: SkiaCanvas, rect: Rect):
 
 
 def _on_draw(c: SkiaCanvas, overlay: DismissibleOverlay):
+    global _shown_count, _next_start
     screen = ui.main_screen()
     sr = screen.rect
 
@@ -189,30 +254,18 @@ def _on_draw(c: SkiaCanvas, overlay: DismissibleOverlay):
     content_w = main_w - PANEL_PAD * 2
     text_wrap_w = content_w - TEXT_INDENT
 
-    # Pre-wrap all entry texts, each clause starting on its own line
     c.paint.textsize = ENTRY_TEXT_SIZE
-    wrapped_entries: list[list[list[str]]] = []
-    for entry in _entries:
-        clauses = entry.get("clauses") or [entry.get("text", "")]
-        wrapped_entries.append(
-            [_wrap_text(c, clause, text_wrap_w) for clause in clauses]
-        )
+    wrapped_entries = [_wrap_entry(c, entry, text_wrap_w) for entry in _entries]
+    room = sr.height - SCREEN_MARGIN - HEADER_HEIGHT - PANEL_PAD
+    parts, _next_start = _fill_page(wrapped_entries, _first_line, room)
+    _shown_count = len(parts)
 
     # Calculate main panel height (no hints now)
-    main_h = PANEL_PAD
-    main_h += HEADER_SIZE + 8
-    main_h += SUBTITLE_SIZE + 16
-
+    main_h = HEADER_HEIGHT + PANEL_PAD
     if entry_count == 0:
         main_h += ENTRY_TEXT_SIZE + ROW_PAD
     else:
-        for clause_lines in wrapped_entries:
-            main_h += _entry_row_height(clause_lines) + 1 + ROW_PAD
-
-    main_h += PANEL_PAD
-
-    if main_h > sr.height - 40:
-        main_h = sr.height - 40
+        main_h += sum(_entry_height(len(part.lines) + part.cut) for part in parts)
 
     # Position both panels centered as a group
     total_w = main_w + PANEL_GAP + cmd_w
@@ -254,13 +307,11 @@ def _on_draw(c: SkiaCanvas, overlay: DismissibleOverlay):
     # Subtitle
     c.paint.textsize = SUBTITLE_SIZE
     c.paint.color = DIM_COLOR
-    parts = []
+    subtitle = []
     if _caller_filter:
-        parts.append(f"caller: {_caller_filter}")
-    parts.append(f"{_total_count} entries")
-    if _total_pages > 1:
-        parts.append(f"page {_page + 1}/{_total_pages}")
-    c.draw_text("  \u00b7  ".join(parts), cx, cy + SUBTITLE_SIZE)
+        subtitle.append(f"caller: {_caller_filter}")
+    subtitle.append(_count_text())
+    c.draw_text("  \u00b7  ".join(subtitle), cx, cy + SUBTITLE_SIZE)
     cy += SUBTITLE_SIZE + 16
 
     # Entry rows
@@ -269,9 +320,9 @@ def _on_draw(c: SkiaCanvas, overlay: DismissibleOverlay):
         c.paint.color = DIM_COLOR
         c.draw_text("No entries found.", cx, cy + ENTRY_TEXT_SIZE)
     else:
-        labels = overlay_labels(len(_entries), mode="shape")
-        for i, entry in enumerate(_entries):
-            clause_lines = wrapped_entries[i]
+        labels = overlay_labels(len(parts), mode="shape")
+        for i, part in enumerate(parts):
+            entry = _entries[i]
             is_selected = i == _selected_shape_idx
             is_playing = (
                 _playing_history_id is not None
@@ -284,7 +335,7 @@ def _on_draw(c: SkiaCanvas, overlay: DismissibleOverlay):
                     cx - TEXT_INDENT,
                     cy,
                     content_w + TEXT_INDENT,
-                    _entry_row_height(clause_lines),
+                    _entry_row_height(len(part.lines) + part.cut),
                     bar_color=HIGHLIGHT_SELECTED if is_selected else HIGHLIGHT_PLAYING,
                     fill_color=HIGHLIGHT_SELECTED_FILL if is_selected else None,
                 )
@@ -297,6 +348,8 @@ def _on_draw(c: SkiaCanvas, overlay: DismissibleOverlay):
 
             c.paint.color = ACCENT
             caller_text = entry.get("caller", "") or ""
+            if part.continued:
+                caller_text = f"{caller_text} (continued)".lstrip()
             c.draw_text(caller_text, cx + num_w, cy + ROW_NUM_SIZE)
 
             c.paint.textsize = TIME_SIZE
@@ -307,21 +360,30 @@ def _on_draw(c: SkiaCanvas, overlay: DismissibleOverlay):
 
             cy += ROW_NUM_SIZE + ENTRY_GAP
 
-            letters = overlay_labels(len(clause_lines), mode="letter")
-            for ci, lines in enumerate(clause_lines):
-                if is_selected and ci < len(letters):
+            letters = overlay_labels(part.lines[-1][0] + 1, mode="letter")
+            last_ci = None
+            for ci, line in part.lines:
+                if is_selected and ci != last_ci and ci < len(letters):
                     c.paint.textsize = CLAUSE_LABEL_SIZE
                     c.paint.color = CLAUSE_LABEL_COLOR
                     c.draw_text(f"{letters[ci]}.", cx, cy + ENTRY_TEXT_SIZE)
+                last_ci = ci
 
                 c.paint.textsize = ENTRY_TEXT_SIZE
                 if is_playing and ci == _playing_clause_idx:
                     c.paint.color = CLAUSE_ACTIVE
                 else:
                     c.paint.color = TEXT_COLOR if ci % 2 == 0 else DIM_COLOR
-                for line in lines:
-                    c.draw_text(line, cx + TEXT_INDENT, cy + ENTRY_TEXT_SIZE)
-                    cy += LINE_HEIGHT
+                c.draw_text(line, cx + TEXT_INDENT, cy + ENTRY_TEXT_SIZE)
+                cy += LINE_HEIGHT
+
+            if part.cut:
+                c.paint.textsize = HINT_DETAIL_SIZE
+                c.paint.color = ACCENT
+                c.draw_text(
+                    '"next" shows the rest', cx + TEXT_INDENT, cy + ENTRY_TEXT_SIZE
+                )
+                cy += LINE_HEIGHT
 
             cy += ROW_PAD
 
@@ -359,8 +421,8 @@ def set_on_hide(callback):
 
 def update(
     entries: list[dict],
-    page: int,
-    total_pages: int,
+    first_entry: int,
+    first_line: int,
     total_count: int,
     caller_filter: str,
     playing_history_id: int | None,
@@ -368,17 +430,30 @@ def update(
     selected_shape_idx: int | None,
 ):
     """Update overlay state and re-freeze the canvas."""
-    global _entries, _page, _total_pages, _total_count, _caller_filter
+    global _entries, _first_entry, _first_line, _total_count, _caller_filter
     global _playing_history_id, _playing_clause_idx, _selected_shape_idx
+    global _shown_count, _next_start
     _entries = entries
-    _page = page
-    _total_pages = total_pages
+    _first_entry = first_entry
+    _first_line = first_line
     _total_count = total_count
     _caller_filter = caller_filter
     _playing_history_id = playing_history_id
     _playing_clause_idx = playing_clause_idx
     _selected_shape_idx = selected_shape_idx
+    _shown_count = 0
+    _next_start = None
     _overlay.freeze()
+
+
+def shown_count() -> int:
+    """How many of the entries given to update() are on the page, whole or in part."""
+    return _shown_count
+
+
+def next_start() -> tuple[int, int] | None:
+    """Where the next page starts: (entries to move past, line within the entry then first)."""
+    return _next_start
 
 
 def show():
