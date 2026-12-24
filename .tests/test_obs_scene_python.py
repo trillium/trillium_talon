@@ -11,18 +11,12 @@ stand-in obsws_python, which writes down each request; `security` is a stand-in 
 no test reads a real keychain. The scene names are from a real OBS scene collection.
 """
 
-import importlib
 import json
 import socket
-import sys
 import threading
 import types
-from pathlib import Path
 
 import pytest
-
-# The mode bar imports `....plugin.obs`, so the repo is loaded as a package.
-_PKG = "obs_repo_under_test"
 
 OBS_CLIENT = """\
 import os, types
@@ -104,21 +98,14 @@ def mac(tmp_path, monkeypatch, python_tool, talon_settings):
 
 
 @pytest.fixture
-def load(monkeypatch):
-    """Load fresh copies of the plugins, which share one search as in one Talon start."""
-    package = types.ModuleType(_PKG)
-    package.__path__ = [str(Path(__file__).parents[1])]
-    monkeypatch.setitem(sys.modules, _PKG, package)
-
+def load(load_plugin, monkeypatch):
     def load(name, installed_pythons=()):
         # The computer running the tests may have a Homebrew Python of its own.
-        search = importlib.import_module(f"{_PKG}.plugin.obs.obs_python")
+        search = load_plugin("plugin.obs.obs_python")
         monkeypatch.setattr(search, "_INSTALLED_PYTHONS", installed_pythons)
-        return importlib.import_module(f"{_PKG}.{name}")
+        return load_plugin(name)
 
-    yield load
-    for name in [name for name in sys.modules if name.startswith(f"{_PKG}.")]:
-        del sys.modules[name]
+    return load
 
 
 @pytest.fixture
