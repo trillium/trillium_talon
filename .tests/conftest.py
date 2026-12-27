@@ -44,6 +44,28 @@ def voice_tail(tmp_path, monkeypatch):
     return directory
 
 
+@pytest.fixture(autouse=True)
+def talon_recordings(tmp_path, monkeypatch):
+    """Every test's repeat, reverse and command history logs go to its own folder,
+    never the real home's `~/.talon/recordings`.
+
+    The folder is not created here, because some tests check that `tmp_path` holds only
+    their own files. The history writer drops its line when the folder is missing, so a
+    test that reads the history creates it first.
+    """
+    from trillium.core.on_phrase.command_logger import command_logger
+    from trillium.plugin.repeater import parrot_logger
+
+    directory = tmp_path / "talon-recordings"
+    history = directory / "command_history.jsonl"
+    monkeypatch.setattr(command_logger, "COMMANDS_JSONL", history)
+    monkeypatch.setattr(
+        command_logger, "COMMANDS_RECORDINGS_DIR", directory / "commands"
+    )
+    monkeypatch.setattr(parrot_logger, "PARROT_RECORDINGS_DIR", directory / "parrot")
+    return directory
+
+
 @pytest.fixture
 def counted_sounds(voice_tail):
     """Call it for the `(sound, did)` pairs the tail holds, oldest first."""

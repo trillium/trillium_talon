@@ -160,9 +160,6 @@ def desk(monkeypatch, talon_actions, talon_settings, tmp_path):
     monkeypatch.setattr(repeater, "last_repeatable_cmd", teach)
     monkeypatch.setattr(repeater, "last_repeatable_capture", None)
     monkeypatch.setattr(sleep_double_click, "time_last_click", 0.0)
-    # The real loggers append to files in the home folder.
-    monkeypatch.setattr(repeater.parrot_logger, "log_parrot_action", lambda *_: None)
-    monkeypatch.setattr(repeater, "log_parrot_command", lambda *_, **__: None)
     test_action = talon_actions.register_test_action
     test_action("core", "last_command", lambda: (teach, None))
     test_action("core", "repeat_phrase", desk.repeat_phrase)

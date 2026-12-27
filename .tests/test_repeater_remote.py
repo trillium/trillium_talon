@@ -3,8 +3,7 @@
 The ask: Repeat and Reverse use the existing repeater, so they act on whatever was done
 last, by voice or by tap. These drive `repeater_repeat_last`, `repeater_reverse_last` and
 `repeater_status` through the repeater's own code, with only Talon's core actions and
-the target actions standing in. The logs are pointed at a temporary folder: tests never
-write to `~/.talon/recordings`.
+the target actions standing in.
 """
 
 import json
@@ -14,8 +13,7 @@ import pytest
 import talon
 from talon import scope
 
-from trillium.core.on_phrase.command_logger import command_logger
-from trillium.plugin.repeater import parrot_logger, repeater
+from trillium.plugin.repeater import repeater
 
 EXCLUDED = "<user.raw_prose>"  # the first row of excluded_commands.csv
 
@@ -26,12 +24,10 @@ def _cmd(rule):
 
 
 @pytest.fixture
-def talon_core(talon_actions, tmp_path, monkeypatch):
+def talon_core(talon_actions, monkeypatch):
     """Talon's last-command history and a record of what the repeater ran."""
     ran = []
-    history = types.SimpleNamespace(last=None, ran=ran, parrot_dir=tmp_path / "parrot")
-    monkeypatch.setattr(parrot_logger, "PARROT_RECORDINGS_DIR", history.parrot_dir)
-    monkeypatch.setattr(command_logger, "COMMANDS_JSONL", tmp_path / "history.jsonl")
+    history = types.SimpleNamespace(last=None, ran=ran)
     monkeypatch.setattr(repeater, "last_repeatable_cmd", None)
     monkeypatch.setattr(repeater, "last_repeatable_capture", None)
     scope.reset()
@@ -129,17 +125,18 @@ def test_nothing_done_yet_means_both_buttons_say_nothing(talon_core):
 
 
 def test_a_button_press_is_recorded_as_a_command_not_as_a_mouth_sound(
-    talon_core, tmp_path
+    talon_core, talon_recordings
 ):
+    talon_recordings.mkdir()
     _did(talon_core, "card next")
     talon.actions.user.repeater_repeat_last()
-    assert not talon_core.parrot_dir.exists()
-    (line,) = (tmp_path / "history.jsonl").read_text().splitlines()
+    assert not (talon_recordings / "parrot").exists()
+    (line,) = (talon_recordings / "command_history.jsonl").read_text().splitlines()
     entry = json.loads(line)
     assert entry["source"] == "repeat" and entry["sound"]["name"] == "phone"
 
 
-def test_the_tongue_click_still_writes_its_parrot_record(talon_core):
+def test_the_tongue_click_still_writes_its_parrot_record(talon_core, talon_recordings):
     _did(talon_core, "card next")
     repeater.repeat_last_repeatable()
-    assert len(list(talon_core.parrot_dir.glob("repeat__*.json"))) == 1
+    assert len(list((talon_recordings / "parrot").glob("repeat__*.json"))) == 1
