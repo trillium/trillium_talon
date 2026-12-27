@@ -11,9 +11,10 @@ Run on each computer that runs Talon after a merge (docs/live-sync.md). Stdlib o
 3. Restart Talon (when it is running, or with --start on macOS) and read talon.log: whether the boot
    launched (and which callback stalled it when not), startup errors, modules that failed to import and
    were fine on the previous boot, and errors from drawing code.
+4. On macOS, turn on Talon's own "Start on Login" when it is off, so Talon starts again after the Mac restarts.
 
-Prints one JSON summary. Exit 0 when the checkout is on main, the boot is clean and the talon-poll agent did not fail,
-1 otherwise.
+Prints one JSON summary. Exit 0 when the checkout is on main, the boot is clean, the talon-poll agent did not fail and
+Talon starts at login, 1 otherwise.
 """
 
 import argparse
@@ -446,6 +447,100 @@ def sync_poll_agent(repo):
         return f"failed: {exc}"
 
 
+LOGIN_ITEM = "com.talonvoice.TalonLauncher"
+# Talon's own "Start on Login" menu item, replayed inside Talon through its REPL. macOS registers a login item only for
+# the app bundle that holds it (Talon.app/Contents/Library/LoginItems), so these calls have to come from Talon's own
+# process. The menu item also saves the running Talon.app's path as Talon's startOnLoginPath setting.
+TURN_ON_AT_LOGIN = r"""
+import ctypes, json
+P = ctypes.c_void_p
+cf = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+cs = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/CoreServices.framework/CoreServices")
+sm = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/ServiceManagement.framework/ServiceManagement")
+cf.CFBundleGetMainBundle.restype = P
+cf.CFBundleCopyBundleURL.restype = P
+cf.CFBundleCopyBundleURL.argtypes = [P]
+cf.CFURLGetFileSystemRepresentation.argtypes = [P, ctypes.c_bool, ctypes.c_char_p, ctypes.c_long]
+cf.CFURLCreateFromFileSystemRepresentation.restype = P
+cf.CFURLCreateFromFileSystemRepresentation.argtypes = [P, ctypes.c_char_p, ctypes.c_long, ctypes.c_bool]
+cf.CFStringCreateWithCString.restype = P
+cf.CFStringCreateWithCString.argtypes = [P, ctypes.c_char_p, ctypes.c_uint32]
+cf.CFPreferencesSetAppValue.argtypes = [P, P, P]
+cf.CFPreferencesAppSynchronize.restype = ctypes.c_bool
+cf.CFPreferencesAppSynchronize.argtypes = [P]
+cs.LSRegisterURL.restype = ctypes.c_int32
+cs.LSRegisterURL.argtypes = [P, ctypes.c_bool]
+sm.SMLoginItemSetEnabled.restype = ctypes.c_bool
+sm.SMLoginItemSetEnabled.argtypes = [P, ctypes.c_bool]
+cfstr = lambda text: cf.CFStringCreateWithCString(None, text.encode(), 0x08000100)
+buf = ctypes.create_string_buffer(4096)
+cf.CFURLGetFileSystemRepresentation(cf.CFBundleCopyBundleURL(cf.CFBundleGetMainBundle()), True, buf, len(buf))
+app = buf.value.decode()
+helper = (app + "/Contents/Library/LoginItems/TalonLauncher.app").encode()
+status = cs.LSRegisterURL(cf.CFURLCreateFromFileSystemRepresentation(None, helper, len(helper), True), True)
+if status:
+    result = {"ok": False, "why": f"LSRegisterURL answered {status} for {helper.decode()}"}
+elif not sm.SMLoginItemSetEnabled(cfstr("com.talonvoice.TalonLauncher"), True):
+    result = {"ok": False, "why": "SMLoginItemSetEnabled refused com.talonvoice.TalonLauncher"}
+else:
+    cf.CFPreferencesSetAppValue(cfstr("startOnLoginPath"), cfstr(app), cfstr("com.talonvoice.Talon"))
+    result = {"ok": True, "app": app, "saved": cf.CFPreferencesAppSynchronize(cfstr("com.talonvoice.Talon"))}
+print("start_on_login " + json.dumps(result))
+"""
+
+
+def login_item_registered():
+    run = subprocess.run(
+        ["launchctl", "print", f"gui/{os.getuid()}/{LOGIN_ITEM}"],
+        capture_output=True,
+        timeout=10,
+    )
+    return run.returncode == 0
+
+
+def sync_start_on_login():
+    """Make Talon start by itself when this Mac's user logs in, as Talon's "Start on Login" menu item does.
+
+    Returns "on" (its login item is already registered), "turned on", "skipped" (not macOS), "off: ..." when Talon is
+    not running to register it, or "failed: ..." with the reason, and never raises: a Mac whose Talon does not start
+    at login stays off after its next restart until someone starts it, but that must not block the move to main.
+    """
+    if sys.platform != "darwin":
+        return "skipped"
+    try:
+        if login_item_registered():
+            return "on"
+        if not talon_running():
+            return "off: Talon is not running, and only Talon can register its own login item"
+        answer = subprocess.run(
+            [str(TALON_HOME / "bin" / "repl")],
+            # The REPL reads one statement per line.
+            input=f"exec({TURN_ON_AT_LOGIN!r})\n".encode(),
+            capture_output=True,
+            timeout=30,
+        )
+        said = [
+            json.loads(line.removeprefix("start_on_login "))
+            for line in answer.stdout.decode(errors="replace").splitlines()
+            if line.startswith("start_on_login ")
+        ]
+        if not said:
+            last = answer.stderr.decode(errors="replace").strip().splitlines()
+            why = f": {last[-1]}" if last else ""
+            return f"failed: Talon's REPL gave no answer{why}"
+        if not said[-1]["ok"]:
+            return f"failed: {said[-1]['why']}"
+        for _ in range(10):
+            if login_item_registered():
+                return "turned on"
+            time.sleep(0.5)
+        return f"failed: Talon registered its login item, but launchd does not list {LOGIN_ITEM}"
+    except subprocess.TimeoutExpired:
+        return "failed: Talon's REPL did not answer within 30 s"
+    except Exception as exc:
+        return f"failed: {exc}"
+
+
 def talon_running():
     # The macOS app's process is named "Talon", the Linux build's "talon".
     name = "talon" if LINUX else "Talon"
@@ -607,6 +702,11 @@ def main(argv=None):
         else:
             summary["result"] = not_restarted(p["current"], talon_running())
             clean = True
+        # After the restart, so a Talon that --start just started can register its login item.
+        summary["start_on_login"] = sync_start_on_login()
+        if summary["start_on_login"] not in ("on", "turned on", "skipped"):
+            summary["result"] += "; Talon does not start at login here"
+            clean = False
         if summary["poll_agent"].startswith("failed"):
             summary["result"] += "; the talon-poll agent needs a look"
             clean = False
