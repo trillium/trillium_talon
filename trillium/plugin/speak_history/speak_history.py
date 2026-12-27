@@ -20,7 +20,6 @@ from . import speak_history_overlay as overlay
 _SPEAK_LIB = os.path.expanduser("~/code/speak/lib")
 if _SPEAK_LIB not in _sys.path:
     _sys.path.insert(0, _SPEAK_LIB)
-from speakd.text import split_clauses  # noqa: E402 - importable only after the sys.path insert above
 
 mod = Module()
 
@@ -29,7 +28,7 @@ mod.list("speak_history_caller", desc="Caller name mappings for speak history fi
 
 history_ctx = Context()
 
-SPEAK = "/Users/trilliumsmith/code/speak/bin/speak"
+SPEAK = os.path.expanduser("~/code/speak/bin/speak")
 PAGE_SIZE = 8
 
 _env = os.environ.copy()
@@ -37,7 +36,7 @@ _env["PATH"] = ":".join(
     [
         "/opt/homebrew/bin",
         "/opt/homebrew/sbin",
-        "/Users/trilliumsmith/.local/bin",
+        os.path.expanduser("~/.local/bin"),
         "/usr/local/bin",
         "/usr/bin",
         "/bin",
@@ -95,6 +94,10 @@ def _fetch_entries(count: int, offset: int) -> tuple[list[dict], int]:
     else:
         args = [SPEAK, "--history", str(count), "--offset", str(offset)]
     result = subprocess.run(args, capture_output=True, text=True, timeout=2, env=_env)
+    # Imported here, not at load: a computer without the speak checkout has no speakd,
+    # and a failed import at load would take every action in this module with it.
+    from speakd.text import split_clauses
+
     data = json.loads(result.stdout)
     entries = data.get("entries", [])
     total = data.get("total", 0)
