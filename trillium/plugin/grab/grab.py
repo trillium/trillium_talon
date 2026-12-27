@@ -12,14 +12,15 @@ Backed by ~/code/herdr-hats-spike/grab.ts (herdr pane read -> fragment match ->
 herdr pane send-text). Full absolute paths because Talon's shell PATH is minimal.
 """
 
+import os
 import shlex
 
 from talon import Module, actions
 
 mod = Module()
 
-_BUN = "/Users/trilliumsmith/.bun/bin/bun"
-_GRAB = "/Users/trilliumsmith/code/herdr-hats-spike/grab.ts"
+_BUN = os.path.expanduser("~/.bun/bin/bun")
+_GRAB = os.path.expanduser("~/code/herdr-hats-spike/grab.ts")
 _ENV = 'PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH" '  # so grab.ts child spawns (herdr/open) resolve
 
 

@@ -12,7 +12,7 @@ from talon import Context, Module, actions, app, imgui
 #     'USB Audio CODEC '
 # ]
 
-OSW = Path("/Users/trilliumsmith/.local/bin/osw")
+OSW = Path.home() / ".local/bin/osw"
 HANDY = Path("/Applications/Handy.app/Contents/MacOS/handy")
 
 mod = Module()

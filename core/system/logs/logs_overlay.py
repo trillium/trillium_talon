@@ -13,7 +13,7 @@ from .logs_data import LogEntry, filter_entries, parse_talon_log
 from .logs_draw import draw_detail_panel, draw_panel
 
 # ── Log file path ──
-_LOG_PATH = "/Users/trilliumsmith/.talon/talon.log"
+_LOG_PATH = os.path.expanduser("~/.talon/talon.log")
 _IGNORE_PATH = os.path.join(os.path.dirname(__file__), "ignore_patterns.json")
 
 # ── Module state ──

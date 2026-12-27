@@ -1,23 +1,24 @@
 """
-say_text_background - Run '/Users/trilliumsmith/bashrc_dir/public/SAY ' command in the background
+say_text_background - Run '~/bashrc_dir/public/SAY' command in the background
 """
 
+import os
 import subprocess
 
 from talon import Module, cron
 
 mod = Module()
 
+SAY = os.path.expanduser("~/bashrc_dir/public/SAY")
+
 _say_processes = []
 
 
 def say_background_process(text):
-    """Run /Users/trilliumsmith/bashrc_dir/public/SAY  command in the background (non-blocking) and track process"""
+    """Run ~/bashrc_dir/public/SAY command in the background (non-blocking) and track process"""
 
     try:
-        proc = subprocess.Popen(
-            ["/Users/trilliumsmith/bashrc_dir/public/SAY", text], start_new_session=True
-        )
+        proc = subprocess.Popen([SAY, text], start_new_session=True)
         _say_processes.append(proc)
     except FileNotFoundError:
         try:
@@ -44,7 +45,7 @@ def say_background_process(text):
 
 
 def _cleanup_say_processes():
-    """Check and clean up finished /Users/trilliumsmith/bashrc_dir/public/SAY  processes"""
+    """Check and clean up finished ~/bashrc_dir/public/SAY processes"""
     global _say_processes
     for proc in _say_processes[:]:
         if proc.poll() is not None:
@@ -53,7 +54,7 @@ def _cleanup_say_processes():
 
 
 def cancel_say_processes():
-    """Terminate all running /Users/trilliumsmith/bashrc_dir/public/SAY  processes"""
+    """Terminate all running ~/bashrc_dir/public/SAY processes"""
     global _say_processes
     for proc in _say_processes[:]:
         if proc.poll() is None:
@@ -65,11 +66,11 @@ def cancel_say_processes():
 @mod.action_class
 class Actions:
     def speak_aloud(text: str):
-        """Run /Users/trilliumsmith/bashrc_dir/public/SAY  with the given text in the background"""
+        """Run ~/bashrc_dir/public/SAY with the given text in the background"""
         say_background_process(text)
 
     def speak_aloud_cancel():
-        """Cancel all running /Users/trilliumsmith/bashrc_dir/public/SAY  processes"""
+        """Cancel all running ~/bashrc_dir/public/SAY processes"""
         cancel_say_processes()
 
 

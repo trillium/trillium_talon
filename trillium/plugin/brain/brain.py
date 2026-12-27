@@ -15,7 +15,7 @@ ctx = Context()
 
 mod.tag("brain_mode", desc="Active when capturing a brain entry")
 
-SPEAK = "/Users/trilliumsmith/code/speak/bin/speak"
+SPEAK = os.path.expanduser("~/code/speak/bin/speak")
 TIMEOUT_MS = 90_000  # 90 seconds
 
 _env = os.environ.copy()
@@ -23,7 +23,7 @@ _env["PATH"] = ":".join(
     [
         "/opt/homebrew/bin",
         "/opt/homebrew/sbin",
-        "/Users/trilliumsmith/.local/bin",
+        os.path.expanduser("~/.local/bin"),
         "/usr/local/bin",
         "/usr/bin",
         "/bin",

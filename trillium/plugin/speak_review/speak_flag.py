@@ -23,8 +23,8 @@ from talon import Module
 
 mod = Module()
 
-SPEAK = "/Users/trilliumsmith/code/speak/bin/speak"
-REWRITES_FILE = Path("/Users/trilliumsmith/code/speak/config/rewrites.json")
+SPEAK = os.path.expanduser("~/code/speak/bin/speak")
+REWRITES_FILE = Path.home() / "code/speak/config/rewrites.json"
 
 # Talon's subprocess environment is stripped — speak needs uv, python3, ffplay
 _env = os.environ.copy()
@@ -32,7 +32,7 @@ _env["PATH"] = ":".join(
     [
         "/opt/homebrew/bin",
         "/opt/homebrew/sbin",
-        "/Users/trilliumsmith/.local/bin",
+        os.path.expanduser("~/.local/bin"),
         "/usr/local/bin",
         "/usr/bin",
         "/bin",

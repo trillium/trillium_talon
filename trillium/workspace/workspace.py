@@ -1,7 +1,8 @@
 """
 Workspace Registry - Register, alias, and open VSCode workspaces by voice.
 
-Registry stored in workspaces.json alongside this file.
+Registry stored in workspaces.json alongside this file. Every computer shares it, so
+paths under the home folder are written with `~`.
 Voice commands open workspaces via `code <path>`.
 """
 
@@ -95,6 +96,14 @@ def _name_from_path(path_str: str) -> str:
     else:
         name = p.name
     return name.replace("_", " ").replace("-", " ").strip()
+
+
+def _shared_path(path_str: str) -> str:
+    """The path as the registry stores it: with `~` for this computer's home folder."""
+    p = Path(path_str)
+    if p.is_relative_to(Path.home()):
+        return str("~" / p.relative_to(Path.home()))
+    return path_str
 
 
 def _find_key_by_alias(alias: str) -> str:
@@ -221,7 +230,7 @@ class Actions:
             actions.user.notify(f"Workspace '{alias}' not found", level=2, duration=3)
             return
 
-        path = entry["path"]
+        path = str(Path(entry["path"]).expanduser())
         name = _name_from_path(path)
 
         # Hot path: workspace already open — just focus it
@@ -258,7 +267,7 @@ class Actions:
             return
 
         _registry["workspaces"][key] = {
-            "path": path,
+            "path": _shared_path(path),
             "aliases": [name],
             "last_invoked": _now_iso(),
         }
@@ -298,7 +307,7 @@ class Actions:
         # Find entry by path
         found_key = None
         for key, entry in _registry["workspaces"].items():
-            if entry["path"] == path:
+            if Path(entry["path"]).expanduser() == Path(path):
                 found_key = key
                 break
 
