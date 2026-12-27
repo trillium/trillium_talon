@@ -73,6 +73,29 @@ def probe(ffprobe, path):
     return streams["video"], streams["audio"], float(data["format"]["duration"])
 
 
+def media_seconds(ffprobe, path):
+    """Seconds of media in a capture ffmpeg is still writing; 0.0 until the
+    first fragment lands, since ffmpeg holds back the empty moov until then."""
+    out = subprocess.run(
+        [
+            ffprobe,
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration",
+            "-of",
+            "csv=p=0",
+            str(path),
+        ],
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    try:
+        return float(out)
+    except ValueError:
+        return 0.0
+
+
 def pasteboard_file_url(name):
     script = (
         "ObjC.import('AppKit'); var pb = $.NSPasteboard.pasteboardWithName("
@@ -82,6 +105,28 @@ def pasteboard_file_url(name):
     return subprocess.run(
         ["osascript", "-l", "JavaScript", "-e", script], capture_output=True, text=True
     ).stdout.strip()
+
+
+def pasteboard_reachable():
+    """Whether this process can open any pasteboard.
+
+    A process outside the login session, such as a shell that launchd's
+    system domain started, gets nil for every NSPasteboard; the copy script
+    then fails with "pb.writeObjects is not a function" although it works
+    in Talon, which runs in the login session.
+    """
+    script = (
+        "ObjC.import('AppKit'); var pb = $.NSPasteboard.pasteboardWithUniqueName;"
+        + " var ok = !pb.isNil(); if (ok) pb.releaseGlobally; ok ? 'ok' : 'nil'"
+    )
+    return (
+        subprocess.run(
+            ["osascript", "-l", "JavaScript", "-e", script],
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        == "ok"
+    )
 
 
 def screen_and_voice_stand_in(_mic):
@@ -96,6 +141,11 @@ def screen_and_voice_stand_in(_mic):
 
 @pytest.mark.skipif(FFMPEG is None, reason="needs macOS ffmpeg with h264_videotoolbox")
 def test_record_stop_leaves_an_x_ready_mp4_on_the_clipboard(tmp_path):
+    if not pasteboard_reachable():
+        pytest.skip(
+            "needs the login session's pasteboard: this process runs outside it"
+            + " (launchctl managername is not Aqua); run it from Terminal"
+        )
     pasteboard = f"screen-record-test-{time.time_ns()}"
     recorder = rc.Recorder(
         tmp_path,
@@ -103,10 +153,17 @@ def test_record_stop_leaves_an_x_ready_mp4_on_the_clipboard(tmp_path):
         copy_fn=lambda path: rc.copy_argv(path, pasteboard=pasteboard),
     )
     assert recorder.start("RØDE Connect Stream") is None
-    time.sleep(3.0)
+    ffprobe = rc.find_tool("ffprobe")
+    # Wait on the capture's own media, not the clock: on a starved CPU the
+    # lavfi stand-in falls behind real time (under taskpolicy -c background,
+    # 3 s of waiting left 0.75 to 1.35 s of media, too little to trim). The
+    # first fragment ends at the 2 s keyframe, leaving 0.85 s after the cut.
+    deadline = time.monotonic() + 60
+    while media_seconds(ffprobe, recorder.capture) < 2.0:
+        assert time.monotonic() < deadline, "no fragment in 60 s"
+        time.sleep(0.1)
     # "record stop" began 1.0 s before its action ran.
     assert recorder.stop(phrase_start=time.perf_counter() - 1.0)
-    ffprobe = rc.find_tool("ffprobe")
     captured = None
     event = None
     deadline = time.monotonic() + 30
@@ -148,7 +205,6 @@ def test_record_stop_leaves_an_x_ready_mp4_on_the_clipboard(tmp_path):
     boxes = top_level_boxes(final)
     assert boxes.index("moov") < boxes.index("mdat")  # faststart
     # The capture less the 1.0 s phrase and the 0.15 s margin, to the frame.
-    assert captured > 2.5
     assert duration == pytest.approx(captured - 1.15, abs=1 / 30)
     assert event.seconds == pytest.approx(duration, abs=0.1)
 
