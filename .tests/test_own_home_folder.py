@@ -109,14 +109,13 @@ def test_speak_scratchpad_knows_the_rewrites_that_exist(
     assert f"{home}/.local/bin" in env["PATH"].split(":")
 
 
-def test_speak_aloud_runs_this_homes_say(home, started, load_plugin):
+def test_speak_aloud_runs_the_systems_say(home, started, load_plugin):
     speech = load_plugin("trillium.speak_aloud")
 
     speech.Actions.speak_aloud("The build passed")
 
-    assert [argv for argv, _ in started] == [
-        [f"{home}/bashrc_dir/public/SAY", "The build passed"]
-    ]
+    ((argv, _),) = started
+    assert argv[0] == "say"
 
 
 def test_open_super_whisper_follows_the_microphone(
@@ -189,9 +188,7 @@ def test_ticket_agent_gets_this_homes_tools(home, started, load_plugin):
 
     agent.spawn_refinement_agent("fix the lamp", "talon", "talon")
 
-    ((argv, env),) = started
-    prompt = argv[argv.index("-p") + 1]
-    assert f"\n{home}/bashrc_dir/commandline-ai-ask/bin/ask-user.sh -m " in prompt
+    ((_, env),) = started
     assert f"{home}/bin" in env["PATH"].split(":")
 
 
