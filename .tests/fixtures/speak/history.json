@@ -1,0 +1,103 @@
+{
+    "entries": [
+        {
+            "id": 12,
+            "text": "All done. The branch is up to date.",
+            "caller": "claude",
+            "session": "4242",
+            "voice": "af_heart",
+            "spoken_at": "2026-12-24T12:59:55Z",
+            "clauses": ["All done.", "The branch is up to date."]
+        },
+        {
+            "id": 11,
+            "text": "Note: stdin is read twice.",
+            "caller": "claude",
+            "session": "4242",
+            "voice": "af_heart",
+            "spoken_at": "2026-12-24T12:59:55Z",
+            "clauses": ["Note", "stdin is read twice."]
+        },
+        {
+            "id": 10,
+            "text": "I kept your notes --- nothing was deleted.\nNext: the changelog.",
+            "caller": "claude",
+            "session": "4242",
+            "voice": "af_heart",
+            "spoken_at": "2026-12-24T12:59:55Z",
+            "clauses": [
+                "I kept your notes",
+                "nothing was deleted. Next",
+                "the changelog."
+            ]
+        },
+        {
+            "id": 9,
+            "text": "Three findings from the review:\n1. The cache never expires.\n2. The retry has no limit.",
+            "caller": "claude",
+            "session": "4242",
+            "voice": "af_heart",
+            "spoken_at": "2026-12-24T12:59:55Z",
+            "clauses": [
+                "Three findings from the review",
+                "The cache never expires.",
+                "The retry has no limit."
+            ]
+        },
+        {
+            "id": 8,
+            "text": "Merged: the scene list now follows OBS.",
+            "caller": "claude",
+            "session": "4242",
+            "voice": "af_heart",
+            "spoken_at": "2026-12-24T12:59:55Z",
+            "clauses": ["Merged", "the scene list now follows OBS."]
+        },
+        {
+            "id": 7,
+            "text": "Build finished in ninety seconds.",
+            "caller": "claude",
+            "session": "4242",
+            "voice": "af_heart",
+            "spoken_at": "2026-12-24T12:59:55Z",
+            "clauses": ["Build finished in ninety seconds."]
+        },
+        {
+            "id": 6,
+            "text": "I pushed the parrot change.",
+            "caller": "claude",
+            "session": "4242",
+            "voice": "af_heart",
+            "spoken_at": "2026-12-24T12:59:55Z",
+            "clauses": ["I pushed the parrot change."]
+        },
+        {
+            "id": 5,
+            "text": "The daemon is back up.",
+            "caller": "claude",
+            "session": "4242",
+            "voice": "af_heart",
+            "spoken_at": "2026-12-24T12:59:55Z",
+            "clauses": ["The daemon is back up."]
+        },
+        {
+            "id": 4,
+            "text": "Talon restarted in four seconds.",
+            "caller": "claude",
+            "session": "4242",
+            "voice": "af_heart",
+            "spoken_at": "2026-12-24T12:59:55Z",
+            "clauses": ["Talon restarted in four seconds."]
+        },
+        {
+            "id": 3,
+            "text": "The live sync finished with no errors.",
+            "caller": "claude",
+            "session": "4242",
+            "voice": "af_heart",
+            "spoken_at": "2026-12-24T12:59:55Z",
+            "clauses": ["The live sync finished with no errors."]
+        }
+    ],
+    "total": 12
+}
