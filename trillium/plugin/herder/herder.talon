@@ -5,12 +5,12 @@
 #   Refresh: "herder refresh"
 
 # Focus an agent pane by name (bare verb = focus).
-herder <user.herder_targets>$: user.herder_focus(herder_targets)
+herder {user.herder_targets}$: user.herder_focus(herder_targets)
 
 # Send prose to an agent pane. End with an ender (bravely/lap) to also submit.
-herder <user.herder_targets> say <user.text>$: user.herder_send(herder_targets, text)
+herder {user.herder_targets} say <user.text>$: user.herder_send(herder_targets, text)
 
-herder <user.herder_targets> say <user.text> {user.dictation_ender}$:
+herder {user.herder_targets} say <user.text> {user.dictation_ender}$:
     user.herder_send(herder_targets, text)
     user.herder_submit(herder_targets)
 
