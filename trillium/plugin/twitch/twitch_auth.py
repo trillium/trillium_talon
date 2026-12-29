@@ -12,6 +12,14 @@ from urllib.parse import urlencode
 _KEYCHAIN_ACCOUNT = "talon_chat_assistant"
 TOKEN_URL = "https://id.twitch.tv/oauth2/token"
 
+# Seconds one Twitch request may take. Talon's timer thread runs these calls
+# (talon_hud's stream poller) and also hands finished phrases to the speech
+# engine, so while curl waits no voice command runs. With no limit curl waits up
+# to 300 s for a connection. The subprocess timeout catches a curl that
+# overruns its own limit; 28 is curl's exit code for a timeout.
+CURL_MAX_TIME = 5
+_CURL_KILL_GRACE = 2
+
 # security -i reads each command into a 4096-byte buffer; a longer line is cut
 # and its remainder runs as a second command (SecurityTool/macOS/security.c).
 _SECURITY_MAX_LINE = 4000
@@ -83,12 +91,26 @@ def _curl(
     ]
     if data:
         config.append(f"data-raw = {_curl_quote(data)}")
-    return subprocess.run(
-        ["curl", "-s", "-X", method, "--config", "-", url],
-        input="".join(line + "\n" for line in config),
-        capture_output=True,
-        text=True,
-    )
+    try:
+        return subprocess.run(
+            [
+                "curl",
+                "-s",
+                "--max-time",
+                str(CURL_MAX_TIME),
+                "-X",
+                method,
+                "--config",
+                "-",
+                url,
+            ],
+            input="".join(line + "\n" for line in config),
+            capture_output=True,
+            text=True,
+            timeout=CURL_MAX_TIME + _CURL_KILL_GRACE,
+        )
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(["curl"], 28, stdout="", stderr="")
 
 
 def refresh_oauth_token() -> str:
@@ -145,6 +167,9 @@ def http_request(
 ) -> dict:
     """Make an HTTP request via curl subprocess and return parsed JSON."""
     result = _curl(url, method, headers=headers, data=data)
+    if result.returncode == 28:
+        print(f"Twitch: http_request timed out after {CURL_MAX_TIME} s for {url}")
+        return {}
     try:
         return json.loads(result.stdout)
     except Exception as e:

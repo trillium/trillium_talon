@@ -10,6 +10,7 @@ Never delays or breaks a switch: every error is swallowed. The token is read fro
 
 import contextlib
 import json
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -17,6 +18,8 @@ from pathlib import Path
 URL = "http://127.0.0.1:8791/v1/events"
 TOKEN_FILE = Path.home() / ".config/sidecar/token"
 TIMEOUT = 2
+# Sidecar answers 400 to a voice.phrase text longer than this many characters.
+MAX_PHRASE_CHARS = 2000
 
 # One sender thread, started once: an event comes with every spoken phrase, and
 # Talon logs a stack-trace warning for every thread a user script starts. _post
@@ -36,6 +39,10 @@ def _post(body):
             method="POST",
         )
         urllib.request.urlopen(req, timeout=TIMEOUT).close()
+    except urllib.error.HTTPError as e:
+        # An unclosed HTTPError holds its response open, and Python logs a
+        # ResourceWarning for it when it is garbage collected.
+        e.close()
     except Exception:
         pass
 
@@ -54,16 +61,29 @@ def on_switch(key, tab_id=None):
     emit(body)
 
 
+def phrase_text(j) -> str:
+    """The spoken phrase as one string Sidecar accepts. Talon's post:phrase
+    event holds the words as a list, and Sidecar refuses anything but a string
+    with no control characters other than newline and tab."""
+    words = j.get("text") if isinstance(j, dict) else None
+    if not words:
+        return ""
+    text = words if isinstance(words, str) else " ".join(str(w) for w in words)
+    text = "".join(c for c in text if c >= " " or c in "\n\t")
+    return text[:MAX_PHRASE_CHARS].strip()
+
+
+def on_phrase(j):
+    text = phrase_text(j)
+    if text:
+        emit({"type": "voice.phrase", "text": text})
+
+
 def _register_phrase_hook():
     try:
         from talon import speech_system
 
-        def _on_phrase(j):
-            words = j.get("text") if isinstance(j, dict) else None
-            if words:
-                emit({"type": "voice.phrase", "text": words})
-
-        speech_system.register("post:phrase", _on_phrase)
+        speech_system.register("post:phrase", on_phrase)
     except Exception:
         pass
 
