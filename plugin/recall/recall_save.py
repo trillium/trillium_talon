@@ -80,11 +80,6 @@ class Actions:
         window = ui.active_window()
         app_name = window.app.name
 
-        # DEBUG: log what window we're actually seeing
-        print(
-            f"[recall-debug] save_window('{name}'): active window id={window.id}, app='{app_name}', title='{window.title[:80]}'"
-        )
-
         # Check if this window is already saved under a different name
         existing_name = find_name_for_window_id(window.id)
         if existing_name and existing_name != name:

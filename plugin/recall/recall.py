@@ -69,11 +69,7 @@ def _on_focus_change(window: ui.Window):
     """When focus changes, try auto-assign and update persistent highlight."""
     try:
         app_name = window.app.name
-        print(
-            f"[recall-debug] focus_change: id={window.id}, app='{app_name}', title='{window.title[:60]}'"
-        )
     except Exception:
-        print("[recall-debug] focus_change: (could not read window properties)")
         app_name = ""
     # Ignore Talon's own canvas windows — they fire focus events when
     # overlay canvases are created/clicked, causing wrong-window cascades.
