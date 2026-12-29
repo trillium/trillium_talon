@@ -302,7 +302,13 @@ class Actions:
         """Move a window (defaults to the active window) to a specific position on its current screen, given a `RelativeScreenPos` object."""
         if window is None:
             window = ui.active_window()
-        _snap_window_helper(window, position)
+        try:
+            _snap_window_helper(window, position)
+        except ui.UIErr:
+            # When the focused app has no window Talon can read, active_window()
+            # returns a window with id -1 whose screen raises "window not found".
+            # There is nothing to move.
+            return
 
     def snap_window_to_position(
         position_name: str, window: Optional[Window] = None
