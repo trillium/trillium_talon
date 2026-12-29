@@ -116,8 +116,10 @@ def _poll_refresh() -> None:
         return
     _pending_proc = None
     try:
-        out = p.stdout.read() if p.stdout else ""
-        agents = json.loads(out).get("result", {}).get("agents", [])
+        # communicate() also closes the pipe. A pipe left open is closed by the
+        # garbage collector, which logs a ResourceWarning each refresh.
+        out, _ = p.communicate()
+        agents = json.loads(out or "").get("result", {}).get("agents", [])
     except Exception:
         return
     names: list[str] = []
