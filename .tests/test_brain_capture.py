@@ -128,3 +128,22 @@ def test_brain_says_not_saved_when_the_store_refuses(
 
     assert spoken(brain, started) == ["Not saved."]
     assert "user.brain_mode" not in brain.ctx.tags
+
+
+def test_a_store_that_hangs_leaves_the_thought_out_of_the_log(
+    brain, started, monkeypatch, capsys
+):
+    """Source: a privacy fix. Under Talon, print goes to talon.log, and Python's timeout
+    error quotes the command line, which holds the thought."""
+
+    def hang(argv, timeout, **kwargs):
+        raise subprocess.TimeoutExpired(argv, timeout)
+
+    monkeypatch.setattr(subprocess, "run", hang)
+
+    brain.Actions.brain_capture(THOUGHT)
+
+    assert spoken(brain, started) == ["Not saved."]
+    log = capsys.readouterr().out
+    assert "timed out after 10 s" in log
+    assert THOUGHT not in log

@@ -270,11 +270,19 @@ def load_plugin(monkeypatch):
         def test_scenes(load_plugin):
             obs = load_plugin("plugin.obs.obs_scene_state")
     """
+    import talon
+
     name = "repo_under_test"
     package = types.ModuleType(name)
     package.__path__ = [str(REPO)]
     monkeypatch.setitem(sys.modules, name, package)
+    # A fresh copy's actions replace those of the copy other test files imported once,
+    # which would leave every later test calling a module this fixture has unloaded.
+    registered = talon.actions.registered_actions["module"]
+    before = {space: dict(actions) for space, actions in registered.items()}
     yield lambda path: importlib.import_module(f"{name}.{path}")
+    for space, actions in before.items():
+        registered[space].update(actions)
     for loaded in [m for m in sys.modules if m.startswith(f"{name}.")]:
         del sys.modules[loaded]
 

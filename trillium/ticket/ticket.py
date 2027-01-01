@@ -59,7 +59,6 @@ def _parse_scope(scope_utterance: str) -> str:
 class Actions:
     def ticket_capture(scope_utterance: str):
         """Enter ticket mode with a scope. Dictation afterwards captures the idea."""
-        print(f"[ticket] ticket_capture called with scope: {scope_utterance}")
         state.scope = _parse_scope(scope_utterance)
         state.raw_scope = scope_utterance
         state.text_buffer = []

@@ -205,7 +205,8 @@ class Actions:
         try:
             actions.mimic(text)
         except Exception as e:
-            print(f"[recall] mimic failed for {text!r}: {e}")
+            # Talon's parse error quotes the phrase, so only the error's type is logged.
+            print(f"[recall] mimic failed: {type(e).__name__}")
         arm_click_dictation()
 
     def dictate_to_window(name: str, text: str):

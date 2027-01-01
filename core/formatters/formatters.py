@@ -442,7 +442,6 @@ class Actions:
         # Track length so destroy command can delete it
         dictation_formatter.last_dictation_length = len(text)
         dictation_formatter.last_was_dictation = True
-        print(f"insert_formatted: text='{text}' length={len(text)}")
 
     def insert_with_history(text: str):
         """Inserts some text, remembering it in the phrase history."""
@@ -520,4 +519,3 @@ class Actions:
         # Track length so destroy command can delete it
         dictation_formatter.last_dictation_length = total_length
         dictation_formatter.last_was_dictation = True
-        print(f"insert_many: strings={strings} total_length={total_length}")
