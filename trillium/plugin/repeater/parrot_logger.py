@@ -141,12 +141,12 @@ def get_phrase_text():
     return " ".join(words) if words else None
 
 
-def check_opposite_exists(command_trigger):
+def check_opposite_exists(command_trigger, capture=None):
     """Check if a command has an opposite defined"""
-    from .opposite_mappings import OPPOSITES
+    from .opposite_mappings import opposite_of
 
-    if command_trigger in OPPOSITES:
-        opposite = OPPOSITES[command_trigger]
+    opposite = opposite_of(command_trigger, capture)
+    if opposite:
         return {
             "exists": True,
             "trigger": opposite.get("trigger", "unknown"),
@@ -233,7 +233,7 @@ def generate_json_payload(
             "text": get_phrase_text(),
         },
         "capture": extract_capture_data(capture),
-        "opposite": check_opposite_exists(command_trigger),
+        "opposite": check_opposite_exists(command_trigger, capture),
         "context": context,
         "metadata": {
             "success": success,

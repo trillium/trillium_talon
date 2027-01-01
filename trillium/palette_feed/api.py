@@ -20,7 +20,7 @@ from .page import (
     icon_png,
     manifest,
 )
-from .remote import RepeaterDenied, RepeaterUnavailable
+from .remote import RepeaterDenied, RepeaterFailed, RepeaterUnavailable
 from .serialize import referenced_lists
 from .simparse import NoMatch, normalize_rule, parse_sim
 
@@ -63,7 +63,7 @@ class Backend(Protocol):
     def repeater(self, do: str) -> str:
         """Run the repeater's `repeat` or `reverse`; returns what it acted on.
 
-        Raises RepeaterDenied, RepeaterUnavailable or DispatchTimeout.
+        Raises RepeaterDenied, RepeaterFailed, RepeaterUnavailable or DispatchTimeout.
         """
         ...
 
@@ -348,6 +348,8 @@ class PaletteApi:
             label = self._backend.repeater(do)
         except RepeaterDenied:
             return _error(403, "denied")
+        except RepeaterFailed as exc:
+            return _error(500, "repeater_failed", did=do, label=str(exc))
         except RepeaterUnavailable:
             return _error(503, "repeater_unavailable", hint=REPEATER_UNAVAILABLE_HINT)
         except DispatchTimeout:

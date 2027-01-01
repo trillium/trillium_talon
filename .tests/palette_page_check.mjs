@@ -411,6 +411,19 @@ eq(
 eq(P.remoteNote({ count: 3 }, ["command"]), null, "with buttons there is no note");
 eq(P.repeaterResult("repeat", "card next"), "Repeated: card next", "Repeat says what it repeated");
 eq(P.repeaterResult("reverse", ""), "Nothing to reverse yet", "Reverse with nothing done says so");
+// A Reverse that did nothing used to read as done.
+const undone = P.fixGuide(
+    500,
+    { ok: false, error: "repeater_failed", did: "reverse", label: "volume down" },
+    { host: "macbook:7399" },
+);
+eq(undone.title, "Reverse did not work: volume down", "a failed Reverse names what did not run");
+eq(undone.action.kind, "retry", "a failed Reverse offers to try again");
+eq(
+    P.fixGuide(500, { error: "repeater_failed", did: "repeat", label: "volume up" }, {}).title,
+    "Repeat did not work: volume up",
+    "a failed Repeat names what did not run",
+);
 
 ok(!html.includes("Authorization"), "the page sends no Authorization header");
 ok(!html.includes("Bearer"), "the page has no bearer-token concept at all");

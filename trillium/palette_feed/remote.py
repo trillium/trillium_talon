@@ -45,6 +45,10 @@ class RepeaterDenied(Exception):
     """The repeater would run a rule the denylist blocks."""
 
 
+class RepeaterFailed(Exception):
+    """The repeater had something to act on and it did not run. `str()` is its label."""
+
+
 class RepeaterUnavailable(Exception):
     """This host's Talon has no `user.repeater_status` action (the repeater is not loaded)."""
 

@@ -289,9 +289,11 @@ with sound `phone`; the parrot log, which is for mouth sounds, does not.
 Checks run in the `/execute` order where they apply: `401`, origin and content type, the
 shared rate limit, body limits, then `400 invalid_repeater_action`, `423
 not_in_command_mode` (`?force=1` skips it), `403 denied` if any rule it would run again is
-on the denylist (checked in the same main-thread job that runs it), `503
-repeater_unavailable` with a `hint`, and `504 execute_timeout`. Success body:
-`{"ok": true, "did": "repeat", "label": "<what it acted on>"}`.
+on the denylist (checked in the same main-thread job that runs it), `500 repeater_failed`
+with `did` and `label` when Talon could not run it (the Talon log's `[repeater] ... did not
+run:` line says why), `503 repeater_unavailable` with a `hint`, and `504 execute_timeout`.
+Success body: `{"ok": true, "did": "repeat", "label": "<what it acted on>"}`, with an empty
+`label` when there was nothing to act on.
 
 ### Denylist
 
