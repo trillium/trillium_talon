@@ -941,6 +941,21 @@
                             action: { label: "Try again", kind: "retry" },
                         };
                     }
+                    if (err === "repeater_failed") {
+                        return {
+                            tone: "error",
+                            title:
+                                (payload.did === "repeat" ? "Repeat" : "Reverse") +
+                                " did not work: " +
+                                payload.label,
+                            steps: [
+                                "Talon on " + host + " did not finish it.",
+                                "Tap Try again, or run the command you want from its own button.",
+                                "The Talon log on the Mac says why, on a line starting with [repeater].",
+                            ],
+                            action: { label: "Try again", kind: "retry" },
+                        };
+                    }
                     if (err === "repeater_unavailable") {
                         return {
                             tone: "error",
@@ -1912,6 +1927,8 @@
                 function sendRepeater(what, force) {
                     state.openRepeater = what;
                     state.openPhrase = null;
+                    // The last tap's "Repeated: ..." must not stand beside this one's failure.
+                    hideToast();
                     var req = repeaterRequest(what, force);
                     fetch(req.url, req.init)
                         .then(function (r) {

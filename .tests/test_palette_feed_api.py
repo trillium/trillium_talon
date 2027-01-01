@@ -14,6 +14,7 @@ from trillium.palette_feed.dispatch import DispatchTimeout
 from trillium.palette_feed.limits import RateLimiter
 from trillium.palette_feed.remote import (
     RepeaterDenied,
+    RepeaterFailed,
     RepeaterUnavailable,
     remote_payload,
 )
@@ -845,6 +846,17 @@ class TestRepeater:
         backend.repeater_error = RepeaterDenied("\\bsudo\\b")
         resp = post_repeater(api, "repeat")
         assert resp.status == 403 and resp.body["error"] == "denied"
+
+    def test_a_reverse_that_did_not_run_is_an_error_naming_it(self, api, backend):
+        backend.repeater_error = RepeaterFailed("volume down")
+        resp = post_repeater(api, "reverse")
+        assert resp.status == 500
+        assert resp.body == {
+            "ok": False,
+            "error": "repeater_failed",
+            "did": "reverse",
+            "label": "volume down",
+        }
 
     def test_a_host_without_the_repeater_is_503_with_a_hint(self, api, backend):
         backend.repeater_error = RepeaterUnavailable()

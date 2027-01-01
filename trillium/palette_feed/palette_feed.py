@@ -28,6 +28,7 @@ from .remote import (
     ContextInfo,
     RemoteCommand,
     RepeaterDenied,
+    RepeaterFailed,
     RepeaterUnavailable,
     app_context_paths,
     build_groups,
@@ -218,9 +219,12 @@ class TalonBackend:
             if blocked is not None:
                 raise RepeaterDenied(blocked)
             if do == "repeat":
-                actions.user.repeater_repeat_last()
+                ran = actions.user.repeater_repeat_last()
             else:
-                actions.user.repeater_reverse_last()
+                ran = actions.user.repeater_reverse_last()
+            # With no label there was nothing to act on, which is not a failure.
+            if status["label"] and not ran:
+                raise RepeaterFailed(status["label"])
             return status["label"]
 
         return run_scheduled(

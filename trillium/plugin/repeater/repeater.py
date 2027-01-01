@@ -10,9 +10,9 @@ from . import parrot_logger
 from .opposite_mappings import (
     LINE_ENDER_REVERSE_ACTION,
     LINE_ENDER_TRIGGERS,
-    OPPOSITES,
     REVERSE_MODIFIERS,
     REVERSE_SPECIAL_KEYS,
+    opposite_of,
 )
 
 # Import parrot_integration to access confidence score
@@ -198,45 +198,43 @@ class Actions:
 
     def repeater_perform_navigation(steps: list):
         """Perform navigation steps from a list of dicts."""
-        try:
-            for step in steps:
-                modifier = step["modifier"]
-                count = step.get("count", 1)
+        for step in steps:
+            modifier = step["modifier"]
+            count = step.get("count", 1)
 
-                for _ in range(count):
-                    if modifier == "wordLeft":
-                        actions.edit.word_left()
-                    elif modifier == "wordRight" or modifier == "word":
-                        actions.edit.word_right()
-                    elif modifier == "left":
-                        actions.edit.left()
-                    elif modifier == "right":
-                        actions.edit.right()
-                    elif modifier == "lineUp":
-                        actions.edit.up()
-                    elif modifier == "lineDown":
-                        actions.edit.down()
-        except Exception as e:
-            actions.user.boolean_print("repeater", f"Failed to perform navigation: {e}")
+            for _ in range(count):
+                if modifier == "wordLeft":
+                    actions.edit.word_left()
+                elif modifier == "wordRight" or modifier == "word":
+                    actions.edit.word_right()
+                elif modifier == "left":
+                    actions.edit.left()
+                elif modifier == "right":
+                    actions.edit.right()
+                elif modifier == "lineUp":
+                    actions.edit.up()
+                elif modifier == "lineDown":
+                    actions.edit.down()
 
     def repeater_reverse_spoken():
         """Reverse the last command, asked in words rather than with the cmere sound"""
         with voice_activity.muted():
             actions.user.noise_cmere()
 
-    def repeater_repeat_last():
+    def repeater_repeat_last() -> bool:
         """Repeat the last command the way the tongue click does, for a trigger that
         is not a sound (the palette page's Repeat button): an armed override first,
         and nothing through an excluded command. The command history records it with
-        sound "phone"; the parrot log does not."""
-        repeat_last_repeatable(
+        sound "phone"; the parrot log does not. True when it ran."""
+        return repeat_last_repeatable(
             last_repeatable_cmd, last_repeatable_capture, None, sound=PHONE_TRIGGER
         )
 
-    def repeater_reverse_last():
+    def repeater_reverse_last() -> bool:
         """Run the opposite of the last repeatable command the way the cmere does,
-        for the palette page's Reverse button. Logged like `repeater_repeat_last`."""
-        opposite(
+        for the palette page's Reverse button. Logged like `repeater_repeat_last`.
+        True when it ran."""
+        return opposite(
             last_repeatable_cmd, last_repeatable_capture, None, sound=PHONE_TRIGGER
         )
 
@@ -266,7 +264,7 @@ class Actions:
         voice_activity.sound("tongue-click", "repeat" if consumed else "none")
         if not consumed:
             actions.user.boolean_print(
-                "repeater", "Sleep repeat: no armed override — ignoring tongue-click"
+                "repeater", "Sleep repeat: no armed override ran"
             )
 
     def repeater_sleep_opposite():
@@ -440,11 +438,11 @@ def update_mode_indicator_with_last_command(last_cmd, capture):
 
     # Check if there's an opposite
     opposite_text = ""
+    opposite_mapping = opposite_of(command_name, capture)
     if command_name == "go <user.navigation_step>+":
         opposite_text = "reverse"
-    elif command_name in OPPOSITES:
-        opposite = OPPOSITES[command_name]
-        opposite_text = opposite.get("trigger", "reverse")
+    elif opposite_mapping:
+        opposite_text = opposite_mapping.get("trigger", "reverse")
 
     # Debug logging
     actions.user.boolean_print(
@@ -585,6 +583,24 @@ def get_parrot_confidence():
     return None
 
 
+def _run_action(action):
+    """Run a `(namespace, action_name, args)` tuple; see OPPOSITES for "key".
+
+    Talon resolves names late, so a name it does not have raises here, when it is called.
+    """
+    namespace, action_name, args = action
+    if namespace == "key":
+        actions.key(action_name)
+    else:
+        getattr(getattr(actions, namespace), action_name)(*args)
+
+
+def _log_failure(what, reason):
+    # Not boolean_print: it mutes the "repeater" tag unless someone is debugging, and the
+    # palette page sends people to this line in the Talon log.
+    print(f"[repeater] {what} did not run: {' '.join(str(reason).split())}")
+
+
 def _consume_override(
     kind, cmd_to_log=None, capture_to_log=None, confidence=None, sound=None
 ):
@@ -600,9 +616,9 @@ def _consume_override(
         sound: The parrot sound that triggered the action, for logging.
 
     Returns:
-        True if an override was executed, False if none was armed or the call
-        was debounced. Callers decide what "no override" means — the sleep
-        handlers ignore it (never fall back to the last command).
+        True if an override ran, False if none was armed, the call was debounced
+        or the override's action failed. Callers decide what "no override" means —
+        the sleep handlers ignore it (never fall back to the last command).
     """
     global override_repeat_last_used_at, override_opposite_last_used_at
     if kind == "repeat":
@@ -621,9 +637,7 @@ def _consume_override(
     # configured cooldown window. Default debounce_s=0 disables.
     now = time.perf_counter()
     if debounce_s > 0 and last_used > 0 and (now - last_used) < debounce_s:
-        actions.user.boolean_print(
-            "repeater", f"Debounced {kind} override (within {debounce_s}s)"
-        )
+        _log_failure(f"{kind} override", f"already ran within {debounce_s}s")
         return False
     if kind == "repeat":
         override_repeat_last_used_at = now
@@ -636,10 +650,9 @@ def _consume_override(
     )
     success = True
     try:
-        action_func = getattr(getattr(actions, namespace), action_name)
-        action_func(*args)
+        _run_action(action)
     except Exception as e:
-        actions.user.boolean_print("repeater", f"Failed to execute override: {e}")
+        _log_failure(f"{kind} override {namespace}.{action_name}", e)
         success = False
 
     # Log the action (logger's schema uses "repeat" / "reverse" as the type)
@@ -657,7 +670,7 @@ def _consume_override(
             )
     except Exception as e:
         actions.user.boolean_print("repeater", f"Failed to log {kind} action: {e}")
-    return True
+    return success
 
 
 def repeat_last_repeatable(
@@ -716,15 +729,13 @@ def repeat_last_repeatable(
                 multiplier = update_accel_state(command_trigger)
                 execute_accelerated_scroll(command_trigger, multiplier)
             except Exception as e:
-                actions.user.boolean_print(
-                    "repeater", f"Failed to execute accelerated scroll: {e}"
-                )
+                _log_failure(f"repeat of {command_trigger!r}", e)
                 success = False
         else:
             try:
                 actions.core.repeat_phrase(1)
             except Exception as e:
-                actions.user.boolean_print("repeater", f"Failed to repeat: {e}")
+                _log_failure(f"repeat of {command_trigger!r}", e)
                 success = False
 
         # Log the repeat action using the values captured at entry point
@@ -805,13 +816,10 @@ def opposite(cmd_to_log=None, capture_to_log=None, confidence=None, sound="cmere
         # Special handling for go navigation commands
         if command_name == "go <user.navigation_step>+":
             if not reverse_navigation_steps(capture):
-                actions.user.boolean_print(
-                    "repeater", "Failed to reverse navigation steps"
-                )
+                _log_failure(f"reverse of {command_name!r}", "no step to reverse")
                 success = False
         else:
-            # Regular opposite handling from OPPOSITES dictionary
-            opposite_mapping = OPPOSITES.get(command_name)
+            opposite_mapping = opposite_of(command_name, capture)
             if opposite_mapping:
                 # Check if this is an acceleratable wheel command
                 if command_name in ACCEL_COMMANDS:
@@ -820,9 +828,7 @@ def opposite(cmd_to_log=None, capture_to_log=None, confidence=None, sound="cmere
                     multiplier = update_accel_state(opposite_trigger)
                     execute_accelerated_scroll(opposite_trigger, multiplier)
                 else:
-                    namespace, action_name, args = opposite_mapping["action"]
-                    action_func = getattr(getattr(actions, namespace), action_name)
-                    action_func(*args)
+                    _run_action(opposite_mapping["action"])
             elif (
                 command_name in LINE_ENDER_TRIGGERS or "dictation_ender" in command_name
             ):
@@ -846,7 +852,7 @@ def opposite(cmd_to_log=None, capture_to_log=None, confidence=None, sound="cmere
                 )
                 getattr(getattr(actions, ns), action_name)(*args)
     except Exception as e:
-        actions.user.boolean_print("repeater", f"Failed to execute opposite: {e}")
+        _log_failure(f"reverse of {command_name!r}", e)
         success = False
 
     # Log the reverse action using the values captured at entry point
@@ -855,9 +861,7 @@ def opposite(cmd_to_log=None, capture_to_log=None, confidence=None, sound="cmere
             sound, "reverse", cmd_to_log, capture_to_log, success, confidence
         )
         if success:
-            opposite_trigger = ""
-            if command_name in OPPOSITES:
-                opposite_trigger = OPPOSITES[command_name].get("trigger", command_name)
+            opposite_trigger = (opposite_of(command_name, capture) or {}).get("trigger")
             log_parrot_command(
                 opposite_trigger or command_name,
                 sound=sound,
@@ -879,8 +883,8 @@ def _rule_of(cmd) -> str:
 
 
 def _action_label(action) -> str:
-    """`("user", "pondering_enable", ())` -> "pondering enable"; `("key", "key",
-    ("cmd-]",))` -> "key cmd-]"."""
+    """`("user", "pondering_enable", ())` -> "pondering enable"; `("key", "pagedown",
+    ())` -> "pagedown"."""
     _, action_name, args = action
     words = [action_name.replace("_", " ")]
     words.extend(str(arg) for arg in args or () if isinstance(arg, (str, int)))
@@ -921,11 +925,12 @@ def describe_status() -> dict:
         reverse = {"label": "", "rules": []}
     else:
         rule = _rule_of(last_repeatable_cmd)
+        mapping = opposite_of(rule, last_repeatable_capture)
         # The same words the mode indicator shows beside the last command.
         if rule == "go <user.navigation_step>+":
             label = "reverse"
-        elif rule in OPPOSITES:
-            label = OPPOSITES[rule].get("trigger", "reverse")
+        elif mapping:
+            label = mapping.get("trigger", "reverse")
         else:
             label = _action_label(LINE_ENDER_REVERSE_ACTION)
         reverse = {"label": label, "rules": [rule]}

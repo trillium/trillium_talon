@@ -15,7 +15,7 @@ from talon import scope
 from trillium.palette_feed import palette_feed
 from trillium.palette_feed.api import Config, PaletteApi
 from trillium.palette_feed.limits import RateLimiter
-from trillium.palette_feed.remote import RepeaterDenied
+from trillium.palette_feed.remote import RepeaterDenied, RepeaterFailed
 
 TOKEN = "t" * 43
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
@@ -127,20 +127,23 @@ def serve(monkeypatch, chrome_scope):
 
 @pytest.fixture
 def repeater_actions(talon_actions):
-    """The repeater's three actions, recording what the backend asked of them."""
+    """The repeater's three actions, recording what the backend asked of them. `ran` is
+    what repeat and reverse answer: whether it ran."""
     calls = []
+    stand_in = types.SimpleNamespace(calls=calls, ran=True)
     status = {
         "repeat": {"label": "tab next", "rules": ["tab next"]},
         "reverse": {"label": "tab (last | previous)", "rules": ["tab next"]},
     }
     talon_actions.register_test_action("user", "repeater_status", lambda: status)
     talon_actions.register_test_action(
-        "user", "repeater_repeat_last", lambda: calls.append("repeat")
+        "user", "repeater_repeat_last", lambda: calls.append("repeat") or stand_in.ran
     )
     talon_actions.register_test_action(
-        "user", "repeater_reverse_last", lambda: calls.append("reverse")
+        "user", "repeater_reverse_last", lambda: calls.append("reverse") or stand_in.ran
     )
-    return types.SimpleNamespace(calls=calls, status=status)
+    stand_in.status = status
+    return stand_in
 
 
 @pytest.fixture
@@ -208,6 +211,23 @@ def test_the_repeater_never_reruns_a_denied_command(
     with pytest.raises(RepeaterDenied):
         palette_feed.TalonBackend().repeater("repeat")
     assert repeater_actions.calls == []
+
+
+@pytest.mark.parametrize("do", ["repeat", "reverse"])
+def test_a_repeater_that_did_not_run_is_a_failure_naming_what_it_acted_on(
+    serve, repeater_actions, main_thread, do
+):
+    """Reverse after "volume up" did nothing on the MacBook and was answered as done."""
+    repeater_actions.ran = False
+    with pytest.raises(RepeaterFailed) as failed:
+        palette_feed.TalonBackend().repeater(do)
+    assert str(failed.value) == repeater_actions.status[do]["label"]
+
+
+def test_nothing_to_act_on_is_not_a_failure(serve, repeater_actions, main_thread):
+    repeater_actions.ran = False
+    repeater_actions.status["reverse"] = {"label": "", "rules": []}
+    assert palette_feed.TalonBackend().repeater("reverse") == ""
 
 
 def test_asleep_the_remote_has_no_buttons(serve, repeater_actions, chrome_scope):

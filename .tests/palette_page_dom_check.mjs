@@ -697,6 +697,7 @@ async function load({ seed = {}, broken = false } = {}) {
     const calls = [];
     const intervals = [];
     let remote = INFINITARY;
+    let repeaterFails = false;
     const d = new JSDOM(pageHtml, {
         url: "http://127.0.0.1:7399/#remote",
         runScripts: "dangerously",
@@ -717,6 +718,10 @@ async function load({ seed = {}, broken = false } = {}) {
                 else if (url.startsWith("/repeater")) {
                     const what = JSON.parse(init.body).do;
                     body = { ok: true, did: what, label: remote.repeater[what] };
+                    if (repeaterFails) {
+                        status = 500;
+                        body = { ...body, ok: false, error: "repeater_failed" };
+                    }
                 }
                 return Promise.resolve({
                     ok: status >= 200 && status < 300,
@@ -783,6 +788,23 @@ async function load({ seed = {}, broken = false } = {}) {
     await t(40);
     const reverse = calls.find((c) => c.url.startsWith("/repeater"));
     ok(reverse && JSON.parse(reverse.init.body).do === "reverse", "Reverse posts reverse to /repeater");
+    ok(visible("toast"), "a Reverse that ran shows its result");
+    repeaterFails = true;
+    D.getElementById("reverse").click();
+    await t(40);
+    ok(
+        D.getElementById("guide").textContent.includes("Reverse did not work: pondering enable"),
+        "a Reverse that failed says so",
+    );
+    ok(!visible("toast"), "a failed Reverse does not leave the last tap's success up");
+    repeaterFails = false;
+    [...D.querySelectorAll("#guide button")].find((b) => b.textContent === "Try again").click();
+    await t(40);
+    eq(D.getElementById("guide").textContent, "", "Try again runs Reverse again and clears the failure");
+    ok(
+        D.getElementById("toast").textContent.includes("Reversed: pondering enable"),
+        "the retried Reverse says it ran",
+    );
 
     calls.length = 0;
     await poll();

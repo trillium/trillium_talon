@@ -29,7 +29,9 @@ LINE_ENDER_TRIGGERS = {"lap", "slap", "bravely", "gravely"}
 # the pondering / SuperWhisper reverse-listen state.
 LINE_ENDER_REVERSE_ACTION = ("user", "pondering_enable", ())
 
-# Combined mapping with trigger, opposite, and action
+# Combined mapping with trigger, opposite, and action. An action is (namespace,
+# action_name, args); in the "key" namespace the action name is the key to press, as in
+# `set_next_repeat_action("key", "pagedown")`.
 OPPOSITES = {
     "upper": {
         "trigger": "downer",
@@ -112,11 +114,11 @@ OPPOSITES = {
     # convo navigation (messages app)
     "[go] (convo | tab) next": {
         "trigger": "[go] (convo | tab) previous",
-        "action": ("actions", "key", ("ctrl-shift-tab",)),
+        "action": ("key", "ctrl-shift-tab", ()),
     },
     "[go] (convo | tab) previous": {
         "trigger": "[go] (convo | tab) next",
-        "action": ("actions", "key", ("ctrl-tab",)),
+        "action": ("key", "ctrl-tab", ()),
     },
     # wheel scrolling
     "wheel up": {"trigger": "wheel down", "action": ("user", "mouse_scroll_down", ())},
@@ -151,12 +153,9 @@ OPPOSITES = {
         "trigger": "reverse",
         "action": ("user", "mouse_clock_move_reverse_last_direction", ()),
     },
-    # tab / shift-tab
-    "tab": {"trigger": "shift-tab", "action": ("actions", "key", ("shift-tab",))},
-    "shift-tab": {"trigger": "tab", "action": ("actions", "key", ("tab",))},
     # volume up/down
-    "volume up": {"trigger": "volume down", "action": ("actions", "key", ("voldown",))},
-    "volume down": {"trigger": "volume up", "action": ("actions", "key", ("volup",))},
+    "volume up": {"trigger": "volume down", "action": ("key", "voldown", ())},
+    "volume down": {"trigger": "volume up", "action": ("key", "volup", ())},
     # speak history navigation (tag-gated: user.speak_history_active)
     "next": {"trigger": "previous", "action": ("user", "speak_history_previous", ())},
     "previous": {"trigger": "next", "action": ("user", "speak_history_next", ())},
@@ -177,3 +176,18 @@ OPPOSITES = {
         "action": ("user", "mouse_clock_move_repeat_last_direction", ()),
     },
 }
+
+# Every spoken key chord ("shift tab", "command s") runs this one rule, so a chord's
+# opposite goes by the keys it pressed.
+KEY_CHORD_RULE = "<user.modifiers> <user.unmodified_key>"
+OPPOSITE_CHORDS = {
+    "shift-tab": {"trigger": "tab", "action": ("key", "tab", ())},
+}
+
+
+def opposite_of(rule, capture=None):
+    """The mapping entry that reverses a command, or None when it has no opposite."""
+    if rule == KEY_CHORD_RULE:
+        # Talon's capture for "control shift tab" reads "ctrl-shift tab".
+        return OPPOSITE_CHORDS.get("-".join(str(capture or "").split()))
+    return OPPOSITES.get(rule)
