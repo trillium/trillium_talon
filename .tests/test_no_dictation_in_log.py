@@ -225,6 +225,43 @@ if hasattr(talon, "test_mode"):
         assert plugin.state.raw_scope == "dollars"
         _assert_no_spoken_words(log())
 
+    def test_saving_loading_and_deleting_a_display_profile(
+        load_plugin, talon_actions, monkeypatch, tmp_path, log
+    ):
+        plugin = load_plugin("trillium.displayplacer")
+        monkeypatch.setattr(plugin, "PROFILES_DIR", tmp_path)
+        arrangement = 'displayplacer "id:1 res:1920x1080"'
+        monkeypatch.setattr(plugin, "_get_current_command", lambda: arrangement)
+        applied = []
+        monkeypatch.setattr(
+            plugin.subprocess, "Popen", lambda cmd, **options: applied.append(cmd)
+        )
+        talon_actions.register_test_action("user", "notify", lambda *a, **options: None)
+
+        plugin.Actions.display_save_profile("transfer dollars")
+        plugin.Actions.display_load_profile("transfer dollars")
+        plugin.Actions.display_delete_profile("transfer dollars")
+        plugin.Actions.display_load_profile("transfer dollars")
+
+        assert applied == [arrangement]
+        assert list(tmp_path.glob("*.json")) == []
+        _assert_no_spoken_words(log())
+
+    def test_giving_happy_a_command(load_plugin, talon_cron, monkeypatch, log):
+        plugin = load_plugin("trillium.happy_run.happy_run")
+        window = object()
+        started = []
+        monkeypatch.setattr(plugin, "get_current_directory", lambda: "/work")
+        monkeypatch.setattr(
+            plugin, "create_terminal_window", lambda folder: ("iTerm2", window)
+        )
+        monkeypatch.setattr(plugin, "run_async", lambda *args: started.append(args))
+
+        plugin.Actions.happy_run(SPOKEN)
+
+        assert started == [("iTerm2", window, SPOKEN)]
+        _assert_no_spoken_words(log())
+
     def test_a_phrase_named_for_aborting_but_said_later(load_plugin, log):
         class Word(str):
             start, end = 20.0, 21.5
