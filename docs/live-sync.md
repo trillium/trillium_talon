@@ -35,6 +35,13 @@ Read `result` in its output there: some login shells end an SSH session with sta
    `talon.log.1` and later files when the log rotated since. A boot ends at its `Dispatched launch events` line. A
    boot that logs none within 45 seconds of starting, such as one where a user script's `ready` callback hangs, is
    read as it stands and reports `finished` false.
+
+   Talon counts as running when a Talon answers `~/.talon/.sys/repl.sock`, the socket `~/.talon/bin/repl` talks to.
+   A test copy of Talon under its own `HOME` has the same process name but a socket of its own, so it does not count.
+   With `--start` and no Talon answering there, the sync opens the `Talon.app` that last ran on this home as a new
+   instance (`open -n`). Talon names that app in `~/.talon/bin/.resources` at each boot; before any boot it is
+   `/Applications/Talon.app`.
+
 5. **Keeps Talon starting at login.** On macOS, Talon starts by itself when the Mac's user logs in only while its own
    login item, `com.talonvoice.TalonLauncher`, is registered. Talon's **Start on Login** menu item registers it. When
    `launchctl print gui/<uid>/com.talonvoice.TalonLauncher` finds no such job, the sync makes the menu item's calls
@@ -42,12 +49,6 @@ Read `result` in its output there: some login shells end an SSH session with sta
    `start_on_login` says which: `on`, `turned on`, `skipped` (not a Mac), `off: ` when Talon is not running to
    register it (run again with `--start`), or `failed: ` with the reason. A Mac whose Talon was unticked in the menu
    gets it turned on again at its next sync.
-
-   Talon counts as running when a Talon answers `~/.talon/.sys/repl.sock`, the socket `~/.talon/bin/repl` talks to.
-   A test copy of Talon under its own `HOME` has the same process name but a socket of its own, so it does not count.
-   With `--start` and no Talon answering there, the sync opens the `Talon.app` that last ran on this home as a new
-   instance (`open -n`). Talon names that app in `~/.talon/bin/.resources` at each boot; before any boot it is
-   `/Applications/Talon.app`.
 
 The beta and the public release (0.4.0) log a boot with the same lines, but the beta puts `init: ` or `debug: `
 before the message and writes `WARN` where the public release writes `WARNING`:
