@@ -275,11 +275,14 @@ class Actions:
         `repeater_sleep_repeat` it never falls back to the *last command* — but
         when no override is armed, the reverse sound's job is to re-enter
         pondering (LINE_ENDER_REVERSE_ACTION), so the hands-free loop stays live.
+
+        An armed key press (shift-tab after a spoken tab) counts as not armed: it was
+        meant for the field in front while awake, and a sound must not type while asleep.
         """
         cmd_to_log = last_repeatable_cmd
         capture_to_log = last_repeatable_capture
         confidence = get_parrot_confidence()
-        if override_opposite_action:
+        if override_opposite_action and override_opposite_action[0] != "key":
             consumed = _consume_override(
                 "opposite", cmd_to_log, capture_to_log, confidence, sound="cmere"
             )
