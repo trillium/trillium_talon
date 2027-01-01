@@ -26,14 +26,19 @@ if hasattr(talon, "test_mode"):
     click_dictation = importlib.util.module_from_spec(_spec)
     _spec.loader.exec_module(click_dictation)
 
-    # Trigger strings exactly as written in the .talon rules.
+    # Each recall / herdr rule's trigger as Talon's `last_command()` reports it:
+    # the rule text with its ^ / $ anchors dropped (live, `^pomodoro start$`
+    # arrives as `pomodoro start`). The CSV rows keep the anchors as written in
+    # recall.talon, so these only match if the repeater ignores anchors;
+    # otherwise "<name> <prose>" clears the armed click and each tongue click
+    # re-runs the recall instead of starting dictation.
     RECALL_TRIGGERS = [
-        "^<user.saved_window_names>",
-        "^<user.saved_window_names> {user.dictation_ender}$",
-        "^<user.saved_window_names> <number_small>$",
-        "^<user.saved_window_names> <user.raw_prose>$",
+        "<user.saved_window_names>",
+        "<user.saved_window_names> {user.dictation_ender}",
+        "<user.saved_window_names> <number_small>",
+        "<user.saved_window_names> <user.raw_prose>",
         "{user.herdr_tab_alias}",
-        "^{user.herdr_tab_names}$",
+        "{user.herdr_tab_names}",
     ]
 
     @pytest.fixture(autouse=True)
