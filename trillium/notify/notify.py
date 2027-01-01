@@ -20,7 +20,9 @@ def make_gui(level):
     @imgui.open(y=y_pos, x=5)
     def gui(gui: imgui.GUI):
         if level in notifications:
-            gui.text(notifications[level]["message"])
+            # gui.text draws a newline's two sides on one line
+            for line in notifications[level]["message"].split("\n"):
+                gui.text(line)
 
     return gui
 

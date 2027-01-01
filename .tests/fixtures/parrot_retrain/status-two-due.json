@@ -1,0 +1,73 @@
+{
+    "now": 1798091203.721259,
+    "window_days": 7,
+    "auto_labels": "auto",
+    "sounds": [
+        {
+            "sound": "alviolar_tongue_click",
+            "labeled_new": 0,
+            "labeled_days": 0,
+            "attempts": 22,
+            "fires": 19,
+            "strong_near_misses": 3,
+            "strong_share": 0.1364,
+            "retries": 0,
+            "wrong_flags": 0,
+            "compare_ready": false,
+            "needs_practice": true,
+            "firing_wrongly": false,
+            "due": true,
+            "why": [
+                {
+                    "code": "near_miss_share",
+                    "words": "3 strong near-misses in 22 attempts (14%)"
+                }
+            ]
+        },
+        {
+            "sound": "kitty_cmere_tongue_click",
+            "labeled_new": 0,
+            "labeled_days": 0,
+            "attempts": 30,
+            "fires": 26,
+            "strong_near_misses": 4,
+            "strong_share": 0.1333,
+            "retries": 0,
+            "wrong_flags": 0,
+            "compare_ready": false,
+            "needs_practice": true,
+            "firing_wrongly": false,
+            "due": true,
+            "why": [
+                {
+                    "code": "near_miss_share",
+                    "words": "4 strong near-misses in 30 attempts (13%)"
+                }
+            ]
+        },
+        {
+            "sound": "lip_pop",
+            "labeled_new": 5,
+            "labeled_days": 2,
+            "attempts": 12,
+            "fires": 12,
+            "strong_near_misses": 0,
+            "strong_share": 0.0,
+            "retries": 0,
+            "wrong_flags": 0,
+            "compare_ready": false,
+            "needs_practice": false,
+            "firing_wrongly": false,
+            "due": false,
+            "why": []
+        }
+    ],
+    "compare_due": false,
+    "stale": false,
+    "last_comparison": null,
+    "compare": {
+        "state": "idle",
+        "last_attempt": null
+    },
+    "install_waiting": null
+}
