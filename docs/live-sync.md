@@ -30,7 +30,9 @@ Read `result` in its output there: some login shells end an SSH session with sta
    running), `installed`, `started: it was not running`, `skipped` (not a Mac) or `failed: ` with the reason. A failure
    does not stop the next step.
 4. **Restarts Talon and reads the boot.** When the checkout moved and Talon is running, it calls the repo's
-   `restart_talon` action through `~/.talon/bin/repl`. It waits for the new boot to finish and keeps reading
+   `restart_talon` action through `~/.talon/bin/repl`. On macOS the action quits the Talon it runs in by its process
+   id and opens that Talon's own `.app` again, so another copy of Talon on the same Mac, such as a test build under
+   its own `HOME`, keeps running. It waits for the new boot to finish and keeps reading
    `~/.talon/talon.log` for `--settle` seconds. Then it compares the boot with the previous one, searching
    `talon.log.1` and later files when the log rotated since. A boot ends at its `Dispatched launch events` line. A
    boot that logs none within 45 seconds of starting, such as one where a user script's `ready` callback hangs, is

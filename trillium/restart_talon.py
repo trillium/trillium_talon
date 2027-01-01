@@ -5,11 +5,13 @@ Preserves user state (mode, parrot, etc.) across restarts.
 """
 
 import json
-import subprocess
+import os
 import sys
 from pathlib import Path
 
 from talon import Module, actions, app, scope
+
+from .restart_talon_launcher import start_restart
 
 mod = Module()
 
@@ -17,92 +19,6 @@ TIMESTAMP_FILE = Path.home() / ".talon" / "launch_timestamp"
 RESTART_MARKER_FILE = Path.home() / ".talon" / "restart_marker"
 RESTART_STATE_FILE = Path.home() / ".talon" / "restart_state.json"
 MODE_STATE_FILE = Path.home() / ".talon" / "mode_state.json"
-
-# Shell script that runs independently of Talon:
-# 1. Create restart marker file (so Talon knows it was restarted, not fresh launched)
-# 2. Read current launch timestamp
-# 3. Quit Talon via AppleScript
-# 4. Poll with pgrep until Talon is gone
-# 5. Brief pause for clean state
-# 6. Relaunch with 'open' command
-# 7. Poll until timestamp file changes (confirms Talon is ready)
-RESTART_SCRIPT_MACOS = """
-TIMESTAMP_FILE="$HOME/.talon/launch_timestamp"
-RESTART_MARKER="$HOME/.talon/restart_marker"
-
-# Create restart marker so Talon knows this was a restart
-touch "$RESTART_MARKER"
-
-# Read current timestamp before restart
-OLD_TIMESTAMP=""
-if [ -f "$TIMESTAMP_FILE" ]; then
-    OLD_TIMESTAMP=$(cat "$TIMESTAMP_FILE")
-fi
-
-# Quit Talon
-osascript -e 'quit app "Talon"'
-
-# Wait for Talon to fully exit (poll with pgrep, up to 10 seconds)
-for i in $(seq 1 50); do
-    if ! pgrep -x Talon > /dev/null 2>&1; then
-        break
-    fi
-    sleep 0.2
-done
-
-# Brief pause after exit for clean state
-sleep 1
-
-# Relaunch
-open /Applications/Talon.app
-
-# Wait for timestamp to change (confirms Talon is ready, up to 30 seconds)
-for i in $(seq 1 60); do
-    if [ -f "$TIMESTAMP_FILE" ]; then
-        NEW_TIMESTAMP=$(cat "$TIMESTAMP_FILE")
-        if [ "$NEW_TIMESTAMP" != "$OLD_TIMESTAMP" ]; then
-            break
-        fi
-    fi
-    sleep 0.5
-done
-"""
-
-RESTART_SCRIPT_LINUX = """
-TIMESTAMP_FILE="$HOME/.talon/launch_timestamp"
-RESTART_MARKER="$HOME/.talon/restart_marker"
-TALON_RUN="$HOME/talon/run.sh"
-
-touch "$RESTART_MARKER"
-
-OLD_TIMESTAMP=""
-if [ -f "$TIMESTAMP_FILE" ]; then
-    OLD_TIMESTAMP=$(cat "$TIMESTAMP_FILE")
-fi
-
-pkill -f "$HOME/talon/talon"
-
-for i in $(seq 1 50); do
-    if ! pgrep -f "$HOME/talon/talon" > /dev/null 2>&1; then
-        break
-    fi
-    sleep 0.2
-done
-
-sleep 1
-
-nohup "$TALON_RUN" > /dev/null 2>&1 &
-
-for i in $(seq 1 60); do
-    if [ -f "$TIMESTAMP_FILE" ]; then
-        NEW_TIMESTAMP=$(cat "$TIMESTAMP_FILE")
-        if [ "$NEW_TIMESTAMP" != "$OLD_TIMESTAMP" ]; then
-            break
-        fi
-    fi
-    sleep 0.5
-done
-"""
 
 
 def get_current_state() -> dict:
@@ -237,16 +153,7 @@ class Actions:
     def restart_talon():
         """Quit and restart Talon, preserving current state"""
         save_state()
-
-        script = (
-            RESTART_SCRIPT_LINUX if sys.platform == "linux" else RESTART_SCRIPT_MACOS
-        )
-        subprocess.Popen(
-            ["/bin/bash", "-c", script],
-            start_new_session=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+        start_restart(os.getpid(), sys.executable)
 
     def save_state_for_restart():
         """Save current state and create restart marker (for MCP or external callers)."""
