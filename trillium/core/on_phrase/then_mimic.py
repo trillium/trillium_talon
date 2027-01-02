@@ -8,10 +8,11 @@ from talon import actions, cron, scope
 from ...voice_activity import recorder as voice_activity
 
 _pending_mimics: list[list[str]] = []
+_pending_origin = "mimic"
 
 
 def on_pre_phrase(d):
-    global _pending_mimics
+    global _pending_mimics, _pending_origin
 
     # Only split on "then" when command mode is active
     modes = scope.get("mode", set())
@@ -48,6 +49,9 @@ def on_pre_phrase(d):
     if len(segments) < 2:
         return
 
+    # A part is replayed without audio timing, so it takes the origin of the whole chain.
+    _pending_origin = voice_activity.phrase_origin(d)
+
     # Counted here as it was spoken: post:phrase sees it emptied.
     voice_activity.phrase({"phrase": list(words), "parsed": segments})
 
@@ -64,15 +68,15 @@ def on_post_phrase(_):
     segments = _pending_mimics
     _pending_mimics = []
     if segments:
-        _run_segment(0, segments)
+        _run_segment(0, segments, _pending_origin)
 
 
-def _run_segment(idx, segments):
+def _run_segment(idx, segments, origin):
     if idx >= len(segments):
         return
     words = segments[idx]
     try:
-        with voice_activity.muted():
+        with voice_activity.muted(), voice_activity.origin(origin):
             actions.mimic(" ".join(words))
     except Exception as e:
         # Talon's parse error quotes the phrase, so only the error's type is logged.
@@ -81,4 +85,4 @@ def _run_segment(idx, segments):
         )
         return
     if idx + 1 < len(segments):
-        cron.after("10ms", lambda: _run_segment(idx + 1, segments))
+        cron.after("10ms", lambda: _run_segment(idx + 1, segments, origin))

@@ -84,6 +84,32 @@ def before_phrase() -> None:
         _spoken = None
 
 
+def _audio_span(words):
+    """Start and end of the words' audio. None for a mimicked phrase, whose words are
+    plain text with no audio timing."""
+    starts = [getattr(w, "start", None) for w in words]
+    ends = [getattr(w, "end", None) for w in words]
+    if not starts or None in starts or None in ends:
+        return None
+    return starts[0], ends[-1]
+
+
+def _origin_of(words, source) -> str:
+    return source or ("mic" if _audio_span(words) else "mimic")
+
+
+def phrase_origin(spoken) -> str:
+    """Where a phrase came from: `mic`, `mimic`, or what `_source` names, such as `phone`.
+
+    Ask before `phrase`, which forgets what `before_phrase` noted.
+    """
+    try:
+        source = _spoken[1] if _spoken else _source()
+    except Exception:
+        source = None
+    return _origin_of(spoken.get("phrase") or (), source)
+
+
 def phrase(spoken) -> None:
     """One `post:phrase`: how many words and commands, never which."""
     global _spoken
@@ -96,12 +122,9 @@ def phrase(spoken) -> None:
         words = spoken.get("phrase")
         if not parsed or not words:
             return
-        starts = [getattr(w, "start", None) for w in words]
-        ends = [getattr(w, "end", None) for w in words]
-        timed = None not in starts and None not in ends
-        ms = max(0, round((ends[-1] - starts[0]) * 1000)) if timed else 0
-        # Mimicked phrases carry plain words with no audio timing.
-        from_ = source or ("mic" if timed else "mimic")
+        start, end = _audio_span(words) or (0, 0)
+        ms = max(0, round((end - start) * 1000))
+        from_ = _origin_of(words, source)
         if "dictation" in modes and "command" not in modes:
             write("dictation", from_, source="talon", words=len(words), ms=ms)
         else:

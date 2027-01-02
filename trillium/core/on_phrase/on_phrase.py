@@ -42,6 +42,7 @@ def on_post_phrase(phrase: Phrase):
     if skip_phrase(phrase):
         return
 
+    origin = voice_activity.phrase_origin(phrase)
     voice_activity.phrase(phrase)
 
     if not actions.settings.get("user.analyze_phrase"):
@@ -49,7 +50,7 @@ def on_post_phrase(phrase: Phrase):
 
     try:
         analyzed = analyze_phrase(phrase)
-        log_analyzed_phrase(analyzed)
+        log_analyzed_phrase(analyzed, origin)
     except Exception as ex:
         print(f"[on_phrase] analyze/log error: {ex}")
 

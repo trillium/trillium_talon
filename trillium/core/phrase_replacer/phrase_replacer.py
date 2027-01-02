@@ -159,6 +159,18 @@ def _load_replacements():
     print(f"[phrase_replacer] Loaded {total} total replacements")
 
 
+class TimedWord(str):
+    """A replacement word with the audio times of the words it replaces.
+
+    Without them a spoken phrase reads as simulated (voice_activity/recorder.py).
+    """
+
+    def __new__(cls, text, start, end):
+        word = super().__new__(cls, text)
+        word.start, word.end = start, end
+        return word
+
+
 def _replace_words(words):
     """Apply replacements to a list of words."""
     output = []
@@ -170,7 +182,9 @@ def _replace_words(words):
             if i + n_extra < len(words):
                 rest = tuple(str(w).lower() for w in words[i + 1 : i + 1 + n_extra])
                 if rest in phrases:
-                    output.extend(phrases[rest])
+                    start = getattr(words[i], "start", None)
+                    end = getattr(words[i + n_extra], "end", None)
+                    output.extend(TimedWord(w, start, end) for w in phrases[rest])
                     i += 1 + n_extra
                     matched = True
                     break

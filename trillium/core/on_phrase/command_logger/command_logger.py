@@ -1,10 +1,10 @@
-"""Command Logger v2.1 — Logs structured command data from AnalyzedPhrase.
+"""Command Logger v2.2 — Logs structured command data from AnalyzedPhrase.
 
 Writes append-only JSONL to ~/.talon/recordings/command_history.jsonl
 Also writes per-command JSON files to ~/.talon/recordings/commands/
 
-Voice and sound-triggered entries share the same shape. Sound entries
-inherit the phrase and commands from the last voice entry so consumers
+Phrase and sound-triggered entries share the same shape. Sound entries
+inherit the phrase and commands from the last phrase entry so consumers
 see equivalent records regardless of input source.
 """
 
@@ -37,7 +37,7 @@ def _logging_enabled() -> bool:
 COMMANDS_RECORDINGS_DIR = Path.home() / ".talon" / "recordings" / "commands"
 COMMANDS_JSONL = Path.home() / ".talon" / "recordings" / "command_history.jsonl"
 
-# Last voice entry data — sound-triggered entries inherit from this
+# The last phrase, spoken or simulated — sound-triggered entries inherit from this
 _last_voice_phrase = ""
 _last_voice_commands = []
 
@@ -140,8 +140,12 @@ def _write_jsonl(payload: dict):
         f.write(json.dumps(payload, default=str) + "\n")
 
 
-def log_analyzed_phrase(analyzed: AnalyzedPhrase):
-    """Log an analyzed phrase to JSONL and per-file JSON."""
+def log_analyzed_phrase(analyzed: AnalyzedPhrase, origin: str):
+    """Log an analyzed phrase to JSONL and per-file JSON.
+
+    `origin` is what `voice_activity.recorder.phrase_origin` says. This file has always
+    called the microphone "voice", and its readers match on that word.
+    """
     global _last_voice_phrase, _last_voice_commands
     try:
         if not _logging_enabled():
@@ -164,7 +168,7 @@ def log_analyzed_phrase(analyzed: AnalyzedPhrase):
         payload = {
             "version": SCHEMA_VERSION,
             "action_type": "command",
-            "source": "voice",
+            "source": "voice" if origin == "mic" else origin,
             "timestamp": timestamp.isoformat(),
             "phrase": analyzed.phrase,
             "words": [
@@ -201,7 +205,7 @@ def log_parrot_command(
 ):
     """Log a sound-triggered action to JSONL.
 
-    Inherits phrase and commands from the last voice entry so the record
+    Inherits phrase and commands from the last phrase entry so the record
     is equivalent to a voice command. Source encodes the sound name
     (e.g. "sound_tongue_click", "sound_cmere").
 
@@ -222,7 +226,7 @@ def log_parrot_command(
 
         timestamp = datetime.now()
 
-        # Use last voice entry's phrase/commands, fall back to trigger
+        # Use last phrase entry's phrase/commands, fall back to trigger
         phrase_text = _last_voice_phrase or display or command_trigger
         commands = _last_voice_commands or [
             {
