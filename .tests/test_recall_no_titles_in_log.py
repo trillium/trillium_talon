@@ -13,7 +13,13 @@ import talon
 if hasattr(talon, "test_mode"):
     from talon import ui
 
-    from plugin.recall import recall, recall_save, recall_state
+    from plugin.recall import (
+        recall,
+        recall_diag,
+        recall_overlay_persistent,
+        recall_save,
+        recall_state,
+    )
 
     TITLE = "Statement for account 4417 - Example Bank"
     APP = "Example Browser"
@@ -50,5 +56,27 @@ if hasattr(talon, "test_mode"):
 
         out = capsys.readouterr().out
         assert recall_state.saved_windows["demo"]["title"] == TITLE
+        assert TITLE[:20] not in out
+        assert APP not in out
+
+    def test_diagnostics_print_no_title_or_app(capsys, monkeypatch):
+        window = _window()
+        rect = ui.Rect(0, 0, 80, 20)
+        for name, value in (
+            ("_persistent_window", window),
+            ("_pill_hit_rects", [("demo", rect)]),
+            ("_click_canvases", [SimpleNamespace(blocks_mouse=True, rect=rect)]),
+        ):
+            monkeypatch.setattr(recall_overlay_persistent, name, value)
+        monkeypatch.setitem(recall_state.saved_windows, "demo", {"id": window.id})
+        window.app.windows = lambda: [window]
+        monkeypatch.setattr(ui, "apps", lambda **query: [window.app], raising=False)
+
+        recall_diag.Actions.recall_diag()
+
+        out = capsys.readouterr().out
+        assert "Active window: 4242" in out
+        assert "[PASS] demo" in out
+        assert "chain=OK -> window 4242" in out
         assert TITLE[:20] not in out
         assert APP not in out

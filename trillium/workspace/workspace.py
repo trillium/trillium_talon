@@ -197,8 +197,6 @@ def _get_current_workspace_path() -> str:
         print("[workspace] Could not extract workspace name from window title")
         return None
 
-    print(f"[workspace] Window title workspace name: '{name}'")
-
     # Search VSCode's recently opened paths for a match
     recent = _get_recent_paths_from_vscode()
     name_lower = name.lower().replace(" ", "").replace("-", "").replace("_", "")
@@ -216,7 +214,7 @@ def _get_current_workspace_path() -> str:
             print(f"[workspace] Substring match: {path}")
             return path
 
-    print(f"[workspace] No match found for '{name}' in {len(recent)} recent paths")
+    print(f"[workspace] No match found in {len(recent)} recent paths")
     return None
 
 

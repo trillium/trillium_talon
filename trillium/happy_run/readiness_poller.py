@@ -50,7 +50,7 @@ def poll_for_marker(app, window, marker, callback, check_count=0):
         return
 
     if marker in current_window.title:
-        print(f"Marker '{marker}' found in title: '{current_window.title}'")
+        print(f"Marker '{marker}' found in title")
         callback(app, current_window)
         return
 
@@ -92,7 +92,7 @@ def poll_for_stability(
     if current_title == previous_title:
         new_stable = stable_count + 1
         if new_stable >= STABILITY_THRESHOLD:
-            print(f"Title stable: '{current_title}'")
+            print("Title stable")
             callback(app, current_window)
             return
     else:

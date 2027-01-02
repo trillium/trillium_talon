@@ -25,15 +25,14 @@ def _check_click_chain(name: str) -> str:
     if w is None:
         return f"BROKEN: find_window_by_id({wid}) returned None (window gone)"
     try:
-        app = w.app.name
-        title = w.title[:40]
+        _ = w.app.name, w.title
     except Exception as e:
         return f"BROKEN: window {wid} exists but can't read properties: {e}"
     try:
         _ = w.rect
     except Exception:
         return f"BROKEN: window {wid} exists but rect inaccessible"
-    return f"OK -> {app}: {title}"
+    return f"OK -> window {wid}"
 
 
 @mod.action_class
@@ -49,7 +48,8 @@ class Actions:
 
         print("\n=== RECALL PILL DIAGNOSTICS ===")
         print(f"Render canvas: {'ALIVE' if _persistent_canvas else 'DEAD'}")
-        print(f"Active window: {_persistent_window}")
+        # A window's own text form holds its title and app name.
+        print(f"Active window: {getattr(_persistent_window, 'id', None)}")
         print(f"Pills cached: {len(_pill_hit_rects)}")
         print(f"Click canvases: {len(_click_canvases)}")
 

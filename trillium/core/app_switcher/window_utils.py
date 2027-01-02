@@ -92,7 +92,10 @@ def update_recent_window_stack():
     """
     global _recent_window_stack
     active = ui.active_window()
-    actions.user.boolean_print("update_recent_window_stack", str(active))
+    # A window's own text form holds its title.
+    actions.user.boolean_print(
+        "update_recent_window_stack", f"window {active.id}" if active else "no window"
+    )
     if not active:
         return
     # Remove if already in stack (by window.id)
