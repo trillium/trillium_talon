@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""Find, delete and keep up to date what you said to Talon. docs/voice-history.md"""
+
+import sys
+from pathlib import Path
+
+# `python3 -I`, which launchd and Talon use, leaves the script's own folder off sys.path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from voice_history.cli import main  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(main())
