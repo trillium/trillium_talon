@@ -160,6 +160,8 @@ def _kill_process():
         except Exception:
             with contextlib.suppress(Exception):
                 _playback_process.kill()
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            _playback_process.wait(timeout=1)
         _playback_process = None
 
 

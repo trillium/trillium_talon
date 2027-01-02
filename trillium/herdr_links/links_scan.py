@@ -89,6 +89,7 @@ class ScanRunner:
         self._tmp_dir = tmp_dir
         self.queue = []
         self.current = None  # (job, proc, out_path, started)
+        self._killed = []  # timed-out scans whose exit is not read yet
         self._start_error = None  # why the last scan could not start
 
     @property
@@ -166,11 +167,10 @@ class ScanRunner:
     def _kill(self):
         job, proc, out_path, started = self.current
         self.current = None
-        try:
+        # A Popen freed before its exit is read logs a ResourceWarning; tick() reads it.
+        self._killed.append(proc)
+        with contextlib.suppress(Exception):
             proc.kill()
-            proc.poll()  # reap if already gone; subprocess reaps stragglers later
-        except Exception:
-            pass
         _unlink(out_path)
         return Result(job, error=f"scan timed out after {self.timeout:.0f}s")
 
@@ -179,6 +179,7 @@ class ScanRunner:
         Results (usually 0 or 1). Never raises, never blocks on the child."""
         results = []
         try:
+            self._killed = [p for p in self._killed if p.poll() is None]
             if self.current:
                 job, proc, _, started = self.current
                 if proc.poll() is not None:
