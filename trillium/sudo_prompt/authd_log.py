@@ -139,6 +139,7 @@ class LogReader:
         self._clock = clock
         self.timeout = timeout
         self.current = None  # (proc, out_path, started)
+        self._killed = []  # timed-out reads whose exit is not read yet
 
     @property
     def busy(self):
@@ -165,15 +166,17 @@ class LogReader:
 
     def tick(self):
         """Events when the read finished, else None."""
+        self._killed = [p for p in self._killed if p.poll() is None]
         if not self.current:
             return None
         proc, out_path, started = self.current
         try:
             if proc.poll() is None:
                 if self._clock() - started > self.timeout:
-                    proc.kill()
-                    proc.poll()
+                    # A Popen freed before its exit is read logs a ResourceWarning.
+                    self._killed.append(proc)
                     self.current = None
+                    proc.kill()
                     _unlink(out_path)
                 return None
             self.current = None

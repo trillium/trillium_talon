@@ -148,6 +148,7 @@ def _scroll_burst(pane_id: str, direction: str, ticks: int):
             proc.wait(timeout=2)
         except subprocess.TimeoutExpired:
             proc.kill()
+            proc.wait()
 
 
 @mod.action_class
