@@ -56,8 +56,6 @@ def _parse_scope(scope_utterance: str) -> tuple[str, bool]:
 class Actions:
     def friction_capture(scope_utterance: str):
         """Enter friction mode with a scope. First dictation becomes the ticket title."""
-        print(f"[friction] friction_capture called with scope: {scope_utterance}")
-
         scope, needs_review = _parse_scope(scope_utterance)
         state.pending_scope = (scope, needs_review, scope_utterance)
         state.pending_context = None  # built async

@@ -72,6 +72,10 @@ def _create_issue(title: str) -> str | None:
     """Create an idea issue and return its ID, or None when it was not saved."""
     try:
         result = _run_idea("q", title, "-l", "brain", "-t", "task")
+    except subprocess.TimeoutExpired as e:
+        # Its own message quotes the command line, which holds the thought.
+        print(f"[brain] idea create timed out after {e.timeout} s")
+        return None
     except Exception as e:
         print(f"[brain] idea create exception: {e}")
         return None

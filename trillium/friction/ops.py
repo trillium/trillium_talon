@@ -33,7 +33,7 @@ def create_issue(
     try:
         with open(FRICTION_LOG, "a") as f:
             f.write(json.dumps(entry) + "\n")
-        print(f"[friction] Saved to JSONL: {issue_id} — {title[:50]}")
+        print(f"[friction] Saved to JSONL: {issue_id}")
         return issue_id
     except Exception as e:
         print(f"[friction] JSONL write failed: {e}")

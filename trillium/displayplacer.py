@@ -60,7 +60,7 @@ class Actions:
             return
         profile_path = PROFILES_DIR / f"{name}.json"
         profile_path.write_text(json.dumps({"name": name, "command": cmd}, indent=2))
-        print(f"[{TAG}] Saved profile '{name}': {cmd}")
+        print(f"[{TAG}] Saved profile: {cmd}")
         actions.user.notify(f"Display profile '{name}' saved", duration=2)
 
     def display_load_profile(name: str):
@@ -70,11 +70,11 @@ class Actions:
             actions.user.notify(
                 f"Display profile '{name}' not found", level=2, duration=3
             )
-            print(f"[{TAG}] Profile not found: {name}")
+            print(f"[{TAG}] Profile not found")
             return
         data = json.loads(profile_path.read_text())
         cmd = data["command"]
-        print(f"[{TAG}] Loading profile '{name}': {cmd}")
+        print(f"[{TAG}] Loading profile: {cmd}")
         subprocess.Popen(cmd, shell=True)
         actions.user.notify(f"Display profile '{name}' applied", duration=2)
 
@@ -99,7 +99,7 @@ class Actions:
             )
             return
         profile_path.unlink()
-        print(f"[{TAG}] Deleted profile '{name}'")
+        print(f"[{TAG}] Deleted profile")
         actions.user.notify(f"Display profile '{name}' deleted", duration=2)
 
     def display_show_current():

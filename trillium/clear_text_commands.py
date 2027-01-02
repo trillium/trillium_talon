@@ -65,10 +65,6 @@ class Actions:
             # No history — fall back to character-count deletion
             length = len(text)
             _destroy_stack.append(text)
-            print(
-                TAG,
-                f"clear_back_to_word fallback (no history) text='{text}' length={length}",
-            )
             for _ in range(length):
                 actions.key("backspace")
             actions.user.show_follow_on_hints("destroy", text)
@@ -87,10 +83,6 @@ class Actions:
             # Not found — fall back to character-count deletion
             length = len(text)
             _destroy_stack.append(text)
-            print(
-                TAG,
-                f"clear_back_to_word fallback (not found) text='{text}' length={length}",
-            )
             for _ in range(length):
                 actions.key("backspace")
             actions.user.show_follow_on_hints("destroy", text)
@@ -100,10 +92,6 @@ class Actions:
         chars_to_delete = len(buffer) - match_pos
         deleted = buffer[match_pos:]
         _destroy_stack.append(deleted)
-        print(
-            TAG,
-            f"clear_back_to_word text='{text}' match_pos={match_pos} chars_to_delete={chars_to_delete}",
-        )
 
         for _ in range(chars_to_delete):
             actions.key("backspace")
@@ -129,28 +117,24 @@ class Actions:
     def clear_left_by_text(text: str):
         """Delete characters to the left based on the length of the given text"""
         length = len(text)
-        print(TAG, f"clear_left text='{text}' length={length}")
         for _ in range(length):
             actions.key("backspace")
 
     def clear_right_by_text(text: str):
         """Delete characters to the right based on the length of the given text"""
         length = len(text)
-        print(TAG, f"clear_right text='{text}' length={length}")
         for _ in range(length):
             actions.key("delete")
 
     def go_left_by_text(text: str):
         """Move cursor left by the character length of the given text"""
         length = len(text)
-        print(TAG, f"go_left text='{text}' length={length}")
         for _ in range(length):
             actions.edit.left()
 
     def go_right_by_text(text: str):
         """Move cursor right by the character length of the given text"""
         length = len(text)
-        print(TAG, f"go_right text='{text}' length={length}")
         for _ in range(length):
             actions.edit.right()
 

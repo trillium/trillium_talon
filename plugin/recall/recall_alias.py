@@ -49,7 +49,6 @@ class Actions:
         save_to_disk()
         update_window_list()
         recall_overlay.flash(f"combined: {secondary} -> {primary}")
-        print(f'[recall] combined: "{secondary}" is now an alias of "{primary}"')
 
     def recall_combine_start(primary: str):
         """Start two-step combine: show prompt and wait for second name"""
@@ -79,15 +78,11 @@ class Actions:
 
     def recall_alias_start(name: str):
         """Start two-step alias: show prompt and wait for alias"""
-        print(
-            f"[recall] alias_start: name={name!r}, pending_mode={recall_state._pending_mode!r}, pending_name={recall_state._pending_name!r}"
-        )
+        print(f"[recall] alias_start: pending_mode={recall_state._pending_mode!r}")
 
         # If we're already waiting for alias input, treat this as the alias
         if recall_state._pending_mode == "alias" and recall_state._pending_name:
-            print(
-                f"[recall] alias_start: already pending — treating {name!r} as alias for {recall_state._pending_name!r}"
-            )
+            print("[recall] alias_start: already pending — treating this as the alias")
             actions.user.recall_pending_finish(name)
             return
 
@@ -98,9 +93,7 @@ class Actions:
         recall_state._pending_mode = "alias"
         recall_state._pending_name = name
         pending_ctx.tags = ["user.recall_pending_input"]
-        print(
-            f"[recall] alias_start: tag set, pending_mode={recall_state._pending_mode!r}, pending_name={recall_state._pending_name!r}"
-        )
+        print("[recall] alias_start: tag set")
         recall_overlay.show_prompt(
             f'Add alias for "{name}"',
             "Say the alias...",
@@ -108,20 +101,14 @@ class Actions:
 
     def recall_pending_finish(spoken: str):
         """Complete whichever two-step command is pending"""
-        print(
-            f"[recall] pending_finish: raw spoken={spoken!r}, type={type(spoken).__name__}"
-        )
-
         # Normalize: <user.raw_prose> gives a Phrase/list, not a str
         if not isinstance(spoken, str):
             spoken = " ".join(str(w) for w in spoken)
         spoken = spoken.strip()
 
-        print(f"[recall] pending_finish: normalized spoken={spoken!r}")
-
         mode = recall_state._pending_mode
         name = recall_state._pending_name
-        print(f"[recall] pending_finish: mode={mode!r}, name={name!r}")
+        print(f"[recall] pending_finish: mode={mode!r}")
         _cancel_pending()
         recall_overlay.hide_prompt()
 
@@ -129,9 +116,6 @@ class Actions:
             print("[recall] pending_finish: ABORT — empty mode/name/spoken")
             return
 
-        print(
-            f"[recall] pending_finish: dispatching mode={mode!r} name={name!r} spoken={spoken!r}"
-        )
         if mode == "combine":
             actions.user.recall_combine(name, spoken)
         elif mode == "rename":
@@ -158,7 +142,7 @@ class Actions:
                 break
 
         if canonical is None:
-            print(f'[recall] promote: "{spoken_name}" is not a known alias')
+            print("[recall] promote: not a known alias")
             return
 
         info = saved_windows[canonical]
@@ -177,9 +161,6 @@ class Actions:
         save_to_disk()
         update_window_list()
         recall_overlay.flash(f"promoted: {spoken_name} (was {canonical})")
-        print(
-            f'[recall] promoted: "{spoken_name}" is now canonical (was alias of "{canonical}")'
-        )
 
     def recall_rename(name: str, new_name: str):
         """Rename a saved window to a completely new name"""
@@ -200,7 +181,6 @@ class Actions:
 
     def add_recall_alias(name: str, alias: str):
         """Add an alias spoken form for a saved window"""
-        print(f"[recall] add_alias: name={name!r}, alias={alias!r}")
         if is_forbidden(alias):
             print("[recall] add_alias: ABORT — forbidden")
             recall_overlay.flash(f'"{alias}" is a reserved word')

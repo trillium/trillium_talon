@@ -229,7 +229,7 @@ class Actions:
         """Open new iTerm2 window, type 'happy', wait 10s, then run command"""
         current_dir = get_current_directory()
         print(f"Opening new iTerm2 window in: {current_dir}")
-        print(f"Will run 'happy', wait 10s, then: {command}")
+        print("Will run 'happy', wait 10s, then the spoken command")
 
         terminal_app, new_window = create_terminal_window(current_dir)
 

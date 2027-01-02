@@ -28,5 +28,4 @@ app: vscode
     user.vscode("workbench.panel.chat.view.copilot.focus")
     key(cmd-a)
     insert(prose)
-    print(prose)
     # key(enter)
