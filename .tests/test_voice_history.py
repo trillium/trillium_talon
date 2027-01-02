@@ -301,6 +301,25 @@ def test_a_search_does_not_list_earlier_searches(src, index):
     assert found(index, words=SECRET)[0][0] == "2026-12-25"
 
 
+def test_a_phrase_said_to_the_phone_counts_as_said_and_a_simulated_one_does_not(
+    src, index
+):
+    """Asked for when the log began to name both, which it had written as voice until then."""
+    with open(src.talon_jsonl, "a") as log:
+        for second, source in enumerate(("voice", "phone", "mimic")):
+            line = spoken(
+                f"2026-12-27T08:00:0{second}.000001", f"lantern {source}", source=source
+            )
+            log.write(json.dumps(line) + "\n")
+    importer.run_import(index, src, log=lambda *_: None)
+    listed = search(index, Query.make("lantern"))[1]
+    assert [row["text"] for row in listed] == ["lantern phone", "lantern voice"]
+    dictated = index.execute(
+        "SELECT ts FROM dictations WHERE source = 'talon_voice' AND day = '2026-12-27' ORDER BY ts"
+    ).fetchall()
+    assert [ts[17:19] for (ts,) in dictated] == ["00", "01"]
+
+
 @pytest.mark.parametrize(
     "said, days",
     [

@@ -253,7 +253,7 @@ def import_talon_events(db, src, full=False):
             "INSERT OR IGNORE INTO private_text (owner, owner_id, text) VALUES ('event', ?, ?)",
             (eid, ev["phrase"]),
         )
-        if is_dictation and ev["source"] == "voice":
+        if is_dictation and ev["source"] in ("voice", "phone"):
             db.execute(
                 """INSERT OR IGNORE INTO dictations (ts, day, tool, source, source_id, n_words, app)
                     VALUES (?,?,?,?,?,?,?)""",

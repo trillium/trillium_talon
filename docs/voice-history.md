@@ -1,7 +1,8 @@
 # Search what you said
 
 Find anything you said to Talon, or dictated with Handy, OpenSuperWhisper or SuperWhisper, by word, day or app. It all
-stays on this Mac: the search opens no network connection, and only your account can read the files.
+stays on this Mac: the search opens no network connection, and only your account can read the files. Phrases Talon got
+from your phone count as said; phrases a program ran through Talon's `mimic` action do not, so a search leaves them out.
 
 ## Commands
 

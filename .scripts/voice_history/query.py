@@ -19,11 +19,12 @@ _WORD = re.compile(r"[^\W_]+")
 _AUDIO_END = re.compile(r"(-[A-Za-z0-9_-]{8})?\.flac$")
 
 # What a search lists. A repeat or reverse sound copies the phrase before it into its own row,
-# and a search of this history is itself a phrase, so both would only repeat other rows.
+# and a search of this history is itself a phrase, so both would only repeat other rows. A mimic
+# row is a phrase a program ran, which nobody said.
 _SAID = """
 SELECT e.ts, e.day, 'Talon', e.app_name, e.app_bundle, p.text, NULL
   FROM events e JOIN private_text p ON p.owner = 'event' AND p.owner_id = e.id
- WHERE e.source IN ('voice', 'legacy')
+ WHERE e.source IN ('voice', 'phone', 'legacy')
    AND NOT EXISTS (SELECT 1 FROM commands c WHERE c.event_id = e.id
                    AND c.path LIKE '%/voice_history.talon')
 UNION ALL

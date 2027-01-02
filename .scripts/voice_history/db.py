@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY,
   ts TEXT NOT NULL,              -- local ISO time
   seq INTEGER NOT NULL,          -- index among rows sharing (ts, source); normally 0
-  source TEXT NOT NULL,          -- voice | repeat | reverse | parrot | sound_* | legacy (v1.x)
+  source TEXT NOT NULL,          -- voice | phone | mimic | repeat | reverse | parrot | sound_* | legacy (v1.x)
   day TEXT NOT NULL, hour INTEGER NOT NULL,
   schema_version TEXT,
   sound_name TEXT, sound_confidence REAL, sound_action TEXT,
