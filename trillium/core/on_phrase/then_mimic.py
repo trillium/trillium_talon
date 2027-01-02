@@ -71,7 +71,14 @@ def _run_segment(idx, segments):
     if idx >= len(segments):
         return
     words = segments[idx]
-    with voice_activity.muted():
-        actions.mimic(" ".join(words))
+    try:
+        with voice_activity.muted():
+            actions.mimic(" ".join(words))
+    except Exception as e:
+        # Talon's parse error quotes the phrase, so only the error's type is logged.
+        print(
+            f"[then] stopped at part {idx + 1} of {len(segments)}: {type(e).__name__}"
+        )
+        return
     if idx + 1 < len(segments):
         cron.after("10ms", lambda: _run_segment(idx + 1, segments))

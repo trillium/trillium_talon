@@ -110,13 +110,13 @@ def get_commands_from_sim(phrase_text: str) -> list[CommandImpl]:
     try:
         raw_sim = speech_system._sim(phrase_text)
     except Exception as ex:
-        raise Exception(
-            f"Failed to run sim on phrase '{phrase_text}'. Ex: {ex}"
-        ) from ex
+        # on_phrase prints this message, and both the phrase and Talon's parse error
+        # hold the spoken words.
+        raise Exception(f"Failed to run sim: {type(ex).__name__}") from ex
 
     matches = SIM_RE.findall(raw_sim)
     if not matches:
-        raise Exception(f"Can't parse sim '{raw_sim}'")
+        raise Exception("Can't parse sim")
 
     return [get_command_from_path(path, rule) for path, rule in matches]
 
