@@ -374,6 +374,13 @@ if hasattr(talon, "test_mode"):
             ("lip-pop", "none"),
         ]
 
+    def test_talking_prints_nothing(counted_sounds, sound_env, capsys):
+        parrot, _ = sound_env
+        parrot.UserActions.noise_suppress_clicks()
+        assert capsys.readouterr().out == ""
+        parrot.UserActions.noise_hiss()
+        assert counted_sounds() == [("hiss", "none")]
+
     def test_saying_reverse_is_not_counted_as_a_sound(
         counted_sounds, sound_env, talon_actions
     ):
