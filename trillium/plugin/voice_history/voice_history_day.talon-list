@@ -1,0 +1,16 @@
+list: user.voice_history_day
+-
+
+today: today
+yesterday: yesterday
+monday: monday
+tuesday: tuesday
+wednesday: wednesday
+thursday: thursday
+friday: friday
+saturday: saturday
+sunday: sunday
+this week: this week
+last week: last week
+this month: this month
+last month: last month
