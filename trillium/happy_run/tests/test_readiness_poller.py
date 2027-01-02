@@ -1,103 +1,164 @@
-"""Tests for readiness_poller decision logic."""
+"""When happy_run decides a terminal is ready, and where it records window titles.
 
-STABILITY_THRESHOLD = 3
+Source: happy_run types into a new window only once its title settles or shows the marker,
+and a privacy fix keeps the titles it records out of this public repository.
+"""
 
+import json
+import subprocess
 
-def check_stability(previous_title, current_title, stable_count):
-    """Pure stability decision logic.
+import talon
 
-    Returns:
-        (ready, new_stable_count)
-    """
-    if current_title == previous_title:
-        new_stable = stable_count + 1
-        if new_stable >= STABILITY_THRESHOLD:
-            return True, new_stable
-        return False, new_stable
-    return False, 0
+# Talon imports this file too, and only the test stubs have test_mode.
+if hasattr(talon, "test_mode"):
+    import pytest
+    from talon import ui
 
+    from trillium.happy_run import readiness_poller
+    from trillium.happy_run.readiness_poller import (
+        poll_for_marker,
+        poll_for_stability,
+        record_titles,
+    )
 
-def check_marker(title, marker):
-    """Pure marker detection logic.
+    SHELL = "trilliumsmith — -zsh"
+    HAPPY = "tdd_guard — ✳ Build Request — bun"
+    WINDOW_ID = 26254
 
-    Returns:
-        True if marker found in title.
-    """
-    return marker in title
+    class Terminal:
+        """Terminal with one window, which shows `titles` in turn, one per check.
 
+        The window closes after the last title. Each check gets a new window object, so a
+        poll that reads the one it was started with never sees a title change.
+        """
 
-class TestStability:
-    def test_title_stable_fires_after_threshold(self):
-        title = "trilliumsmith — -zsh"
-        stable = 0
-        for _ in range(STABILITY_THRESHOLD):
-            ready, stable = check_stability(title, title, stable)
-        assert ready is True
-        assert stable == STABILITY_THRESHOLD
+        def __init__(self, titles):
+            self.titles = list(titles)
+            self.checks = 0
 
-    def test_title_not_stable_yet(self):
-        title = "trilliumsmith — -zsh"
-        ready, stable = check_stability(title, title, 0)
-        assert ready is False
-        assert stable == 1
+        def windows(self):
+            shown = self.titles[self.checks : self.checks + 1]
+            self.checks += 1
+            return [ui.Window(title=title, app=self, id=WINDOW_ID) for title in shown]
 
-    def test_title_change_resets_count(self):
-        ready, stable = check_stability("loading...", "trilliumsmith — -zsh", 2)
-        assert ready is False
-        assert stable == 0
+    @pytest.fixture
+    def run(monkeypatch):
+        """Call it with a poll and the titles to show; it returns the terminal once the poll ends."""
+        waiting = []
+        monkeypatch.setattr(
+            readiness_poller.cron, "after", lambda delay, check: waiting.append(check)
+        )
 
-    def test_title_churns_then_stabilizes(self):
-        titles = [
-            "trilliumsmith",
-            "trilliumsmith — login",
-            "trilliumsmith — -zsh",
-            "trilliumsmith — -zsh",
-            "trilliumsmith — -zsh",
-            "trilliumsmith — -zsh",
-        ]
-        stable = 0
-        previous = None
-        ready = False
-        for title in titles:
-            if previous is not None:
-                ready, stable = check_stability(previous, title, stable)
-                if ready:
-                    break
-            previous = title
-        assert ready is True
+        def run(poll, titles):
+            terminal = Terminal(titles)
+            poll(terminal, ui.Window(title="", app=terminal, id=WINDOW_ID))
+            while waiting:
+                waiting.pop()()
+            return terminal
 
-    def test_never_stabilizes(self):
-        titles = ["a", "b", "c", "d", "e"]
-        stable = 0
-        previous = None
-        ready = False
-        for title in titles:
-            if previous is not None:
-                ready, stable = check_stability(previous, title, stable)
-            previous = title
-        assert ready is False
-        assert stable == 0
+        return run
 
+    @pytest.fixture
+    def ready():
+        """The (app, window id, title) of each time a poll said the terminal is ready."""
+        return []
 
-class TestMarker:
-    def test_marker_found(self):
-        assert check_marker("tdd_guard — ✳ Build Request — bun", "✳") is True
+    @pytest.fixture
+    def stability(run, ready):
+        def callback(app, window):
+            ready.append((app, window.id, window.title))
 
-    def test_marker_not_found(self):
-        assert check_marker("trilliumsmith — -zsh", "✳") is False
+        return lambda titles: run(
+            lambda app, window: poll_for_stability(app, window, callback), titles
+        )
 
-    def test_marker_empty_title(self):
-        assert check_marker("", "✳") is False
+    @pytest.fixture
+    def marker(run, ready):
+        def callback(app, window):
+            ready.append((app, window.id, window.title))
 
-    def test_marker_at_start(self):
-        assert check_marker("✳ Ready", "✳") is True
+        return lambda titles: run(
+            lambda app, window: poll_for_marker(app, window, "✳", callback), titles
+        )
 
+    class TestStability:
+        def test_title_stable_fires_after_threshold(self, stability, ready):
+            terminal = stability([SHELL] * 10)
+            # The first check has nothing to compare with; three more see the same title.
+            assert terminal.checks == 4
+            assert ready == [(terminal, WINDOW_ID, SHELL)]
 
-class TestWindowGone:
-    """Window disappearing is modeled as current_window being None.
-    The poller should abort — represented here as neither ready nor continuing."""
+        def test_title_not_stable_yet(self, stability, ready):
+            stability([SHELL] * 3)
+            assert ready == []
 
-    def test_window_none_is_not_ready(self):
-        # If window is gone, we can't check title — this is an abort condition
-        # The poller handles this before calling check_stability/check_marker
-        assert True  # Abort logic lives in the poller, not pure functions
+        def test_title_change_resets_count(self, stability, ready):
+            terminal = stability(["loading..."] * 3 + [SHELL] * 10)
+            assert terminal.checks == 7
+            assert ready == [(terminal, WINDOW_ID, SHELL)]
+
+        def test_title_churns_then_stabilizes(self, stability, ready):
+            terminal = stability(
+                ["trilliumsmith", "trilliumsmith — login"] + [SHELL] * 10
+            )
+            assert terminal.checks == 6
+            assert ready == [(terminal, WINDOW_ID, SHELL)]
+
+        def test_never_stabilizes(self, stability, ready):
+            terminal = stability(["a", "b"] * 50)
+            assert ready == []
+            # 20 seconds, at two checks a second.
+            assert terminal.checks == 40
+
+    class TestMarker:
+        def test_marker_found(self, marker, ready):
+            terminal = marker([SHELL, SHELL, HAPPY, HAPPY])
+            assert terminal.checks == 3
+            assert ready == [(terminal, WINDOW_ID, HAPPY)]
+
+        def test_marker_not_found(self, marker, ready):
+            terminal = marker([SHELL] * 100)
+            assert ready == []
+            assert terminal.checks == 40
+
+        def test_marker_empty_title(self, marker, ready):
+            terminal = marker(["", HAPPY])
+            assert terminal.checks == 2
+            assert ready == [(terminal, WINDOW_ID, HAPPY)]
+
+        def test_marker_at_start(self, marker, ready):
+            terminal = marker(["✳ Ready"])
+            assert ready == [(terminal, WINDOW_ID, "✳ Ready")]
+
+    class TestWindowGone:
+        @pytest.mark.parametrize("poll", ["stability", "marker"])
+        def test_closing_the_window_ends_the_poll(self, poll, ready, request):
+            terminal = request.getfixturevalue(poll)([SHELL, SHELL])
+            assert terminal.checks == 3
+            assert ready == []
+
+    class TestRecording:
+        def test_recorded_titles_stay_out_of_git(self, run, monkeypatch, tmp_path):
+            copy = tmp_path / "recordings.json"
+            copy.write_text("[]")
+            opened = []
+
+            def open_copy(path, mode="r"):
+                opened.append(path)
+                return copy.open(mode)
+
+            # The real file can hold the titles of whoever runs the tests.
+            monkeypatch.setattr(readiness_poller, "open", open_copy, raising=False)
+
+            run(record_titles, [SHELL, SHELL, HAPPY])
+
+            (recording,) = json.loads(copy.read_text())
+            assert [entry["title"] for entry in recording["entries"]] == [SHELL, HAPPY]
+            # Git calls no file it tracks ignored, so this also fails if it is committed again.
+            ignored = subprocess.run(
+                ["git", "check-ignore", "--", *opened],
+                cwd=readiness_poller.RECORDING_DIR,
+                capture_output=True,
+                text=True,
+            )
+            assert ignored.stdout.splitlines() == opened

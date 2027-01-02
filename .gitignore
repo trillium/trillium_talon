@@ -78,3 +78,6 @@ trillium/plugin/parrot/model.swap.pkl
 
 # Personal details for the `info ...` voice commands (trillium/private_info.py); copy by hand to each Mac
 trillium/info_private.json
+
+# Window titles the happy_launch_and_record action saves; a title can be private
+trillium/happy_run/recordings.json
