@@ -81,7 +81,7 @@ def obs(tmp_path, monkeypatch, python_tool):
 
 
 @pytest.fixture
-def talon(load_plugin, talon_settings):
+def talon(load_plugin, talon_settings, spoken_forms):
     """Load the broadcast commands; returns them and the scene state they share."""
     talon_settings.set("user.mode_indicator_obs_python", sys.executable)
 

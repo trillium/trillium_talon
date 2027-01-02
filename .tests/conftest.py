@@ -279,6 +279,19 @@ def load_plugin(monkeypatch):
         del sys.modules[loaded]
 
 
+@pytest.fixture
+def spoken_forms(load_plugin, talon_actions, monkeypatch, tmp_path):
+    """The repo's own spoken-form actions, loaded as at a Talon start. The actions they
+    register and the settings files they write go when the test ends."""
+    registered = talon_actions.registered_actions["module"]
+    monkeypatch.setitem(registered, "user", dict(registered.get("user", {})))
+    user_settings = load_plugin("core.user_settings")
+    for folder in ("SETTINGS_DIR", "PRIVATE_DIR"):
+        (tmp_path / folder).mkdir()
+        monkeypatch.setattr(user_settings, folder, tmp_path / folder)
+    load_plugin("core.create_spoken_forms")
+
+
 _STATUS_BEFORE = pytest.StashKey[frozenset[str] | None]()
 _LEFT_IN_CHECKOUT = pytest.StashKey[list[str]]()
 _SETTINGS_TMP = pytest.StashKey[Path]()

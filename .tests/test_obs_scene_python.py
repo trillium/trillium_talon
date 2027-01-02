@@ -121,7 +121,7 @@ def load(load_plugin, monkeypatch):
 
 
 @pytest.fixture
-def load_module(load):
+def load_module(load, spoken_forms):
     return lambda **kw: load("plugin.obs.obs_scene_state", **kw)
 
 
