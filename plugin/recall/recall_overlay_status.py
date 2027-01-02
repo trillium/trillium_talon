@@ -8,6 +8,7 @@ from talon.screen import Screen
 from talon.skia.canvas import Canvas as SkiaCanvas
 from talon.ui import Rect
 
+from .recall_commands import get_windows_by_id
 from .recall_overlay_shared import (
     HELP_ACCENT,
     HELP_BG_COLOR,
@@ -34,7 +35,8 @@ _status_hide_job = None
 
 
 def on_draw_status(c: SkiaCanvas):
-    saved_windows, find_window_by_id = _get_saved_windows()
+    saved_windows, _ = _get_saved_windows()
+    windows_by_id = get_windows_by_id()
     screen = ui.main_screen()
     sr = screen.rect
 
@@ -50,7 +52,7 @@ def on_draw_status(c: SkiaCanvas):
     window_names = sorted(
         saved_windows.keys(),
         key=lambda n: (
-            0 if find_window_by_id(saved_windows[n]["id"]) else 1,
+            0 if windows_by_id.get(saved_windows[n]["id"]) else 1,
             n.lower(),
         ),
     )
@@ -96,7 +98,7 @@ def on_draw_status(c: SkiaCanvas):
     # Window rows
     for name in window_names:
         info = saved_windows[name]
-        window = find_window_by_id(info["id"])
+        window = windows_by_id.get(info["id"])
 
         # Status dot
         dot_radius = 5

@@ -246,13 +246,14 @@ def _do_redraw():
 
 def _schedule_redraw():
     """Schedule a redraw after a short delay to let the window manager settle."""
-    global _redraw_job, _previous_pill_rects
+    global _redraw_job, _previous_pill_rects, _last_scheduled_rect
     if _redraw_job:
         cron.cancel(_redraw_job)
     # Invalidate the rebuild cache so the next on_draw_persistent always
     # rebuilds click canvases — callers use _schedule_redraw() precisely
     # because pill positions may have changed.
     _previous_pill_rects = None
+    _last_scheduled_rect = _rect_tuple(_persistent_window)
     invalidate_model()
     _redraw_job = cron.after("50ms", _do_redraw)
 
@@ -260,6 +261,33 @@ def _schedule_redraw():
 def refresh_click_canvases():
     """Called from recall_save.py on save/forget to update pill positions."""
     _schedule_redraw()
+
+
+# The tracked window's (x, y, width, height) at the last scheduled draw. It is a copy
+# because the tracked window is a live proxy: two reads of its rect always agree.
+_last_scheduled_rect = None
+
+
+def _rect_tuple(window):
+    """The window's rect as a comparable tuple, or None when it cannot be read."""
+    try:
+        r = window.rect
+        return (r.x, r.y, r.width, r.height)
+    except Exception:
+        return None
+
+
+def _is_drawn_as_tracked(window, name: str) -> bool:
+    """Whether a redraw for this window would repaint the pills already on screen."""
+    if _persistent_canvas is None or _persistent_window is None:
+        return False
+    try:
+        if name != _persistent_name or window.id != _persistent_window.id:
+            return False
+    except Exception:
+        return False
+    rect = _rect_tuple(window)
+    return rect is not None and rect == _last_scheduled_rect
 
 
 # Kill switch (captain 2026-10-29): borders render partially / off-window, so they
@@ -275,6 +303,8 @@ def show_persistent_highlight(window, name: str):
         hide_persistent_highlight()
         return
     global _persistent_canvas, _persistent_window, _persistent_name
+    if _is_drawn_as_tracked(window, name):
+        return
     _persistent_window = window
     _persistent_name = name
     if not _persistent_canvas:
@@ -298,7 +328,8 @@ def hide_persistent_highlight():
         _persistent_window, \
         _persistent_name, \
         _pill_hit_rects, \
-        _previous_pill_rects
+        _previous_pill_rects, \
+        _last_scheduled_rect
     _close_click_canvases()
     if _persistent_canvas:
         _persistent_canvas.unregister("draw", on_draw_persistent)
@@ -308,6 +339,7 @@ def hide_persistent_highlight():
     _persistent_name = ""
     _pill_hit_rects = []
     _previous_pill_rects = None
+    _last_scheduled_rect = None
     # Clear the flag + persist so _on_focus_change stops maintaining the
     # overlay and hot-reload doesn't try to restore it.
     from . import recall_state as _rs
@@ -319,6 +351,8 @@ def hide_persistent_highlight():
 def clear_persistent_highlight():
     """Clear the active window but keep canvas alive."""
     global _persistent_window, _persistent_name
+    if _persistent_window is None and _persistent_name == "":
+        return
     _persistent_window = None
     _persistent_name = ""
     _schedule_redraw()

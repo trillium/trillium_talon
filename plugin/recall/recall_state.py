@@ -127,12 +127,11 @@ def update_window_list():
     Uses create_spoken_forms_from_map so aliases resolve to the canonical name."""
     if saved_windows:
         # Build map: {spoken_form: canonical_name}
-        # Both the canonical name and all aliases point to the canonical name
-        name_map = {}
+        # A name always means its own window, so it wins over another window's alias.
+        name_map = {name: name for name in saved_windows}
         for name, info in saved_windows.items():
-            name_map[name] = name
             for alias in info.get("aliases", []):
-                name_map[alias] = name
+                name_map.setdefault(alias, name)
         spoken_forms = actions.user.create_spoken_forms_from_map(
             name_map,
             generate_subsequences=False,
