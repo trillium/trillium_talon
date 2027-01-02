@@ -65,7 +65,7 @@ def poll_for_new_window(bundle_id, windows_before, callback, check_count=0):
     if new_ids:
         new_id = new_ids.pop()
         new_window = next(w for w in app.windows() if w.id == new_id)
-        print(f"New window found: '{new_window.title}' (id: {new_id})")
+        print(f"New window found (id: {new_id})")
         callback(app, new_window)
         return
 

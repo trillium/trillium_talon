@@ -86,7 +86,7 @@ def snap_next(windows: list[Window], target_layout: SnapPosition) -> Optional[Wi
             return window
         except (UIErr, AttributeError) as e:
             print(
-                f'Failed to snap {window.app.name}\'s "{window.title}" window ({type(e).__name__} {e}); this is normal; continuing to the next'
+                f"Failed to snap {window.app.name}'s window {window.id} ({type(e).__name__} {e}); this is normal; continuing to the next"
             )
     return Gap()
 

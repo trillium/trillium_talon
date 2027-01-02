@@ -398,20 +398,20 @@ class Actions:
             print("========================================")
             print()
             print("[switcher_focus]", app)
-            print("[next app guess] -> ", app.windows()[1].title)
+            print("[next app guess] -> ", app.windows()[1].id)
             # Which app is going to be next?
             # Pretty sure it's suppose to be app.windows()[1]
             for num, item in enumerate(app.windows()):
-                print(num, item.title)
+                print(num, item.id)
 
             # Focus new app
             actions.app.window_next()
 
             time.sleep(0.5)
             ui.active_app()
-            print("[actual        ] -> ", app.windows()[0].title)
+            print("[actual        ] -> ", app.windows()[0].id)
             for num, item in enumerate(app.windows()):
-                print(num, item.title)
+                print(num, item.id)
 
         else:
             actions.user.switcher_focus_app(app)
@@ -450,7 +450,8 @@ class Actions:
                     window.focus()
                     t1 = time.perf_counter()
                     continue
-                raise RuntimeError(f"Can't focus window: {window.title}")
+                # Talon writes an action's error to its log, so no title goes in it.
+                raise RuntimeError(f"Can't focus window {window.id}")
             actions.sleep(0.1)
 
     def switcher_launch(path: str):

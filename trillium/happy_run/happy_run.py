@@ -49,7 +49,7 @@ def create_terminal_window(current_dir):
     if new_window_ids:
         new_window_id = new_window_ids.pop()
         new_window = next(w for w in terminal_app.windows() if w.id == new_window_id)
-        print(f"Found new window: {new_window.title} (id: {new_window_id})")
+        print(f"Found new window (id: {new_window_id})")
     else:
         print("Warning: Could not detect new window")
 
@@ -71,7 +71,7 @@ def restore_window_focus_order(terminal_app, new_window):
         windows = terminal_app.windows()
         if windows and windows[0].id != new_window.id:
             # Our window is not first - focus it to make it receive keys
-            print(f"Restoring focus to new window (was: {windows[0].title})")
+            print(f"Restoring focus to new window (was: {windows[0].id})")
             new_window.focus()
             actions.sleep(0.2)
 
@@ -124,11 +124,9 @@ def poll_terminal_titles(terminal_app, check_count=0, previous_titles=None):
         if previous_title != current_title:
             changes_detected = True
             if previous_title is not None:
-                print(f"Window {window_id} title changed:")
-                print(f"  Was: '{previous_title}'")
-                print(f"  Now: '{current_title}'")
+                print(f"Window {window_id} title changed")
             else:
-                print(f"Window {window_id} new title: '{current_title}'")
+                print(f"Window {window_id} found")
 
     # Check for removed windows
     for window_id in previous_titles:
@@ -146,8 +144,8 @@ def poll_terminal_titles(terminal_app, check_count=0, previous_titles=None):
     if new_check_count >= 20:
         print("No title changes for 20 checks (10 seconds), stopping poll")
         print("\n=== Final iTerm2 Windows ===")
-        for window_id, title in current_titles.items():
-            print(f"Window {window_id}: '{title}'")
+        for window_id in current_titles:
+            print(f"Window {window_id}")
         print("==============================\n")
         return
 
@@ -187,14 +185,14 @@ def poll_for_ready(terminal_app, new_window, command, previous_title, stable_cou
     if current_title == previous_title:
         new_stable_count = stable_count + 1
         if new_stable_count >= 3:
-            print(f"Title stable for {new_stable_count} checks: '{current_title}'")
+            print(f"Title stable for {new_stable_count} checks")
             print("happy is ready, typing command...")
             type_command(terminal_app, new_window, command)
             print("happy_run complete!")
             return
     else:
         # Title changed, reset stability counter
-        print(f"Title changed! Was: '{previous_title}' Now: '{current_title}'")
+        print("Title changed!")
         new_stable_count = 0
 
     # Check again in 500ms
@@ -210,7 +208,6 @@ def run_async(terminal_app, new_window, command):
     """Async function to type happy, wait for it to load, then type command"""
     # Get initial title before typing 'happy'
     initial_title = new_window.title if new_window else ""
-    print(f"Initial title: '{initial_title}'")
 
     # Type 'happy' and press enter
     type_happy(terminal_app, new_window)
