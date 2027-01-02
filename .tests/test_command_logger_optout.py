@@ -76,14 +76,14 @@ def test_setting_module_present():
 def test_default_on_logs(sink):
     writes, tmp = sink
     settings._values.pop(SETTING, None)  # undeclared in the stub -> still on
-    cl.log_analyzed_phrase(phrase())
+    cl.log_analyzed_phrase(phrase(), "mic")
     assert len(writes) == 1
 
 
 def test_off_writes_nothing_anywhere(sink):
     writes, tmp = sink
     settings._values[SETTING] = False
-    cl.log_analyzed_phrase(phrase())
+    cl.log_analyzed_phrase(phrase(), "mic")
     cl.log_parrot_command("pop", sound="pop", action="repeat")
     assert writes == []
     assert not (tmp / "commands").exists()

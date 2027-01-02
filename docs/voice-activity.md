@@ -36,6 +36,10 @@ A chain joined with "then" counts once, as spoken. Saying "reverse" counts as a 
 Every line has an `origin`. A phrase without audio timing is `mimic` (tests, `mimic`, replays); the totals skip those
 and the panel shows how many were left out. Phone receiver speech and sounds are `phone` and count.
 
+Talon's command history (`~/.talon/recordings/command_history.jsonl`) uses the same rule for its `source`: `voice` is
+this Mac's microphone, `phone` and `mimic` are as here. Each part of a "then" chain is a line there, with the source of
+the whole chain. `trillium/core/on_phrase/command_logger/schema.py` describes the format.
+
 A new sound action records itself with `recorder.sound(name, did)`, or `user.voice_activity_sound` from a `.talon`
 rule.
 

@@ -149,6 +149,8 @@ def load_all_commands():
                 continue
             try:
                 data = json.loads(line)
+                if data.get("source") == "mimic":
+                    continue  # nobody spoke it, so nothing was misheard
                 data["_ts"] = datetime.fromisoformat(data["timestamp"])
                 records.append(data)
             except Exception:

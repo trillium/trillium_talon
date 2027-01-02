@@ -1,4 +1,4 @@
-"""Command History JSONL Schema v2.1
+"""Command History JSONL Schema v2.2
 
 Canonical type definitions for the serialized command history format.
 Import these for type-checking consumers of command_history.jsonl.
@@ -62,22 +62,27 @@ class SoundInfo(TypedDict, total=False):
 
 
 class CommandHistoryEntry(TypedDict):
-    """One line of command_history.jsonl (v2.1).
+    """One line of command_history.jsonl (v2.2).
 
-    Voice and sound entries share the same shape. Sound entries inherit
-    phrase and commands from the last voice entry.
+    Phrase and sound entries share the same shape. Sound entries inherit
+    phrase and commands from the last phrase entry.
 
     source — the only field a consumer needs to read:
-    - "voice"   — user spoke a command
+    - "voice"   — user spoke a command into this computer's microphone
+    - "phone"   — user spoke a command into the phone receiver
+    - "mimic"   — nobody spoke: a test, the palette page or a script ran the phrase
     - "repeat"  — sound triggered a repeat of the last command
     - "reverse" — sound triggered the reverse/opposite of the last command
+
+    What the user said is "voice" and "phone". Each part of a spoken "then" chain is its
+    own line with the chain's source. Up to v2.1 "voice" also covers "phone" and "mimic".
     """
 
-    version: str  # "2.1"
+    version: str  # "2.2"
     action_type: str  # "command"
-    source: str  # "voice" | "repeat" | "reverse"
+    source: str  # "voice" | "phone" | "mimic" | "repeat" | "reverse"
     timestamp: str  # ISO 8601
-    phrase: str  # Raw spoken words (same for voice and sound)
+    phrase: str  # Raw words (same for phrase and sound entries)
     words: list[WordEntry]  # Per-word timing (empty for sound entries)
     commands: list[CommandEntry]  # Per-command breakdown (inherited for sound)
     sound: Optional[SoundInfo]  # Present when source is "repeat" or "reverse"
@@ -87,4 +92,4 @@ class CommandHistoryEntry(TypedDict):
 
 # Version prefix for consumers to validate against (startswith check)
 SCHEMA_VERSION_PREFIX = "2."
-SCHEMA_VERSION = "2.1"
+SCHEMA_VERSION = "2.2"
