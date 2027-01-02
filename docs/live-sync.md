@@ -42,6 +42,10 @@ Read `result` in its output there: some login shells end an SSH session with sta
    instance (`open -n`). Talon names that app in `~/.talon/bin/.resources` at each boot; before any boot it is
    `/Applications/Talon.app`.
 
+   On macOS both ways of opening Talon, `--start` and the `restart_talon` action, pass it `HOME` and nothing else
+   from the shell or the Talon they run in, so a token exported there never reaches Talon or the programs it starts.
+   macOS adds the login session's variables, including any set with `launchctl setenv`.
+
 5. **Keeps Talon starting at login.** On macOS, Talon starts by itself when the Mac's user logs in only while its own
    login item, `com.talonvoice.TalonLauncher`, is registered. Talon's **Start on Login** menu item registers it. When
    `launchctl print gui/<uid>/com.talonvoice.TalonLauncher` finds no such job, the sync makes the menu item's calls

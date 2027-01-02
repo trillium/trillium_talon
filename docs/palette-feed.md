@@ -107,7 +107,9 @@ export TALON_PALETTE_OPEN_READS=1
 export TALON_PALETTE_OPEN_EXECUTE=1
 ```
 
-or in a settings block in any `.talon` file:
+These reach Talon only when it is started from a shell that has them. On macOS, `sudo restart talon` and the live
+sync open Talon without a shell's variables ([live-sync.md](live-sync.md)), so use the settings there, which survive
+every restart. A settings block works in any `.talon` file:
 
 ```
 settings():

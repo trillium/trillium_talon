@@ -53,8 +53,10 @@ done
 # Brief pause after exit for clean state
 sleep 1
 
-# Relaunch
-open /Applications/Talon.app
+# Relaunch. This script has the variables of the Talon that started it, and open would
+# hand them on, so a Talon once opened from a shell would keep that shell's sign-in
+# tokens through every restart. macOS adds the login session's variables itself.
+env -i HOME="$HOME" /usr/bin/open /Applications/Talon.app
 
 # Wait for timestamp to change (confirms Talon is ready, up to 30 seconds)
 for i in $(seq 1 60); do

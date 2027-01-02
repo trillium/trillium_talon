@@ -599,7 +599,13 @@ def restart(start):
     elif start:
         # By path, not by the name every copy of Talon shares; -n, since a copy running from this same app under another
         # HOME would otherwise only be brought to the front.
-        subprocess.run(["open", "-n", home_app()], check=True)
+        # open hands the app its own variables, and those of a shell that runs this can hold a sign-in token that every
+        # program Talon starts would inherit. macOS adds the login session's variables itself.
+        subprocess.run(
+            ["/usr/bin/open", "-n", home_app()],
+            env={"HOME": str(TALON_HOME.parent)},
+            check=True,
+        )
     else:
         return False
     for _ in range(120):
