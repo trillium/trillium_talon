@@ -16,9 +16,9 @@ Public API:
     pills_overlap(a, b) -> bool
 """
 
+from skia import Rect
 from talon import skia
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 from .styling import DEFAULT_PANEL_PAD
 

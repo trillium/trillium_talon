@@ -8,11 +8,11 @@ escape key, X close hint, auto-hide timer.
 from collections.abc import Callable
 from typing import Optional
 
+from skia import Rect
 from talon import Context, Module, cron, skia, ui
 from talon.canvas import Canvas, MouseEvent
 from talon.screen import Screen
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 mod = Module()
 mod.tag("overlay_visible", desc="A dismissible overlay is currently showing")

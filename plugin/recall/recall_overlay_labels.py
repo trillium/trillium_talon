@@ -2,11 +2,11 @@
 Recall Overlay Labels - Name-label pill overlay triggered by "recall list".
 """
 
+from skia import Rect
 from talon import cron, ui
 from talon.canvas import Canvas
 from talon.screen import Screen
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 from .recall_overlay_shared import (
     PILL_CORNER_RADIUS,

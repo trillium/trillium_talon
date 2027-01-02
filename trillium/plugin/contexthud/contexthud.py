@@ -23,9 +23,9 @@ import json
 import os
 import subprocess
 
+from skia import Rect
 from talon import Module, ui
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 from trillium.utils.overlay_kit import (
     DismissibleOverlay,

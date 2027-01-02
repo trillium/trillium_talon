@@ -15,8 +15,8 @@ import sys
 import time
 from pathlib import Path
 
+from skia import Rect
 from talon import app, cron, fs
-from talon.ui import Rect
 
 STATE_DIR = Path.home() / ".cache" / "rode-watch"
 STATE_FILE = STATE_DIR / "state.json"

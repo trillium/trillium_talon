@@ -1,8 +1,8 @@
+from skia import Rect
 from talon import Context, Module, actions, cron, ctrl, ui
 from talon.canvas import Canvas, MouseEvent
 from talon.screen import Screen
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 canvas: Canvas = None
 current_mode = ""

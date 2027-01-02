@@ -1,8 +1,8 @@
 """Modal list for Sidecar lists (panes, views, controls, requests): pick by number."""
 
+from skia import Rect
 from talon import ui
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 from ...utils.overlay_kit import (
     DismissibleOverlay,

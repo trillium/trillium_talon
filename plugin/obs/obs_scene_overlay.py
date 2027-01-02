@@ -2,9 +2,9 @@
 
 import string
 
+from skia import Rect
 from talon import ui
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 from ...trillium.utils.overlay_kit import DismissibleOverlay, draw_panel_frame
 from .obs_scene_state import get_current_scene, get_scenes, load_scenes

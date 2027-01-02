@@ -1,8 +1,8 @@
 """Live panel for the smooth scroll numbers; redraws whenever a value changes."""
 
+from skia import Rect
 from talon import Module, ui
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 from ...trillium.utils.overlay_kit import (
     HIGHLIGHT_SELECTED,

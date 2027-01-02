@@ -9,8 +9,8 @@ latest scan of the tab. No auto-hide. Uses DismissibleOverlay for lifecycle.
 
 import time
 
+from skia import Rect
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 from ..utils.overlay_kit import (
     DismissibleOverlay,

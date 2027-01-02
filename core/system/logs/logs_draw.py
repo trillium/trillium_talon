@@ -1,8 +1,8 @@
 """Log viewer overlay drawing — layout and rendering for the log viewer UI."""
 
+from skia import Rect
 from talon import ui
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 from ....trillium.utils.overlay_kit import (  # 4 dots: logs -> system -> core -> trillium_talon
     DismissibleOverlay,

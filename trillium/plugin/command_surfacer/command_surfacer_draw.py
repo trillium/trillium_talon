@@ -5,9 +5,9 @@ showing one voice command with its description and a counter.
 Uses overlay_kit shared primitives for panel frame.
 """
 
+from skia import Rect
 from talon import settings, ui
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 from trillium.utils.overlay_kit import draw_panel_frame
 

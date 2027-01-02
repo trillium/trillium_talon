@@ -1,8 +1,8 @@
 """Whisper show drawing — layout and rendering for the transcription picker UI."""
 
+from skia import Rect
 from talon import ui
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 from ...utils.overlay_kit import (
     DismissibleOverlay,

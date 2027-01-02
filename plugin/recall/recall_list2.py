@@ -4,10 +4,10 @@ Any tab whose label carries a mate mark (see _MATE_MARKS), duplicates included; 
 `fm-` worker tabs and scratch tabs are left out. One column per machine. Cache only (no subprocess); dismiss with "recall close" or Esc.
 """
 
+from skia import Rect
 from talon import Module, cron, ui
 from talon.canvas import Canvas
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 from . import herdr_tabs
 from .recall_overlay_shared import (
