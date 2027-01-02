@@ -1,4 +1,4 @@
-"""Non-blocking `herdr-links --json` runner, driven by a cron tick.
+"""Non-blocking `herdr_links.py --json` runner, driven by a cron tick.
 
 Pure Python, no talon import. One scan runs at a time as a child process
 whose stdout goes to a temp file (a full pipe cannot deadlock it); `tick()`
@@ -17,8 +17,10 @@ import time
 from pathlib import Path
 
 SCAN_TIMEOUT = 15.0
-# Talon's environment may lack the user's shell PATH; herdr-links needs
-# python3 and herdr, and lives in ~/.local/bin.
+# This checkout's own copy, so a computer needs nothing installed for it. It sits in a
+# dot folder because Talon imports every other Python file under its user folder.
+SCAN_TOOL = Path(__file__).resolve().parents[2] / ".scripts" / "herdr_links.py"
+# Talon's environment may lack the user's shell PATH; the scan needs python3 and herdr.
 EXTRA_PATH = [
     str(Path.home() / ".local" / "bin"),
     "/opt/homebrew/bin",
@@ -61,16 +63,20 @@ class Job:
 
 
 class Result:
-    __slots__ = ("job", "data", "error")
+    """One finished scan. `repeated` marks a failure to start that has not changed since
+    the scan before it, which is about the program and not this tab."""
 
-    def __init__(self, job, data=None, error=None):
+    __slots__ = ("job", "data", "error", "repeated")
+
+    def __init__(self, job, data=None, error=None, repeated=False):
         self.job, self.data, self.error = job, data, error
+        self.repeated = repeated
 
 
 class ScanRunner:
     def __init__(
         self,
-        tool="herdr-links",
+        tool=str(SCAN_TOOL),
         popen=subprocess.Popen,
         clock=time.monotonic,
         timeout=SCAN_TIMEOUT,
@@ -83,6 +89,7 @@ class ScanRunner:
         self._tmp_dir = tmp_dir
         self.queue = []
         self.current = None  # (job, proc, out_path, started)
+        self._start_error = None  # why the last scan could not start
 
     @property
     def busy(self):
@@ -124,7 +131,11 @@ class ScanRunner:
                 )
         except Exception as e:
             _unlink(out_path)
-            return Result(job, error=f"could not start herdr-links: {e}")
+            error = f"could not start herdr-links: {e}"
+            repeated = error == self._start_error
+            self._start_error = error
+            return Result(job, error=error, repeated=repeated)
+        self._start_error = None
         self.current = (job, proc, out_path, self._clock())
         return None
 

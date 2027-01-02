@@ -2,7 +2,7 @@
 Herdr links - "<tab name> links" switches Herdr to that tab (the recall
 switch, user.herdr_tab_focus) and shows the URLs seen in it.
 
-Data comes from `herdr-links --json --tab <id> [--machine <host>]`, run by
+Data comes from `.scripts/herdr_links.py --json --tab <id> [--machine <host>]`, run by
 links_scan.ScanRunner as a child process that a 1s cron tick polls: the voice
 and draw paths never run a subprocess of their own and never wait on herdr.
 Every voice-named tab on local + herdr_tabs.HOSTS is scanned every
@@ -33,7 +33,7 @@ ctx = Context()
 VIEW_RESCAN_SECONDS = 10
 FIRST_CAPTURE_DELAY = 5  # after herdr_tab_voice's first tab-cache refresh (2s)
 
-_runner = ScanRunner(tool=find_tool("herdr-links"))
+_runner = ScanRunner()
 _history: list[dict] = links_data.load()
 _live: dict = {}  # (host, tab_id) -> urls in that tab's latest scan
 _errors: dict = {}  # (host, tab_id) -> last scan error
@@ -139,7 +139,9 @@ def _handle(result):
     key = result.job.key
     if result.error:
         _errors[key] = result.error
-        print(f"[herdr_links] scan {key}: {result.error}")
+        # Every tab fails alike each minute while the program cannot start.
+        if not result.repeated:
+            print(f"[herdr_links] scan {key}: {result.error}")
     else:
         fresh = links_data.records_from_scan(
             result.data, result.job.host, result.job.label, time.time()
