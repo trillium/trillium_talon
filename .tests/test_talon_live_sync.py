@@ -10,6 +10,7 @@ import contextlib
 import importlib.util
 import json
 import os
+import shlex
 import shutil
 import signal
 import socket
@@ -18,6 +19,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 
@@ -526,8 +528,9 @@ def test_talon_counts_as_running_while_it_answers_this_homes_repl(
 
 
 # A stay-open applet stands in for Talon: it stays running until it is quit. Each launch logs its app folder, its
-# process id and the HOME it was given. Like Talon it writes launch_timestamp at launch, here only in the test's own
-# home, so a launch on any other home writes nothing there.
+# process id, the HOME and PATH it was given and the names of its variables, never their values, which can be the
+# tester's own tokens. Like Talon it writes launch_timestamp at launch, here only in the test's own home, so a launch on
+# any other home writes nothing there.
 APPLET = """
 on run
 	do shell script quoted form of "{hook}" & " " & quoted form of (POSIX path of (path to me)) & " $PPID"
@@ -538,7 +541,8 @@ on idle
 end idle
 """
 HOOK = """#!/bin/sh
-printf '%s\\t%s\\t%s\\n' "$1" "$2" "$HOME" >> '{log}'
+names=$(env | sed -n 's/^\\([A-Za-z_][A-Za-z0-9_]*\\)=.*/\\1/p' | tr '\\n' ' ')
+printf '%s\\t%s\\t%s\\t%s\\t%s\\n' "$1" "$2" "$HOME" "$PATH" "$names" >> '{log}'
 if [ "$HOME" = '{home}' ]; then echo "$2" > "$HOME/.talon/launch_timestamp"; fi
 """
 
@@ -551,27 +555,31 @@ def alive(pid):
     return True
 
 
+class Launch(NamedTuple):
+    app: Path
+    pid: int
+    home: str
+    path: str
+    names: set
+
+
 def launches(log):
-    """(app folder, pid, HOME) per launch, oldest first."""
+    """Each launch, oldest first."""
     if not log.exists():
         return []
     return [
-        (Path(app).resolve(), int(pid), home)
-        for app, pid, home in (
+        Launch(Path(app).resolve(), int(pid), home, path, set(names.split()))
+        for app, pid, home, path, names in (
             line.split("\t") for line in log.read_text().splitlines()
         )
     ]
 
 
-@pytest.mark.skipif(
-    sys.platform != "darwin" or shutil.which("osacompile") is None,
-    reason="needs macOS LaunchServices and osacompile",
-)
-def test_start_opens_this_homes_app_beside_a_test_copy_running_from_it(
-    tmp_path, monkeypatch, short_home
-):
-    """The bug's --start case: with this home's Talon stopped, --start must start it even while a test copy runs, here
-    one opened from the same app under another HOME, which LaunchServices would only bring to the front."""
+@pytest.fixture
+def stand_in_app(tmp_path, short_home):
+    """(app, log): the applet as the Talon.app of `short_home`, and the log of its launches. Quits them at the end."""
+    if sys.platform != "darwin" or shutil.which("osacompile") is None:
+        pytest.skip("needs macOS LaunchServices and osacompile")
     log, hook, source = (
         tmp_path / "launches.tsv",
         tmp_path / "launched.sh",
@@ -590,27 +598,75 @@ def test_start_opens_this_homes_app_beside_a_test_copy_running_from_it(
     (short_home / ".talon" / "bin" / ".resources").write_text(
         f"{app}/Contents/Resources\n"
     )
-    copy_home = tmp_path / "copy-home"
-    try:
-        subprocess.run(
-            ["open", "-n", "--env", f"HOME={copy_home}", str(app)], check=True
-        )
-        deadline = time.monotonic() + 30
-        while not launches(log) and time.monotonic() < deadline:
-            time.sleep(0.2)
-        [(_, copy_pid, _)] = launches(log)
+    yield app, log
+    for launch in launches(log):
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(launch.pid, signal.SIGTERM)
 
-        monkeypatch.setenv("HOME", str(short_home))
-        assert sync.restart(start=True)
 
-        [_, (opened, pid, home)] = launches(log)
-        assert (opened, home) == (app.resolve(), str(short_home))
-        assert pid != copy_pid
-        assert alive(copy_pid)
-    finally:
-        for _, pid, _ in launches(log):
-            with contextlib.suppress(ProcessLookupError):
-                os.kill(pid, signal.SIGTERM)
+def test_start_opens_this_homes_app_beside_a_test_copy_running_from_it(
+    tmp_path, short_home, stand_in_app
+):
+    """The bug's --start case: with this home's Talon stopped, --start must start it even while a test copy runs, here
+    one opened from the same app under another HOME, which LaunchServices would only bring to the front."""
+    app, log = stand_in_app
+    subprocess.run(
+        ["open", "-n", "--env", f"HOME={tmp_path / 'copy-home'}", str(app)], check=True
+    )
+    deadline = time.monotonic() + 30
+    while not launches(log) and time.monotonic() < deadline:
+        time.sleep(0.2)
+    [copy] = launches(log)
+
+    assert sync.restart(start=True)
+
+    [_, opened] = launches(log)
+    assert (opened.app, opened.home) == (app.resolve(), str(short_home))
+    assert opened.pid != copy.pid
+    assert alive(copy.pid)
+
+
+def start_through_the_sync(app, tmp_path):
+    assert sync.restart(start=True)
+
+
+def start_through_restart_talon(app, tmp_path):
+    """Runs the restart_talon action's own script on the stand-in app. The stand-ins for osascript and pgrep keep it
+    from quitting, or waiting for, a real Talon on the Mac that runs the tests."""
+    from trillium.restart_talon import RESTART_SCRIPT_MACOS
+
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    for name, code in (("osascript", 0), ("pgrep", 1)):
+        (tools / name).write_text(f"#!/bin/sh\nexit {code}\n")
+        (tools / name).chmod(0o755)
+    assert RESTART_SCRIPT_MACOS.count("/Applications/Talon.app") == 1
+    script = RESTART_SCRIPT_MACOS.replace(
+        "/Applications/Talon.app", shlex.quote(str(app))
+    )
+    env = {**os.environ, "PATH": f"{tools}:{os.environ['PATH']}"}
+    subprocess.run(["/bin/bash", "-c", script], env=env, check=True, timeout=60)
+
+
+@pytest.mark.parametrize("start", [start_through_the_sync, start_through_restart_talon])
+def test_talon_starts_with_the_login_sessions_variables_and_none_of_the_callers(
+    tmp_path, monkeypatch, short_home, stand_in_app, start
+):
+    """The bug: open hands an app its caller's variables, so a Talon opened from an agent session's shell ran with that
+    session's sign-in token and paths, passed them to every program it started, and carried them through each
+    restart."""
+    app, log = stand_in_app
+    monkeypatch.setenv("HOME", str(short_home))
+    monkeypatch.setenv("SESSION_SIGN_IN_TOKEN", "planted")
+    monkeypatch.setenv("PATH", f"{tmp_path}/session-tools:{os.environ['PATH']}")
+
+    start(app, tmp_path)
+
+    [talon] = launches(log)
+    assert talon.home == str(short_home)
+    assert "SESSION_SIGN_IN_TOKEN" not in talon.names
+    assert f"{tmp_path}/session-tools" not in talon.path
+    assert {"USER", "LOGNAME", "SHELL", "TMPDIR", "PATH"} <= talon.names
 
 
 BEFORE = FIXTURES / "talon_2026-12-11_boot_before_update.log"
