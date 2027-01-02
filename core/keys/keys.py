@@ -120,3 +120,7 @@ class Actions:
         """Press a special key and arm the next tongue-click for dictation"""
         actions.key(special_key)
         actions.user.set_next_repeat_action("user", "dictation_mode", [])
+        # Special keys are excluded from the repeater, so Reverse skips them and acts on
+        # the command before; tab arms its own.
+        if special_key == "tab":
+            actions.user.set_next_opposite_action("key", "shift-tab", [])
