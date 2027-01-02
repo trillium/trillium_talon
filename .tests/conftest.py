@@ -259,6 +259,26 @@ def python_tool():
 
 
 @pytest.fixture
+def log(capfd, caplog):
+    """Call it for everything printed or logged so far, in lower case.
+
+    Under Talon, all of it goes to talon.log.
+
+    Usage:
+        def test_quiet(log):
+            say_something("Dana")
+            assert "dana" not in log()
+    """
+    caplog.set_level(0)
+
+    def read():
+        captured = capfd.readouterr()
+        return (captured.out + captured.err + caplog.text).lower()
+
+    return read
+
+
+@pytest.fixture
 def load_plugin(monkeypatch):
     """Load fresh copies of plugin files by their dotted path from the repo root.
 

@@ -19,17 +19,6 @@ if hasattr(talon, "test_mode"):
     SPOKEN = "transfer four hundred dollars to Dana"
     PRIVATE_WORDS = ("transfer", "hundred", "dollars", "dana")
 
-    @pytest.fixture
-    def log(capfd, caplog):
-        """Call it for everything printed or logged so far, in lower case."""
-        caplog.set_level(0)
-
-        def read():
-            captured = capfd.readouterr()
-            return (captured.out + captured.err + caplog.text).lower()
-
-        return read
-
     def _assert_no_spoken_words(log_text):
         assert [word for word in PRIVATE_WORDS if word in log_text] == []
 
