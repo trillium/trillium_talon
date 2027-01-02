@@ -8,6 +8,7 @@ from talon import skia, ui
 from talon.skia.canvas import Canvas as SkiaCanvas
 from talon.ui import Rect
 
+from .recall_commands import get_windows_by_id
 from .recall_overlay_shared import _get_saved_windows, _pills_overlap
 
 PERSISTENT_COLOR_ACTIVE = "6a6aff"
@@ -154,7 +155,7 @@ def draw_persistent(
     """Main draw routine for persistent pills. Returns pill hit rects.
 
     _win_cache is an optional id->window snapshot (see snapshot_windows_by_id).
-    When None, one snapshot is taken per draw — never one scan per pill.
+    When None, the cached map is used — never one scan per pill.
     Window rects are read ONCE per pill and reused for highlight drawing.
 
     Args:
@@ -175,15 +176,10 @@ def draw_persistent(
     if not saved_windows:
         return []
 
-    # P0 fix: single AX snapshot per draw (was: full ui.apps() scan per pill
+    # P0 fix: at most one AX scan per draw (was: full ui.apps() scan per pill
     # via find_window_by_id -> ~39 x ~20 AX comparisons + rect IPC per draw).
     if _win_cache is None:
-        try:
-            from .recall_commands import snapshot_windows_by_id
-
-            _win_cache = snapshot_windows_by_id()
-        except Exception:
-            _win_cache = {}
+        _win_cache = get_windows_by_id()
 
     # Hoist screen queries out of the per-pill loop (each is an IPC).
     try:

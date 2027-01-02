@@ -8,6 +8,7 @@ from talon.screen import Screen
 from talon.skia.canvas import Canvas as SkiaCanvas
 from talon.ui import Rect
 
+from .recall_commands import get_windows_by_id
 from .recall_overlay_shared import (
     PILL_CORNER_RADIUS,
     _draw_rounded_rect,
@@ -27,7 +28,8 @@ _hide_job = None
 
 
 def on_draw(c: SkiaCanvas):
-    saved_windows, find_window_by_id = _get_saved_windows()
+    saved_windows, _ = _get_saved_windows()
+    windows_by_id = get_windows_by_id()
     screen = ui.main_screen()
 
     try:
@@ -40,7 +42,7 @@ def on_draw(c: SkiaCanvas):
     # First pass: compute pill positions
     pills = []  # [(name, pill_rect, text_x, text_y, bg_color, text_color)]
     for name, info in saved_windows.items():
-        window = find_window_by_id(info["id"])
+        window = windows_by_id.get(info["id"])
 
         c.paint.textsize = FONT_SIZE
         text_rect = c.paint.measure_text(name)[1]
@@ -51,7 +53,12 @@ def on_draw(c: SkiaCanvas):
         pill_h = text_h + PAD_Y * 2
 
         if window is not None:
-            rect = window.rect
+            # Talon raises AttributeError for a window that closed or that it
+            # cannot measure; one such window must not end the whole draw.
+            try:
+                rect = window.rect
+            except AttributeError:
+                continue
             if rect.width <= 0 or rect.height <= 0:
                 continue
 

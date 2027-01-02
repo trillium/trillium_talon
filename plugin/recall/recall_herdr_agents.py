@@ -12,10 +12,47 @@ names is a later phase, after the captain has seen the pills.
 """
 
 import json
+import os
+import shutil
 import subprocess
+import sys
 import time
 
-HERDR = "herdr"  # on PATH (/opt/homebrew/bin/herdr)
+# Talon's PATH often lacks Homebrew, nix and ~/.local/bin, so a bare "herdr" can fail
+# on a computer that has it.
+_HERDR_FALLBACKS = (
+    "/opt/homebrew/bin/herdr",
+    "/usr/local/bin/herdr",
+    "~/.local/bin/herdr",
+    "~/.cargo/bin/herdr",
+    "~/.nix-profile/bin/herdr",
+    "/run/current-system/sw/bin/herdr",
+)
+
+
+def resolve_herdr() -> str:
+    """This computer's herdr: $HERDR_BIN, then PATH, then known install folders."""
+    override = os.environ.get("HERDR_BIN")
+    if override:
+        return override
+    found = shutil.which("herdr")
+    if found:
+        return found
+    for candidate in map(os.path.expanduser, _HERDR_FALLBACKS):
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
+    return "herdr"
+
+
+def raise_host_terminal(app_name: str):
+    """Bring the terminal that hosts herdr forward. Linux has no `open -a`; raising a
+    window there is the compositor's job."""
+    if sys.platform != "darwin":
+        return
+    subprocess.run(["open", "-a", app_name], check=False, timeout=5)
+
+
+HERDR = resolve_herdr()
 _CACHE_TTL = 10.0  # seconds between live refreshes at most
 
 _cache = {"at": 0.0, "tabs": []}

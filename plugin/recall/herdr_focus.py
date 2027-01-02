@@ -18,6 +18,7 @@ from talon import Module
 
 from . import reentry_card
 from .click_dictation import arm_click_dictation
+from .recall_herdr_agents import HERDR, raise_host_terminal
 
 mod = Module()
 
@@ -29,8 +30,6 @@ mod.list(
     desc="Spoken alias -> herdr focus target (agent name or cwd:<substr>)",
 )
 
-# AI Added: corrected install path in the comment below.
-HERDR = "herdr"  # on PATH (/opt/homebrew/bin/herdr)
 HERDR_HOST_APP = "WezTerm"  # the macOS app that hosts the herdr workspace
 
 
@@ -69,7 +68,7 @@ class Actions:
         reentry_card.on_switch(target)  # async, silent, never delays the switch
         # Bring the herdr host terminal forward so the focused tab is visible.
         try:
-            subprocess.run(["open", "-a", HERDR_HOST_APP], check=False, timeout=5)
+            raise_host_terminal(HERDR_HOST_APP)
         except Exception as e:
             print(f"[herdr_focus] foreground {HERDR_HOST_APP} failed: {e}")
         arm_click_dictation()

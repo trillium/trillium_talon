@@ -73,7 +73,7 @@ def abort_update_phrase(phrase: Phrase) -> tuple[bool, str]:
             if intersects(
                 abort_specific_phrases.start, abort_specific_phrases.end, start, end
             ):
-                actions.user.debug(f"Aborted phrase: {current_phrase}")
+                print("Aborted phrase: its words and time match an abort request")
                 abort_entire_phrase(phrase)
                 abort_specific_phrases = None
                 return True, ""
@@ -88,7 +88,7 @@ def abort_update_phrase(phrase: Phrase) -> tuple[bool, str]:
         delta = ts_threshold - start
         ts_threshold = 0
         if delta > 0:
-            actions.user.debug(f"Aborted phrase: {delta:.2f}s")
+            print(f"Aborted phrase: {delta:.2f}s")
             abort_entire_phrase(phrase)
             return True, ""
 

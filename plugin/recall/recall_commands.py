@@ -15,9 +15,9 @@ from .recall_state import ctx
 def find_window_by_id(window_id: int) -> ui.Window:
     """Find a window by its ID across all apps.
 
-    Kept for single-lookup callers (click handlers, revive). The persistent
-    overlay hot path must NOT call this per-pill — use
-    snapshot_windows_by_id() once per draw instead (39 pills x full AX scan
+    Kept for single-lookup callers (click handlers, revive), which need the
+    live answer. A draw pass must NOT call this per saved window — use
+    get_windows_by_id() once per draw instead (39 pills x full AX scan
     per draw was the dominant cron/canvas stall)."""
     if window_id is None:
         return None
@@ -28,11 +28,34 @@ def find_window_by_id(window_id: int) -> ui.Window:
     return None
 
 
-def snapshot_windows_by_id() -> dict:
-    """Single-pass id -> window snapshot for the overlay hot path.
+# The last id -> window scan, for draw passes. Window ids are stable for a window's
+# lifetime and .rect reads stay live, so a window opening or closing is what makes it
+# wrong. The persistent overlay's background refresh replaces it every 2 s, which
+# bounds how long a change that sent neither event can go unseen.
+_window_id_cache: dict | None = None
 
-    One ui.apps() traversal per draw instead of one per pill. Skips
-    dead/unnamed apps defensively; never raises into the draw callback."""
+
+def _invalidate_window_id_cache(*_args):
+    global _window_id_cache
+    _window_id_cache = None
+
+
+ui.register("win_open", _invalidate_window_id_cache)
+ui.register("win_close", _invalidate_window_id_cache)
+
+
+def get_windows_by_id() -> dict:
+    """The id -> window map for a draw pass, scanning only when there is none."""
+    cached = _window_id_cache
+    return snapshot_windows_by_id() if cached is None else cached
+
+
+def snapshot_windows_by_id() -> dict:
+    """Scan every app's windows once, and keep the map for get_windows_by_id().
+
+    Skips dead/unnamed apps defensively; never raises into the draw callback.
+    The first window wins on a duplicate id, as in find_window_by_id()."""
+    global _window_id_cache
     by_id = {}
     try:
         apps = ui.apps(background=False)
@@ -45,9 +68,10 @@ def snapshot_windows_by_id() -> dict:
             continue
         for w in wins:
             try:
-                by_id[w.id] = w
+                by_id.setdefault(w.id, w)
             except Exception:
                 continue
+    _window_id_cache = by_id
     return by_id
 
 
