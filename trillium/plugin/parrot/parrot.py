@@ -36,7 +36,8 @@ class UserActions:
         voice_activity.sound("kitty-cmere")
 
     def noise_suppress_clicks():
-        print("🎵 DETECTED: speech (suppressing clicks)")
+        # fires many times a minute while talking: a print here fills talon.log
+        pass
 
     def noise_hiss():
         print("🎵 DETECTED: hiss")
