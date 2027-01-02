@@ -7,9 +7,9 @@ Follows the recall overlay visual patterns with a warm teal/amber palette.
 Uses DismissibleOverlay for lifecycle management.
 """
 
+from skia import Rect
 from talon import ui
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 from ...utils.overlay_kit import (
     DismissibleOverlay,

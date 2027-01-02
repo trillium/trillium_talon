@@ -88,6 +88,7 @@ Talon is a voice-coding framework with a custom Python runtime. Key concepts:
 ### Available Stubs
 
 ```
+.tests/stubs/skia.py         # Top-level skia: Rect, Point2d, Paint, Font, Path
 .tests/stubs/talon/
 ├── __init__.py              # Core: Module, Context, Actions, Settings, App,
 │                            #   Clip, Cron, Ctrl, Noise, Scope, Fs, Registry, Storage
@@ -97,7 +98,7 @@ Talon is a voice-coding framework with a custom Python runtime. Key concepts:
 ├── debug.py                 # log_exception
 ├── ui.py                    # Rect, Window, Screen, UIErr, events
 ├── skia/
-│   ├── __init__.py          # Paint, Font, Rect, Path
+│   ├── __init__.py          # Paint, Font, Rect, Path (from skia.py)
 │   ├── canvas.py            # Drawing canvas (records operations for assertions)
 │   └── imagefilter.py       # ImageFilter (blur, shadow)
 ├── types/

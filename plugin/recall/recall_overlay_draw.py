@@ -4,9 +4,9 @@ Extracted from recall_overlay_persistent.py to keep files under 250 lines.
 Contains the on-draw callback and pill layout/rendering helpers.
 """
 
+from skia import Rect
 from talon import skia, ui
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 from .recall_overlay_shared import _get_saved_windows, _pills_overlap
 

@@ -5,13 +5,13 @@ except ImportError:  # test stubs / older Talon: fall back to talon.skia.Path
 import contextlib
 import sys
 
+from skia import Rect
 from talon import Module, app, cron, registry, settings, skia, ui
 from talon.canvas import Canvas
 from talon.screen import Screen
 from talon.skia.canvas import Canvas as SkiaCanvas
 from talon.skia.imagefilter import ImageFilter
 from talon.types.point import Point2d
-from talon.ui import Rect
 
 from . import mode_indicator_state
 from .sysmon_graph import draw_graph, measure_graph_width

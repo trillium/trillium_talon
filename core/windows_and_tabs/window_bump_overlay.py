@@ -1,8 +1,8 @@
 """Window bump settings overlay — shows current settings and available commands."""
 
+from skia import Rect
 from talon import settings, ui
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 from ...trillium.utils.overlay_kit import (
     DismissibleOverlay,

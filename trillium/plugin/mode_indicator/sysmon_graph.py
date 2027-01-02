@@ -1,7 +1,7 @@
 """System monitor bar graph — CPU per-core bars + memory pressure line."""
 
+from skia import Rect
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 BAR_W = 3  # width of each CPU bar in pixels
 BAR_GAP = 1  # gap between bars

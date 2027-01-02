@@ -2,11 +2,11 @@
 Recall Overlay Help - Commands reference panel overlay.
 """
 
+from skia import Rect
 from talon import cron, registry, ui
 from talon.canvas import Canvas
 from talon.screen import Screen
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 from .recall_overlay_shared import (
     HELP_BG_COLOR,

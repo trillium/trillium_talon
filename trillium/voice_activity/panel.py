@@ -2,9 +2,9 @@
 
 from datetime import datetime
 
+from skia import Rect
 from talon import ui
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 from ..utils.overlay_kit import DismissibleOverlay, draw_panel_frame, draw_separator
 from . import recorder

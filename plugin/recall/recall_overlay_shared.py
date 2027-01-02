@@ -2,9 +2,9 @@
 Recall Overlay Shared - Imports, constants, and utilities shared by all overlay submodules.
 """
 
+from skia import Rect
 from talon import skia
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 # Help overlay styling
 HELP_BG_COLOR = "000000cc"

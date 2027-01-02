@@ -8,11 +8,11 @@ Called by window_history.py — no back-imports to avoid circular deps.
 State is passed in via show()/refresh() calls.
 """
 
+from skia import Rect
 from talon import skia, ui
 from talon.canvas import Canvas
 from talon.screen import Screen
 from talon.skia.canvas import Canvas as SkiaCanvas
-from talon.ui import Rect
 
 _canvas: Canvas = None
 
