@@ -22,10 +22,11 @@ class Contact:
     pronunciations: dict[str, str]
 
     @classmethod
-    def from_json(cls, contact):
+    def from_json(cls, contact, position):
+        # talon.log is plain text, so messages name a contact by its position only.
         email = contact.get("email")
         if not email:
-            logging.error(f"Skipping contact missing email: {contact}")
+            logging.error(f"Skipping contact {position} in contacts.json: no email")
             return None
 
         # Handle full name with potential pronunciation
@@ -38,7 +39,8 @@ class Contact:
                 and pronunciations[full_name] != pronunciation
             ):
                 logging.info(
-                    f"Multiple pronunciations found for '{full_name}'; using '{pronunciation}'"
+                    "Multiple pronunciations found for the full name of contact "
+                    + f"{position} in contacts.json; using the last one"
                 )
             pronunciations[full_name] = pronunciation
 
@@ -49,13 +51,14 @@ class Contact:
                 for pron, name in zip(pron_parts, name_parts, strict=True):
                     if name in pronunciations and pronunciations[name] != pron:
                         logging.info(
-                            f"Multiple different pronunciations found for '{name}' in "
-                            + f"{full_name_raw}; using '{pron}'"
+                            "Multiple different pronunciations found for part of the "
+                            + f"name of contact {position} in contacts.json; using the last one"
                         )
                     pronunciations[name] = pron
             else:
                 logging.info(
-                    f"Pronunciation parts don't match name parts for '{full_name_raw}; skipping them.'"
+                    "Pronunciation parts don't match name parts for contact "
+                    + f"{position} in contacts.json; skipping them."
                 )
         else:
             full_name = full_name_raw
@@ -72,8 +75,8 @@ class Contact:
                     and pronunciations[nickname] != pronunciation
                 ):
                     logging.info(
-                        f"Multiple different pronunciations found for '{nickname}' in "
-                        + f"contact {email}; using '{pronunciation}'"
+                        "Multiple different pronunciations found for a nickname of "
+                        + f"contact {position} in contacts.json; using the last one"
                     )
                 pronunciations[nickname] = pronunciation
                 nicknames.append(nickname)
@@ -98,7 +101,7 @@ def on_contacts_csv(values):
     csv_contacts = []
     for email, full_name in values.items():
         if not email:
-            logging.error(f"Skipping contact missing email: {full_name}")
+            logging.error("Skipping a contact in contacts.csv: no email")
             continue
         csv_contacts.append(
             Contact(email=email, full_name=full_name, nicknames=[], pronunciations={})
@@ -116,13 +119,15 @@ def on_contacts_json(f):
         return
 
     json_contacts = []
-    for contact in contacts:
+    for position, contact in enumerate(contacts, start=1):
         try:
-            parsed_contact = Contact.from_json(contact)
+            parsed_contact = Contact.from_json(contact, position)
             if parsed_contact:
                 json_contacts.append(parsed_contact)
-        except Exception:
-            logging.exception(f"Error parsing contact: {contact}")
+        except Exception as e:
+            logging.error(
+                f"Error parsing contact {position} in contacts.json ({type(e).__name__})"
+            )
     reload_contacts()
 
 

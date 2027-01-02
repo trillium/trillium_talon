@@ -59,7 +59,7 @@ class Actions:
         if target.startswith("cwd:"):
             focus_arg = _resolve_target_by_cwd(target[len("cwd:") :])
             if not focus_arg:
-                print(f"[herdr_focus] no herdr tab found for {target}")
+                print("[herdr_focus] no herdr tab found in the folder of that alias")
                 return
         try:
             subprocess.run([HERDR, "agent", "focus", focus_arg], check=False, timeout=5)

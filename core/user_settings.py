@@ -22,15 +22,17 @@ def read_csv_list(
     rows = list(csv.reader(f))
 
     # print(str(rows))
+    # Messages leave out what a row holds: contacts.csv is read here too, and
+    # print goes to talon.log.
     mapping = {}
     if len(rows) >= 2:
         actual_headers = rows[0]
         if actual_headers != list(headers):
             print(
-                f'"{f.name}": Malformed headers - {actual_headers}.'
+                f'"{f.name}": Malformed headers.'
                 + f" Should be {list(headers)}. Ignoring row."
             )
-        for row in rows[1:]:
+        for row_number, row in enumerate(rows[1:], start=2):
             if len(row) == 0:
                 # Windows newlines are sometimes read as empty rows. :champagne:
                 continue
@@ -44,7 +46,7 @@ def read_csv_list(
 
                 if len(row) > 2:
                     print(
-                        f'"{f.name}": More than two values in row: {row}.'
+                        f'"{f.name}": More than two values in row {row_number}.'
                         + " Ignoring the extras."
                     )
             # Leading/trailing whitespace in spoken form can prevent recognition.
