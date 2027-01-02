@@ -198,6 +198,53 @@ if hasattr(talon, "test_mode"):
         assert "mimic failed" in text
         _assert_no_spoken_words(text)
 
+    def test_a_then_chain_with_a_part_that_is_no_command(
+        load_plugin, talon_actions, talon_cron, log
+    ):
+        then_mimic = load_plugin("trillium.core.on_phrase.then_mimic")
+        ran = []
+
+        def mimic(text):
+            if text == SPOKEN:
+                raise RuntimeError(f"failed to parse phrase: {text.split()}")
+            ran.append(text)
+
+        talon_actions.register_test_action("", "mimic", mimic)
+        then_mimic._pending_mimics = [["save"], SPOKEN.split(), ["close"]]
+
+        then_mimic.on_post_phrase({})
+        talon_cron.trigger()
+
+        assert ran == ["save"]
+        text = log()
+        assert "[then] stopped at part 2 of 3: runtimeerror" in text
+        _assert_no_spoken_words(text)
+
+    @pytest.mark.parametrize(
+        "simulated",
+        [
+            lambda speech: speech.simulate_failure(f"Failed to parse: {SPOKEN}"),
+            lambda speech: speech.simulate(f'[1] "{SPOKEN}"'),
+        ],
+        ids=["Talon cannot parse it", "no command in the answer"],
+    )
+    def test_a_spoken_phrase_that_cannot_be_analyzed(
+        load_plugin, talon_actions, monkeypatch, log, simulated
+    ):
+        on_phrase = load_plugin("trillium.core.on_phrase.on_phrase")
+        talon_actions.register_test_action("settings", "get", lambda name: True)
+        talon_actions.register_test_action("core", "recent_commands", list)
+        talon_actions.register_test_action("speech", "enabled", lambda: True)
+        monkeypatch.setattr(on_phrase.voice_activity, "phrase", lambda phrase: None)
+        simulated(talon.speech_system)
+
+        on_phrase.on_post_phrase({"phrase": SPOKEN.split(), "parsed": [object()]})
+        talon.speech_system.reset()
+
+        text = log()
+        assert "analyze/log error" in text
+        _assert_no_spoken_words(text)
+
     def test_reporting_friction(
         load_plugin, talon_actions, talon_cron, monkeypatch, tmp_path, log
     ):
